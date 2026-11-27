@@ -1,0 +1,7 @@
+{
+  "name": "penomoran-surat",
+  "private": true,
+  "type": "module",
+  "scripts": { "seed": "node scripts/seed.mjs", "test": "node --test" },
+  "dependencies": { "@neondatabase/serverless": "^1.0.0", "exceljs": "^4.4.0" }
+}

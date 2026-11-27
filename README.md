@@ -1,0 +1,24 @@
+# Penomoran Surat Keluar
+
+Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring, backup ke .xlsx.
+
+## Setup
+1. **Neon**: buat project, salin connection string (`postgres://...`).
+2. **Isi database dari Excel** (sekali saja, di komputer Anda):
+   ```
+   python scripts/xlsx_to_seed.py Penomoran_Surat_Keluar.xlsx   # sudah dibuat: db/seed.json
+   npm install
+   DATABASE_URL="postgres://..." npm run seed
+   ```
+   `db/seed.json` ada di `.gitignore` agar data surat tidak masuk GitHub.
+3. **GitHub**: `git init && git add . && git commit -m init`, push ke repo **private**.
+4. **Vercel**: Import repo (Framework Preset: *Other*, tanpa build command). Environment Variables:
+   - `DATABASE_URL` = connection string Neon
+   - `APP_PASSWORD` = password bersama untuk membuka aplikasi
+5. Buka URL Vercel, masukkan password.
+
+## Catatan
+- Format nomor sama dengan rumus Excel lama: Nota Dinas `SEK.3-KU.01.01-01/I/2026`, Surat Dinas `SEK.3-KU.01.01-01`
+  (Nota+Surat Dinas satu urutan per kode), Surat Perintah urutan sendiri, Surat Keputusan `SEK.3-01.KU.01.01 TAHUN 2026`.
+- Urutan reset tiap tahun. Nomor tidak bisa dihapus/diubah; surat batal ditandai status **Batal**.
+- Tes: `npm test` (membandingkan hasil dengan seluruh nomor di Excel).

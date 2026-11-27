@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penomoran Surat Keluar</title>
+<style>
+*{box-sizing:border-box}
+body{font:14px system-ui,sans-serif;margin:0;color:#111;background:#f6f7f9}
+header{background:#1f4e79;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 auto 0 0}
+button,select,input,textarea{font:inherit;padding:6px 8px;border:1px solid #c5c9d0;border-radius:6px;background:#fff}
+button{cursor:pointer}
+button.p{background:#1f4e79;color:#fff;border-color:#1f4e79}
+nav button.on{font-weight:700}
+main{padding:16px;max-width:1200px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.card,.box{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px}
+.card b{font-size:26px;display:block}
+.box{margin-top:12px}.box h3{margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center;margin:3px 0}
+.row span:first-child{width:170px;flex:none}
+.bar{background:#7aa7d1;height:14px;border-radius:3px;min-width:2px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+label{display:block;margin:8px 0 2px;font-weight:600;font-size:13px}
+form input:not([type=checkbox]),form select,form textarea{width:100%}
+.nomor{font-size:20px;font-weight:700;background:#e8f5e9;padding:12px;border-radius:8px;margin-top:12px}
+dialog{max-width:560px;width:95%;border-radius:10px}
+.hint{color:#555;font-size:13px}
+</style>
+<header>
+  <h1>Penomoran Surat Keluar</h1>
+  <nav>
+    <button data-v="monitoring">Monitoring</button>
+    <button data-v="daftar">Daftar surat</button>
+    <button data-v="baru">Nomor baru</button>
+  </nav>
+  <button id="bk">Backup (.xlsx)</button>
+</header>
+<main id="v"></main>
+<dialog id="dlg"></dialog>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STATUS = ['Terkirim', 'Ditandatangani', 'Selesai', 'Ditolak', 'Batal'];
+const JENIS = ['Nota Dinas', 'Surat Dinas', 'Surat Perintah', 'Surat Keputusan'];
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const CHK = [['pengawas', 'Pengawas'], ['administrator', 'Administrator'], ['pimti_pratama', 'Pimti Pratama']];
+const F = { q: '', unit: '', status: '', jenis: '' };
+let pass = sessionStorage.pass || (sessionStorage.pass = prompt('Password aplikasi:') || '');
+let meta, page = 1, cache = {};
+
+async function api(path, opt = {}) {
+  const r = await fetch('/api/' + path, { ...opt, headers: { 'x-pass': pass, 'content-type': 'application/json' } });
+  if (r.status === 401) { sessionStorage.removeItem('pass'); alert('Password salah'); location.reload(); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r;
+}
+const get = async (p) => (await api(p)).json();
+const units = () => meta.klasifikasi.filter((k) => !k.kode.includes('.'));
+const bar = (l, n, max) => `<div class="row"><span>${esc(l)}</span><div class="bar" style="width:${(n / max) * 55}%"></div><span>${n}</span></div>`;
+
+async function monitoring() {
+  meta = await get('info');
+  const r = meta.ringkas, nama = Object.fromEntries(units().map((k) => [k.kode, k.uraian]));
+  const mx = (a) => Math.max(1, ...a.map((x) => x.n));
+  $('#v').innerHTML = `
+  <div class="cards">
+    <div class="card">Nomor terbit ${meta.tahun}<b>${r.bernomor}</b></div>
+    <div class="card">Belum Selesai / Ditolak / Batal<b>${r.proses}</b></div>
+    <div class="card">Centang Pengawas/Admin/Pimti belum lengkap<b>${r.belum_cek}</b></div>
+    <div class="card">Belum ada link surat<b>${r.tanpa_link}</b></div>
+  </div>
+  <div class="box"><h3>Per bulan</h3>${meta.bulan.map((x) => bar(BULAN[x.bulan - 1], x.n, mx(meta.bulan))).join('')}</div>
+  <div class="box"><h3>Per unit</h3>${meta.unit.map((x) => bar(`${x.unit} ${nama[x.unit] || ''}`, x.n, mx(meta.unit))).join('')}</div>
+  <div class="box"><h3>Per status</h3>${meta.status.map((x) => bar(x.status, x.n, mx(meta.status))).join('')}</div>
+  <div class="box"><h3>Paling lama belum selesai</h3><div class="wrap"><table>
+    <tr><th>Nomor</th><th>Tgl surat</th><th>Umur</th><th>Perihal</th><th>Status</th></tr>
+    ${meta.tertunda.map((t) => `<tr><td>${esc(t.nomor)}</td><td>${t.tgl_surat}</td><td>${t.umur} hari</td><td>${esc(t.perihal)}</td><td>${esc(t.status)}</td></tr>`).join('')}
+  </table></div></div>`;
+}
+
+async function daftar() {
+  meta ||= await get('info');
+  const opt = (a) => a.map((x) => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');
+  $('#v').innerHTML = `<div class="box">
+    <input id="q" placeholder="Cari nomor / perihal / tujuan">
+    <select id="unit"><option value="">Semua unit</option>${opt(units().map((k) => [k.kode, `${k.kode} ${k.uraian}`]))}</select>
+    <select id="status"><option value="">Semua status</option><option value="-">(belum ada status)</option>${opt(STATUS.map((s) => [s, s]))}</select>
+    <select id="jenis"><option value="">Semua jenis</option>${opt(JENIS.map((s) => [s, s]))}</select>
+  </div><div id="tbl"></div>`;
+  for (const id of Object.keys(F)) {
+    $('#' + id).value = F[id];
+    $('#' + id).onchange = (e) => { F[id] = e.target.value; page = 1; load(); };
+  }
+  load();
+}
+
+async function load() {
+  const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
+  cache = Object.fromEntries(rows.map((r) => [r.id, r]));
+  $('#tbl').innerHTML = `<div class="wrap"><table>
+    <tr><th>Nomor</th><th>Tgl surat</th><th>Perihal</th><th>Tujuan</th><th>Status</th><th title="Pengawas · Administrator · Pimti Pratama">Centang</th><th></th></tr>
+    ${rows.map((r) => `<tr><td>${esc(r.nomor || '(tanpa nomor)')}</td><td>${r.tgl_surat || ''}</td><td>${esc(r.perihal)}</td><td>${esc(r.tujuan)}</td>
+      <td>${esc(r.status)}</td><td>${[r.pengawas, r.administrator, r.pimti_pratama].map((x) => (x ? '✓' : '·')).join(' ')}</td>
+      <td><button data-id="${r.id}">Edit</button></td></tr>`).join('')}
+  </table></div>
+  <p>${total} surat · halaman ${page} <button id="prev">‹</button> <button id="next">›</button></p>`;
+  $('#tbl').onclick = (e) => {
+    if (e.target.dataset.id) edit(cache[e.target.dataset.id]);
+    if (e.target.id === 'prev' && page > 1) { page--; load(); }
+    if (e.target.id === 'next' && page * 50 < total) { page++; load(); }
+  };
+}
+
+function edit(r) {
+  const T = (k, l) => `<label>${l}</label><input name="${k}" value="${esc(r[k])}">`;
+  const D = (k, l) => `<label>${l}</label><input type="date" name="${k}" value="${r[k] || ''}">`;
+  $('#dlg').innerHTML = `<form method="dialog"><h3>${esc(r.nomor || 'Tanpa nomor')}</h3>
+    ${T('perihal', 'Perihal')}${T('tujuan', 'Tujuan')}${T('penandatangan', 'Penandatangan')}${T('asal', 'Asal')}
+    ${T('pimti_madya', 'Pengirim Pimti Madya')}${T('pengirim', 'Pengirim')}${D('tgl_kirim', 'Tanggal kirim')}
+    ${T('penerima', 'Penerima')}${D('tgl_terima', 'Tanggal terima')}${T('link', 'Link surat')}${T('ket', 'Keterangan')}${T('arsip', 'Arsip')}
+    <label>Status</label><select name="status"><option value=""></option>${STATUS.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    ${CHK.map(([k, l]) => `<label><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+    <p><button class="p" value="ok">Simpan</button> <button value="x" formnovalidate>Batal</button></p></form>`;
+  $('#dlg form').onsubmit = async (e) => {
+    if (e.submitter.value !== 'ok') return;
+    e.preventDefault();
+    const b = Object.fromEntries(new FormData(e.target));
+    for (const [k] of CHK) b[k] = new FormData(e.target).has(k);
+    try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); } catch (err) { alert(err.message); }
+  };
+  $('#dlg').showModal();
+}
+
+async function baru() {
+  meta ||= await get('info');
+  const leaf = meta.klasifikasi.filter((k) => k.kode.split('.').length === 3);
+  const uraian = Object.fromEntries(leaf.map((k) => [k.kode, k.uraian]));
+  $('#v').innerHTML = `<div class="box"><form id="f">
+    <label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select>
+    <label>Tanggal surat</label><input type="date" name="tgl_surat" value="${new Date().toLocaleDateString('en-CA')}" required>
+    <label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01">
+    <datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="hint"></div>
+    <label>Perihal</label><textarea name="perihal" rows="2" required></textarea>
+    <label>Tujuan surat</label><input name="tujuan">
+    <label>Penandatangan</label><input name="penandatangan" placeholder="mis. KABIRO">
+    <label>Asal surat</label><input name="asal" placeholder="mis. KEU / BMN / TU">
+    <label>Link surat (opsional)</label><input name="link">
+    <p><button class="p">Ambil nomor</button></p></form><div id="out"></div></div>`;
+  $('#f').kode.oninput = (e) => { $('#ur').textContent = uraian[e.target.value.toUpperCase()] || ''; };
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    e.submitter.disabled = true; // cegah klik ganda = dua nomor
+    try {
+      const r = await (await api('surat', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) })).json();
+      $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div>`;
+      $('#cp').onclick = () => navigator.clipboard.writeText(r.nomor);
+      e.target.reset(); $('#ur').textContent = '';
+    } catch (err) { alert(err.message); }
+    e.submitter.disabled = false;
+  };
+}
+
+const views = { monitoring, daftar, baru };
+document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
+  views[b.dataset.v]().catch((e) => alert(e.message));
+}));
+$('#bk').onclick = async () => {
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await (await api('backup')).blob());
+    a.download = `backup-surat-${new Date().toLocaleDateString('en-CA')}.xlsx`;
+    a.click();
+  } catch (err) { alert(err.message); }
+};
+document.querySelector('nav button').click();
+</script>
+</html>
