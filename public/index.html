@@ -2,55 +2,107 @@
 <html lang="id">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Penomoran Surat Keluar</title>
+<title>MODIG - Monitoring Surat Keluar &amp; Digitalisasi Arsip</title>
+<script>document.documentElement.dataset.theme=localStorage.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
+:root{--bg:#f3f5f4;--s:#fff;--t:#111827;--mute:#6b7280;--bd:#e5e7eb;--hover:#f3f6fb;--ib:#d1d5db;
+  --c1:#001f3f;--c2:#2c5a8a;--c3:#a4b84a;--c4:#ffd60a;--navy:linear-gradient(90deg,#052449,#2c5a8a);--a:#1a73e8;--shadow:0 4px 20px rgba(0,0,0,.06)}
+:root[data-theme=dark]{--bg:#0e1318;--s:#171e26;--t:#e8eaed;--mute:#9aa4b0;--bd:#2a3440;--hover:#1e2832;--ib:#3a4654;
+  --c1:#7fb2e5;--c2:#3f7fbf;--navy:linear-gradient(90deg,#123a6b,#2c5a8a);--a:#7db4e6;--shadow:0 4px 20px rgba(0,0,0,.4);color-scheme:dark}
 *{box-sizing:border-box}
-body{font:14px system-ui,sans-serif;margin:0;color:#111;background:#f6f7f9}
-header{background:#1f4e79;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-header h1{font-size:16px;margin:0 auto 0 0}
-button,select,input,textarea{font:inherit;padding:6px 8px;border:1px solid #c5c9d0;border-radius:6px;background:#fff}
+body{margin:0;font:14px Poppins,system-ui,sans-serif;color:var(--t);background:var(--bg)}
+button,select,input,textarea{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--ib);border-radius:10px;padding:8px 12px}
 button{cursor:pointer}
-button.p{background:#1f4e79;color:#fff;border-color:#1f4e79}
-nav button.on{font-weight:700}
-main{padding:16px;max-width:1200px;margin:auto}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.card,.box{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px}
-.card b{font-size:26px;display:block}
-.box{margin-top:12px}.box h3{margin:0 0 8px}
-.row{display:flex;gap:8px;align-items:center;margin:3px 0}
-.row span:first-child{width:170px;flex:none}
-.bar{background:#7aa7d1;height:14px;border-radius:3px;min-width:2px}
-.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;background:#fff}
-th,td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}
-th{background:#eef1f5}
-label{display:block;margin:8px 0 2px;font-weight:600;font-size:13px}
+.app{display:flex;gap:30px;padding:18px;align-items:flex-start}
+.side{position:sticky;top:18px;width:300px;flex:none;background:var(--s);border-radius:24px;padding:22px 12px;box-shadow:var(--shadow);min-height:calc(100vh - 36px);display:flex;flex-direction:column}
+.brand{text-align:center;padding:6px 8px 16px;border-bottom:1px solid var(--bd);margin-bottom:12px}
+.brand h1{margin:0;font-size:24px;font-weight:700}.brand small{font-size:11px;color:var(--mute)}
+.side h4{margin:18px 14px 6px;font-size:11px;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;font-weight:600}
+.side nav{flex:1}
+.side nav button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:14px;padding:13px 14px;margin:2px 0;font-size:15px}
+.side nav button:hover{background:var(--hover)}
+.side nav button.on{background:var(--navy);color:#fff;box-shadow:0 8px 18px rgba(20,60,110,.3)}
+.side .foot{border-top:1px solid var(--bd);padding-top:12px;text-align:center}
+main{flex:1;min-width:0}
+h2{margin:6px 0 20px;font-size:26px;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.top h2{margin:0}.tools{display:flex;gap:8px;flex-wrap:wrap}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.hc{border-radius:22px;padding:30px;color:#fff;min-height:190px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hc:nth-child(1){background:linear-gradient(135deg,#0b2a52,#2c5a8a)}
+.hc:nth-child(2){background:linear-gradient(135deg,#2c5a8a,#a4b84a)}
+.hc:nth-child(3){background:linear-gradient(135deg,#b8c031,#ffd60a)}
+.hc small{font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:12px}
+.hc b{display:block;font-size:54px;line-height:1.15;font-weight:800;margin:8px 0}.hc b i{font-size:20px;font-style:normal;margin-left:8px}
+.hc span{font-size:14px;opacity:.95}
+.hc:after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.12)}
+.jenis{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin:30px 0}
+.jc{background:var(--s);border-radius:20px;padding:22px 26px;border-left:10px solid;box-shadow:var(--shadow)}
+.jc small{font-weight:700;text-transform:uppercase;font-size:13px}.jc b{display:block;font-size:40px;margin-top:8px}
+.card{background:var(--s);border-radius:24px;padding:26px 30px;box-shadow:var(--shadow);margin-bottom:30px}
+.card h3{margin:0 0 14px;font-size:13px;text-transform:uppercase;color:var(--mute);font-weight:700}
+.g2{display:grid;grid-template-columns:2fr 1fr;gap:30px}.g2 .card{margin-bottom:30px}
+.cb{position:relative;height:340px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:30px}
+.mini div{background:var(--s);border-radius:16px;padding:16px 20px;box-shadow:var(--shadow)}.mini b{display:block;font-size:28px}.mini small{color:var(--mute)}
+.tb{padding:0;overflow:hidden}.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{background:var(--navy);color:#fff;text-align:left;padding:18px 10px;font-size:14px;font-weight:700}
+td{padding:12px 10px;border-bottom:1px solid var(--bd);vertical-align:middle;font-size:13px}
+tr:hover td{background:var(--hover)}
+.sm{font-size:12px;color:var(--mute)}
+.lnk{border:0;background:none;padding:0;color:var(--a);font-weight:700;font-size:15px;text-align:left;border-radius:0}
+.chip{background:#111;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}
+:root[data-theme=dark] .chip{background:#2c3a4a}
+.unduh{display:inline-block;background:#123a6b;color:#fff;text-decoration:none;border-radius:10px;padding:8px 14px;text-align:center;font-size:12px;font-weight:500}
+.bd{font-size:10px;font-weight:800;border-radius:20px;padding:3px 10px;background:#e5e7eb;color:#4b5563}
+.bd.ok{background:#d1f5df;color:#15803d}.bd.warn{background:#fdecc0;color:#a16207}.bd.info{background:#dbeafe;color:#1d4ed8}.bd.bad{background:#fee2e2;color:#b91c1c}
+.pg{padding:12px 20px}
+label{display:block;margin:10px 0 3px;font-weight:600;font-size:13px}
 form input:not([type=checkbox]),form select,form textarea{width:100%}
-.nomor{font-size:20px;font-weight:700;background:#e8f5e9;padding:12px;border-radius:8px;margin-top:12px}
-dialog{max-width:560px;width:95%;border-radius:10px}
-.hint{color:#555;font-size:13px}
+.nomor{font-size:20px;font-weight:700;background:rgba(80,200,120,.15);padding:14px;border-radius:12px;margin-top:14px}
+dialog{max-width:560px;width:95%;border-radius:18px;background:var(--s);color:var(--t);border:1px solid var(--bd);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.tl{list-style:none;padding:0;margin:0}.tl li{display:flex;justify-content:space-between;padding:12px 6px;border-bottom:1px solid var(--bd)}.tl a{color:var(--t);text-decoration:none}
+button.p{background:#123a6b;color:#fff;border-color:#123a6b}
+@media(max-width:1000px){.app{display:block;padding:10px}.side{position:static;width:auto;min-height:0;margin-bottom:16px}
+  .hero,.jenis,.g2,.mini{grid-template-columns:1fr;gap:16px}}
 </style>
-<header>
-  <h1>Penomoran Surat Keluar</h1>
-  <nav>
-    <button data-v="monitoring">Monitoring</button>
-    <button data-v="daftar">Daftar surat</button>
-    <button data-v="baru">Nomor baru</button>
-  </nav>
-  <button id="bk">Backup (.xlsx)</button>
-</header>
-<main id="v"></main>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><h1>MODIG</h1><small>Monitoring Surat Keluar &amp; Digitalisasi Arsip</small></div>
+    <nav>
+      <button data-v="dashboard">▦ Dashboard</button>
+      <h4>Menu Utama</h4>
+      <button data-v="arsip">🗄 Arsip</button>
+      <button data-v="baru">➕ Nomor Baru</button>
+      <button id="bk">💾 Backup (.xlsx)</button>
+      <h4>Referensi &amp; Template</h4>
+      <button data-link="tata_naskah">📖 Tata Naskah Dinas</button>
+      <button data-link="panduan">📖 Panduan Persuratan</button>
+      <button id="tpl">📄 Template Naskah</button>
+    </nav>
+    <div class="foot"><button id="th">🌓 Ganti tema</button></div>
+  </aside>
+  <main id="v"></main>
+</div>
 <dialog id="dlg"></dialog>
+<dialog id="tdlg"></dialog>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STATUS = ['Terkirim', 'Ditandatangani', 'Selesai', 'Ditolak', 'Batal'];
 const JENIS = ['Nota Dinas', 'Surat Dinas', 'Surat Perintah', 'Surat Keputusan'];
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULANP = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const CHK = [['pengawas', 'Pengawas'], ['administrator', 'Administrator'], ['pimti_pratama', 'Pimti Pratama']];
+const BADGE = { Selesai: 'ok', Terkirim: 'warn', Ditandatangani: 'info', Ditolak: 'bad', Batal: 'bad' };
 const F = { q: '', unit: '', status: '', jenis: '' };
 let pass = sessionStorage.pass || (sessionStorage.pass = prompt('Password aplikasi:') || '');
-let meta, page = 1, cache = {};
+let meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl;
 
 async function api(path, opt = {}) {
   const r = await fetch('/api/' + path, { ...opt, headers: { 'x-pass': pass, 'content-type': 'application/json' } });
@@ -60,40 +112,82 @@ async function api(path, opt = {}) {
 }
 const get = async (p) => (await api(p)).json();
 const units = () => meta.klasifikasi.filter((k) => !k.kode.includes('.'));
-const bar = (l, n, max) => `<div class="row"><span>${esc(l)}</span><div class="bar" style="width:${(n / max) * 55}%"></div><span>${n}</span></div>`;
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (s) => (s ? `${s.slice(8)} ${BULANP[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}` : '');
+const web = (l) => /^https?:\/\//.test(l || '');
+const badge = (s) => `<span class="bd ${BADGE[s] || ''}">${esc((s || 'Proses').toUpperCase())}</span>`;
+const opts = (a, first) => `<option value="">${first}</option>` + a.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
 
-async function monitoring() {
-  meta = await get('info');
-  const r = meta.ringkas, nama = Object.fromEntries(units().map((k) => [k.kode, k.uraian]));
-  const mx = (a) => Math.max(1, ...a.map((x) => x.n));
+// Link Google Drive/Docs -> link unduh langsung (file harus bisa diakses akun Google yang sedang login).
+const dl = (l) => {
+  let m;
+  if ((m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(l))) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+  if ((m = /docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]+)/.exec(l)))
+    return `https://docs.google.com/${m[1]}/d/${m[2]}/export?format=${m[1] === 'spreadsheets' ? 'xlsx' : 'pdf'}`;
+  return null;
+};
+const arsipBtn = (l) => {
+  if (!web(l)) return l ? esc(l) : '-';
+  return `<a class="unduh" href="${esc(dl(l) || l)}" target="_blank" rel="noopener">${dl(l) ? '⬇<br>Unduh' : 'Buka'}</a>`;
+};
+
+/* ---------- Dashboard ---------- */
+async function dashboard() {
+  const d = (meta = await get('info?unit=' + encodeURIComponent(U)));
+  const r = d.ringkas;
+  const sum = (jn, f, m) => d.bulan.filter((x) => (!jn || x.jenis === jn) && (!m || x.bulan === m)).reduce((a, x) => a + x[f], 0);
+  const lbl = BULAN.slice(0, Math.max(1, ...d.bulan.map((x) => x.bulan)));
+  const mo = (jn, f) => lbl.map((_, i) => sum(jn, f, i + 1));
+  const JC = [['Surat Dinas', 'Surat', '--c1', '📄'], ['Nota Dinas', 'Nodin', '--c2', '🗒'], ['Surat Keputusan', 'SK', '--c3', '📑'], ['Surat Perintah', 'SP', '--c4', '📕']];
+  const pct = r.total ? ((r.selesai / r.total) * 100).toFixed(1) : '0.0';
   $('#v').innerHTML = `
-  <div class="cards">
-    <div class="card">Nomor terbit ${meta.tahun}<b>${r.bernomor}</b></div>
-    <div class="card">Belum Selesai / Ditolak / Batal<b>${r.proses}</b></div>
-    <div class="card">Centang Pengawas/Admin/Pimti belum lengkap<b>${r.belum_cek}</b></div>
-    <div class="card">Belum ada link surat<b>${r.tanpa_link}</b></div>
+  <div class="top"><h2>Statistik</h2><select id="u">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua unit')}</select></div>
+  <div class="hero">
+    <div class="hc"><small>Total surat keluar</small><b>${r.total}</b><span>Tahun ${d.tahun}</span></div>
+    <div class="hc"><small>Status terarsip</small><b>${r.selesai}</b><span>${pct}% Selesai</span></div>
+    <div class="hc"><small>Rata-rata kecepatan</small><b>${r.rata_hari ?? '-'}<i>Hari</i></b><span>Tanggal Masuk s.d. Tanggal Kirim</span></div>
   </div>
-  <div class="box"><h3>Per bulan</h3>${meta.bulan.map((x) => bar(BULAN[x.bulan - 1], x.n, mx(meta.bulan))).join('')}</div>
-  <div class="box"><h3>Per unit</h3>${meta.unit.map((x) => bar(`${x.unit} ${nama[x.unit] || ''}`, x.n, mx(meta.unit))).join('')}</div>
-  <div class="box"><h3>Per status</h3>${meta.status.map((x) => bar(x.status, x.n, mx(meta.status))).join('')}</div>
-  <div class="box"><h3>Paling lama belum selesai</h3><div class="wrap"><table>
-    <tr><th>Nomor</th><th>Tgl surat</th><th>Umur</th><th>Perihal</th><th>Status</th></tr>
-    ${meta.tertunda.map((t) => `<tr><td>${esc(t.nomor)}</td><td>${t.tgl_surat}</td><td>${t.umur} hari</td><td>${esc(t.perihal)}</td><td>${esc(t.status)}</td></tr>`).join('')}
+  <div class="jenis">${JC.map(([j, , c, ic]) => `<div class="jc" style="border-color:var(${c})"><small>${ic} ${j}</small><b>${sum(j, 'n')}</b></div>`).join('')}</div>
+  <div class="g2">
+    <div class="card"><h3>Tren volume surat (Total vs Terarsip)</h3><div class="cb"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h3>Komposisi naskah</h3><div class="cb"><canvas id="c2"></canvas></div></div>
+  </div>
+  <div class="card"><h3>Perbandingan jenis naskah per bulan</h3><div class="cb"><canvas id="c3"></canvas></div></div>
+  <h2>Perlu tindak lanjut</h2>
+  <div class="mini">
+    <div><small>Belum Selesai / Ditolak / Batal</small><b>${r.proses}</b></div>
+    <div><small>Centang Pengawas/Admin/Pimti belum lengkap</small><b>${r.belum_cek}</b></div>
+    <div><small>Belum ada link surat</small><b>${r.tanpa_link}</b></div>
+  </div>
+  <div class="card tb"><div class="wrap"><table><tr><th>Nomor</th><th>Tgl surat</th><th>Umur</th><th>Perihal</th><th>Status</th></tr>
+    ${d.tertunda.map((t) => `<tr><td>${esc(t.nomor)}</td><td>${fmt(t.tgl_surat)}</td><td>${t.umur} hari</td><td>${esc(t.perihal)}</td><td>${badge(t.status)}</td></tr>`).join('')}
   </table></div></div>`;
+  $('#u').value = U;
+  $('#u').onchange = (e) => { U = e.target.value; dashboard().catch((x) => alert(x.message)); };
+
+  Chart.defaults.color = css('--mute'); Chart.defaults.borderColor = css('--bd'); Chart.defaults.font.family = 'Poppins, system-ui, sans-serif';
+  const col = JC.map((j) => css(j[2]));
+  const make = (id, cfg) => charts.push(new Chart($('#' + id), { ...cfg, options: { maintainAspectRatio: false, ...cfg.options } }));
+  make('c1', { type: 'line', data: { labels: lbl, datasets: [
+    { label: 'Total Keluar', data: mo(null, 'n'), borderColor: col[0], backgroundColor: col[0], tension: 0.4 },
+    { label: 'Terarsip', data: mo(null, 'selesai'), borderColor: col[3], backgroundColor: 'rgba(255,214,10,.2)', fill: true, tension: 0.4 }] } });
+  make('c2', { type: 'doughnut', data: { labels: JC.map((j) => j[1]), datasets: [{ data: JC.map((j) => sum(j[0], 'n')), backgroundColor: col, borderColor: css('--s') }] },
+    options: { cutout: '55%', plugins: { legend: { position: 'bottom' } } } });
+  make('c3', { type: 'bar', data: { labels: lbl, datasets: JC.map((j, i) => ({ label: j[1], data: mo(j[0], 'n'), backgroundColor: col[i] })) } });
 }
 
-async function daftar() {
+/* ---------- Arsip ---------- */
+async function arsip() {
   meta ||= await get('info');
-  const opt = (a) => a.map((x) => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');
-  $('#v').innerHTML = `<div class="box">
-    <input id="q" placeholder="Cari nomor / perihal / tujuan">
-    <select id="unit"><option value="">Semua unit</option>${opt(units().map((k) => [k.kode, `${k.kode} ${k.uraian}`]))}</select>
-    <select id="status"><option value="">Semua status</option><option value="-">(belum ada status)</option>${opt(STATUS.map((s) => [s, s]))}</select>
-    <select id="jenis"><option value="">Semua jenis</option>${opt(JENIS.map((s) => [s, s]))}</select>
-  </div><div id="tbl"></div>`;
+  $('#v').innerHTML = `<div class="top"><h2>Digitalisasi Arsip Surat Keluar</h2><div class="tools">
+    <select id="unit">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua Klasifikasi')}</select>
+    <select id="status">${opts([['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
+    <select id="jenis">${opts([...JENIS.map((s) => [s, s]), ['-', '(tanpa nomor)']], 'Semua jenis')}</select>
+    <input id="q" placeholder="Cari data..."></div></div><div id="tbl"></div>`;
+  let t;
   for (const id of Object.keys(F)) {
     $('#' + id).value = F[id];
-    $('#' + id).onchange = (e) => { F[id] = e.target.value; page = 1; load(); };
+    $('#' + id).oninput = (e) => { F[id] = e.target.value; page = 1; clearTimeout(t); t = setTimeout(load, id === 'q' ? 300 : 0); };
   }
   load();
 }
@@ -101,13 +195,15 @@ async function daftar() {
 async function load() {
   const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
   cache = Object.fromEntries(rows.map((r) => [r.id, r]));
-  $('#tbl').innerHTML = `<div class="wrap"><table>
-    <tr><th>Nomor</th><th>Tgl surat</th><th>Perihal</th><th>Tujuan</th><th>Status</th><th title="Pengawas · Administrator · Pimti Pratama">Centang</th><th></th></tr>
-    ${rows.map((r) => `<tr><td>${esc(r.nomor || '(tanpa nomor)')}</td><td>${r.tgl_surat || ''}</td><td>${esc(r.perihal)}</td><td>${esc(r.tujuan)}</td>
-      <td>${esc(r.status)}</td><td>${[r.pengawas, r.administrator, r.pimti_pratama].map((x) => (x ? '✓' : '·')).join(' ')}</td>
-      <td><button data-id="${r.id}">Edit</button></td></tr>`).join('')}
+  $('#tbl').innerHTML = `<div class="card tb"><div class="wrap"><table>
+    <tr><th>NO</th><th>IDENTITAS SURAT</th><th>PERIHAL</th><th>TTD &amp; ASAL</th><th>TUJUAN</th><th>ARSIP</th><th>STATUS</th></tr>
+    ${rows.map((r, i) => `<tr><td>${(page - 1) * 50 + i + 1}</td>
+      <td><button class="lnk" data-id="${r.id}" title="Klik untuk edit">${esc(r.nomor || '(tanpa nomor)')}</button>
+        <div class="sm">${fmt(r.tgl_surat)}</div><span class="chip">${esc(r.unit)}</span> <b class="sm">${esc(r.jenis)}</b></td>
+      <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${esc(r.tujuan)}</td>
+      <td>${arsipBtn(r.link)}</td><td>${badge(r.status)}</td></tr>`).join('')}
   </table></div>
-  <p>${total} surat · halaman ${page} <button id="prev">‹</button> <button id="next">›</button></p>`;
+  <div class="pg">${total} surat · halaman ${page} <button id="prev">‹</button> <button id="next">›</button></div></div>`;
   $('#tbl').onclick = (e) => {
     if (e.target.dataset.id) edit(cache[e.target.dataset.id]);
     if (e.target.id === 'prev' && page > 1) { page--; load(); }
@@ -128,22 +224,23 @@ function edit(r) {
   $('#dlg form').onsubmit = async (e) => {
     if (e.submitter.value !== 'ok') return;
     e.preventDefault();
-    const b = Object.fromEntries(new FormData(e.target));
-    for (const [k] of CHK) b[k] = new FormData(e.target).has(k);
+    const fd = new FormData(e.target), b = Object.fromEntries(fd);
+    for (const [k] of CHK) b[k] = fd.has(k);
     try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); } catch (err) { alert(err.message); }
   };
   $('#dlg').showModal();
 }
 
+/* ---------- Nomor baru ---------- */
 async function baru() {
   meta ||= await get('info');
   const leaf = meta.klasifikasi.filter((k) => k.kode.split('.').length === 3);
   const uraian = Object.fromEntries(leaf.map((k) => [k.kode, k.uraian]));
-  $('#v').innerHTML = `<div class="box"><form id="f">
+  $('#v').innerHTML = `<h2>Nomor Surat Baru</h2><div class="card"><form id="f">
     <label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select>
     <label>Tanggal surat</label><input type="date" name="tgl_surat" value="${new Date().toLocaleDateString('en-CA')}" required>
     <label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01">
-    <datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="hint"></div>
+    <datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="sm"></div>
     <label>Perihal</label><textarea name="perihal" rows="2" required></textarea>
     <label>Tujuan surat</label><input name="tujuan">
     <label>Penandatangan</label><input name="penandatangan" placeholder="mis. KABIRO">
@@ -164,11 +261,35 @@ async function baru() {
   };
 }
 
-const views = { monitoring, daftar, baru };
-document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => {
-  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
-  views[b.dataset.v]().catch((e) => alert(e.message));
+/* ---------- Navigasi, template, tema, backup ---------- */
+const views = { dashboard, arsip, baru };
+function go(name) {
+  cur = name;
+  charts.forEach((c) => c.destroy()); charts = [];
+  document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
+  views[name]().catch((e) => alert(e.message));
+}
+document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => go(b.dataset.v)));
+
+const templates = async () => (tpl ||= await (await fetch('/templates.json')).json());
+document.querySelectorAll('[data-link]').forEach((b) => (b.onclick = async () => {
+  const u = (await templates())[b.dataset.link];
+  web(u) ? window.open(u, '_blank', 'noopener') : alert('Link belum diisi di public/templates.json');
 }));
+$('#tpl').onclick = async () => {
+  const t = await templates();
+  $('#tdlg').innerHTML = `<h3>📂 Download Template Naskah</h3><p class="sm">Pilih template yang ingin diunduh:</p><ul class="tl">
+    ${t.template.map((x) => `<li><span>📘 ${esc(x.nama)}</span>${web(x.url) ? `<a href="${esc(dl(x.url) || x.url)}" target="_blank" rel="noopener">⬇</a>` : '<span title="Link belum diisi di public/templates.json">—</span>'}</li>`).join('')}</ul>
+    <p style="text-align:right"><button id="tx">Tutup</button></p>`;
+  $('#tx').onclick = () => $('#tdlg').close();
+  $('#tdlg').showModal();
+};
+$('#th').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  localStorage.theme = t;
+  go(cur); // gambar ulang grafik dengan warna tema baru
+};
 $('#bk').onclick = async () => {
   try {
     const a = document.createElement('a');
@@ -177,6 +298,6 @@ $('#bk').onclick = async () => {
     a.click();
   } catch (err) { alert(err.message); }
 };
-document.querySelector('nav button').click();
+go('dashboard');
 </script>
 </html>

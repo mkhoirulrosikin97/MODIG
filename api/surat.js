@@ -19,7 +19,8 @@ export default handler(async (req, res) => {
     const tambah = (cond, v) => { p.push(v); w.push(cond.replaceAll('?', '$' + p.length)); };
     if (q) tambah('(nomor ilike ? or perihal ilike ? or tujuan ilike ?)', `%${q}%`);
     if (unit) tambah('unit = ?', unit);
-    if (jenis) tambah('jenis = ?', jenis);
+    // default: hanya surat bernomor; jenis '-' = baris tanpa nomor (surat turunan Sekjen dsb.)
+    if (jenis === '-') w.push('nomor is null'); else { w.push('nomor is not null'); if (jenis) tambah('jenis = ?', jenis); }
     if (status === '-') w.push('status is null'); else if (status) tambah('status = ?', status);
     const where = w.join(' and ');
     const [rows, [{ total }]] = await Promise.all([

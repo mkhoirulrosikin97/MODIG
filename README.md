@@ -22,3 +22,5 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
   (Nota+Surat Dinas satu urutan per kode), Surat Perintah urutan sendiri, Surat Keputusan `SEK.3-01.KU.01.01 TAHUN 2026`.
 - Urutan reset tiap tahun. Nomor tidak bisa dihapus/diubah; surat batal ditandai status **Batal**.
 - Tes: `npm test` (membandingkan hasil dengan seluruh nomor di Excel).
+- **Template & panduan**: isi link Google Drive di `public/templates.json` (`tata_naskah`, `panduan`, dan `url` tiap template). Selama kosong, tombolnya tidak aktif.
+- Dashboard memakai Chart.js dari CDN jsDelivr (butuh internet di browser).
