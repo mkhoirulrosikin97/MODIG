@@ -46,7 +46,8 @@ h2{margin:6px 0 20px;font-size:26px;font-weight:700}
 .card h3{margin:0 0 14px;font-size:13px;text-transform:uppercase;color:var(--mute);font-weight:700}
 .g2{display:grid;grid-template-columns:2fr 1fr;gap:30px}.g2 .card{margin-bottom:30px}
 .cb{position:relative;height:340px}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:30px}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-bottom:30px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.fg .full{grid-column:1/-1}
 .mini div{background:var(--s);border-radius:16px;padding:16px 20px;box-shadow:var(--shadow)}.mini b{display:block;font-size:28px}.mini small{color:var(--mute)}
 .tb{padding:0;overflow:hidden}.wrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
@@ -69,7 +70,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .tl{list-style:none;padding:0;margin:0}.tl li{display:flex;justify-content:space-between;padding:12px 6px;border-bottom:1px solid var(--bd)}.tl a{color:var(--t);text-decoration:none}
 button.p{background:#123a6b;color:#fff;border-color:#123a6b}
 @media(max-width:1000px){.app{display:block;padding:10px}.side{position:static;width:auto;min-height:0;margin-bottom:16px}
-  .hero,.jenis,.g2,.mini{grid-template-columns:1fr;gap:16px}}
+  .hero,.jenis,.g2,.mini,.fg{grid-template-columns:1fr;gap:16px}}
 </style>
 <div class="app">
   <aside class="side">
@@ -94,12 +95,12 @@ button.p{background:#123a6b;color:#fff;border-color:#123a6b}
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const STATUS = ['Terkirim', 'Ditandatangani', 'Selesai', 'Ditolak', 'Batal'];
+const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
 const JENIS = ['Nota Dinas', 'Surat Dinas', 'Surat Perintah', 'Surat Keputusan'];
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const BULANP = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const CHK = [['pengawas', 'Pengawas'], ['administrator', 'Administrator'], ['pimti_pratama', 'Pimti Pratama']];
-const BADGE = { Selesai: 'ok', Terkirim: 'warn', Ditandatangani: 'info', Ditolak: 'bad', Batal: 'bad' };
+const BADGE = { 'Menunggu TTD': 'warn', Selesai: 'ok', Terkirim: 'warn', Ditandatangani: 'info', Ditolak: 'bad', Batal: 'bad' };
 const F = { q: '', unit: '', status: '', jenis: '' };
 let pass = sessionStorage.pass || (sessionStorage.pass = prompt('Password aplikasi:') || '');
 let meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl;
@@ -155,13 +156,19 @@ async function dashboard() {
   <div class="card"><h3>Perbandingan jenis naskah per bulan</h3><div class="cb"><canvas id="c3"></canvas></div></div>
   <h2>Perlu tindak lanjut</h2>
   <div class="mini">
+    <div><small>Menunggu TTD / softfile</small><b>${r.menunggu}</b></div>
     <div><small>Belum Selesai / Ditolak / Batal</small><b>${r.proses}</b></div>
     <div><small>Centang Pengawas/Admin/Pimti belum lengkap</small><b>${r.belum_cek}</b></div>
     <div><small>Belum ada link surat</small><b>${r.tanpa_link}</b></div>
   </div>
-  <div class="card tb"><div class="wrap"><table><tr><th>Nomor</th><th>Tgl surat</th><th>Umur</th><th>Perihal</th><th>Status</th></tr>
-    ${d.tertunda.map((t) => `<tr><td>${esc(t.nomor)}</td><td>${fmt(t.tgl_surat)}</td><td>${t.umur} hari</td><td>${esc(t.perihal)}</td><td>${badge(t.status)}</td></tr>`).join('')}
-  </table></div></div>`;
+  <div class="card tb"><div class="wrap"><table><tr><th>Nomor sudah diambil, belum ditandatangani</th><th>Tgl ambil nomor</th><th>Menunggu</th><th>Perihal</th></tr>
+    ${d.tertunda.map((t) => `<tr><td><button class="lnk" data-n="${esc(t.nomor)}">${esc(t.nomor)}</button></td><td>${fmt(t.tgl_masuk)}</td><td>${t.umur} hari</td><td>${esc(t.perihal)}</td></tr>`).join('') || '<tr><td colspan="4">Tidak ada. Semua nomor sudah ditandatangani.</td></tr>'}
+  </table></div>${r.menunggu ? `<div class="pg">${r.menunggu} surat menunggu · <button id="wait">Lihat semua di Arsip</button></div>` : ''}</div>`;
+  $('#v').onclick = (e) => {
+    const go2 = (o) => { Object.assign(F, { q: '', unit: '', status: '', jenis: '', ...o }); page = 1; go('arsip'); };
+    if (e.target.dataset.n !== undefined) go2({ q: e.target.dataset.n });
+    if (e.target.id === 'wait') go2({ status: 'Menunggu TTD' });
+  };
   $('#u').value = U;
   $('#u').onchange = (e) => { U = e.target.value; dashboard().catch((x) => alert(x.message)); };
 
@@ -216,7 +223,7 @@ function edit(r) {
   const D = (k, l) => `<label>${l}</label><input type="date" name="${k}" value="${r[k] || ''}">`;
   $('#dlg').innerHTML = `<form method="dialog"><h3>${esc(r.nomor || 'Tanpa nomor')}</h3>
     ${T('perihal', 'Perihal')}${T('tujuan', 'Tujuan')}${T('penandatangan', 'Penandatangan')}${T('asal', 'Asal')}
-    ${T('pimti_madya', 'Pengirim Pimti Madya')}${T('pengirim', 'Pengirim')}${D('tgl_kirim', 'Tanggal kirim')}
+    ${D('tgl_masuk', 'Tanggal masuk')}${T('pimti_madya', 'Pengirim Pimti Madya')}${T('pengirim', 'Pengirim')}${D('tgl_kirim', 'Tanggal kirim')}
     ${T('penerima', 'Penerima')}${D('tgl_terima', 'Tanggal terima')}${T('link', 'Link surat')}${T('ket', 'Keterangan')}${T('arsip', 'Arsip')}
     <label>Status</label><select name="status"><option value=""></option>${STATUS.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
     ${CHK.map(([k, l]) => `<label><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}
@@ -228,6 +235,11 @@ function edit(r) {
     for (const [k] of CHK) b[k] = fd.has(k);
     try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); } catch (err) { alert(err.message); }
   };
+  // Link surat diisi = softfile sudah masuk: status "Menunggu TTD" otomatis jadi "Selesai" (masih bisa diubah).
+  $('#dlg [name=link]').oninput = (e) => {
+    const s = $('#dlg [name=status]');
+    if (e.target.value.trim() && s.value === 'Menunggu TTD') s.value = 'Selesai';
+  };
   $('#dlg').showModal();
 }
 
@@ -236,25 +248,31 @@ async function baru() {
   meta ||= await get('info');
   const leaf = meta.klasifikasi.filter((k) => k.kode.split('.').length === 3);
   const uraian = Object.fromEntries(leaf.map((k) => [k.kode, k.uraian]));
-  $('#v').innerHTML = `<h2>Nomor Surat Baru</h2><div class="card"><form id="f">
-    <label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select>
-    <label>Tanggal surat</label><input type="date" name="tgl_surat" value="${new Date().toLocaleDateString('en-CA')}" required>
-    <label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01">
-    <datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="sm"></div>
-    <label>Perihal</label><textarea name="perihal" rows="2" required></textarea>
-    <label>Tujuan surat</label><input name="tujuan">
-    <label>Penandatangan</label><input name="penandatangan" placeholder="mis. KABIRO">
-    <label>Asal surat</label><input name="asal" placeholder="mis. KEU / BMN / TU">
-    <label>Link surat (opsional)</label><input name="link">
-    <p><button class="p">Ambil nomor</button></p></form><div id="out"></div></div>`;
+  const today = new Date().toLocaleDateString('en-CA');
+  const T = (n, l) => `<div><label>${l}</label><input name="${n}"></div>`;
+  const D = (n, l, v = '', x = '') => `<div><label>${l}</label><input type="date" name="${n}" value="${v}" ${x}></div>`;
+  $('#v').innerHTML = `<h2>Ambil Nomor Surat</h2><div class="card"><form id="f"><div class="fg">
+    ${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}
+    <div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
+    <div><label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01">
+      <datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="sm"></div></div>
+    <div class="full"><label>Nomor surat</label><input value="(otomatis setelah disimpan)" disabled></div>
+    <div class="full"><label>Perihal</label><textarea name="perihal" rows="2" required></textarea></div>
+    ${T('asal', 'Asal surat')}${T('penandatangan', 'Penandatangan')}${T('tujuan', 'Tujuan surat')}${T('pengirim', 'Pengirim')}
+    ${D('tgl_kirim', 'Tanggal kirim')}${T('penerima', 'Penerima')}${D('tgl_terima', 'Tanggal terima')}
+  </div>
+  <p class="sm">Pengirim, tanggal kirim, penerima, dan tanggal terima boleh dikosongkan dulu. Setelah surat ditandatangani, buka lagi nomornya di Arsip untuk mengisi link surat dan status.</p>
+  <p><button class="p">Ambil nomor</button></p></form><div id="out"></div></div>`;
   $('#f').kode.oninput = (e) => { $('#ur').textContent = uraian[e.target.value.toUpperCase()] || ''; };
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     e.submitter.disabled = true; // cegah klik ganda = dua nomor
     try {
       const r = await (await api('surat', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) })).json();
-      $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div>`;
+      $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div>
+        <p class="sm">Status: Menunggu TTD.</p><button id="goto" type="button" class="p">Buka di Arsip</button>`;
       $('#cp').onclick = () => navigator.clipboard.writeText(r.nomor);
+      $('#goto').onclick = () => { Object.assign(F, { q: r.nomor, unit: '', status: '', jenis: '' }); page = 1; go('arsip'); };
       e.target.reset(); $('#ur').textContent = '';
     } catch (err) { alert(err.message); }
     e.submitter.disabled = false;
@@ -279,7 +297,7 @@ document.querySelectorAll('[data-link]').forEach((b) => (b.onclick = async () =>
 $('#tpl').onclick = async () => {
   const t = await templates();
   $('#tdlg').innerHTML = `<h3>📂 Download Template Naskah</h3><p class="sm">Pilih template yang ingin diunduh:</p><ul class="tl">
-    ${t.template.map((x) => `<li><span>📘 ${esc(x.nama)}</span>${web(x.url) ? `<a href="${esc(dl(x.url) || x.url)}" target="_blank" rel="noopener">⬇</a>` : '<span title="Link belum diisi di public/templates.json">—</span>'}</li>`).join('')}</ul>
+    ${t.template.map((x) => `<li><span>📘 ${esc(x.nama)}</span>${web(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">⬇</a>` : '<span title="Link belum diisi di public/templates.json">—</span>'}</li>`).join('')}</ul>
     <p style="text-align:right"><button id="tx">Tutup</button></p>`;
   $('#tx').onclick = () => $('#tdlg').close();
   $('#tdlg').showModal();
