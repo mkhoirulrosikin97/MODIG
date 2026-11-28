@@ -12,6 +12,17 @@ const gagal = (res, msg) => res.status(400).json({ error: msg });
 export default handler(async (req, res) => {
   const b = req.body || {};
 
+  if (req.method === 'GET' && req.query.preview) {
+    // Perkiraan nomor berikutnya tanpa menaikkan counter; nomor pasti baru terbit saat disimpan.
+    const { jenis, tgl_surat } = req.query, kode = (req.query.kode || '').toUpperCase();
+    if (!JENIS.includes(jenis) || !DATE.test(tgl_surat || '')) return res.json({ nomor: null });
+    const [[ada], [c]] = await Promise.all([
+      sql.query('select 1 from klasifikasi where kode = $1', [kode]),
+      sql.query('select last from counter where grup = $1 and kode = $2 and tahun = $3', [grupOf(jenis), kode, +tgl_surat.slice(0, 4)]),
+    ]);
+    return res.json({ nomor: ada ? buatNomor(jenis, kode, (c?.last ?? 0) + 1, tgl_surat) : null });
+  }
+
   if (req.method === 'GET') {
     const { q, unit, status, jenis } = req.query;
     const page = Math.max(1, +req.query.page || 1);

@@ -80,6 +80,7 @@ button.p{background:#123a6b;color:#fff;border-color:#123a6b}
       <h4>Menu Utama</h4>
       <button data-v="arsip">🗄 Arsip</button>
       <button data-v="baru">➕ Nomor Baru</button>
+      <button data-v="rapikan">📝 Rapikan Word</button>
       <button id="bk">💾 Backup (.xlsx)</button>
       <h4>Referensi &amp; Template</h4>
       <button data-link="tata_naskah">📖 Tata Naskah Dinas</button>
@@ -256,14 +257,27 @@ async function baru() {
     <div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
     <div><label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01">
       <datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="sm"></div></div>
-    <div class="full"><label>Nomor surat</label><input value="(otomatis setelah disimpan)" disabled></div>
+    <div class="full"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
     <div class="full"><label>Perihal</label><textarea name="perihal" rows="2" required></textarea></div>
     ${T('asal', 'Asal surat')}${T('penandatangan', 'Penandatangan')}${T('tujuan', 'Tujuan surat')}${T('pengirim', 'Pengirim')}
     ${D('tgl_kirim', 'Tanggal kirim')}${T('penerima', 'Penerima')}${D('tgl_terima', 'Tanggal terima')}
   </div>
   <p class="sm">Pengirim, tanggal kirim, penerima, dan tanggal terima boleh dikosongkan dulu. Setelah surat ditandatangani, buka lagi nomornya di Arsip untuk mengisi link surat dan status.</p>
   <p><button class="p">Ambil nomor</button></p></form><div id="out"></div></div>`;
-  $('#f').kode.oninput = (e) => { $('#ur').textContent = uraian[e.target.value.toUpperCase()] || ''; };
+  let tm;
+  const pratinjau = () => {
+    clearTimeout(tm);
+    tm = setTimeout(async () => {
+      const f = $('#f'), k = f.kode.value.toUpperCase();
+      $('#ur').textContent = uraian[k] || '';
+      if (!uraian[k]) { $('#nm').value = '(otomatis, pilih kode klasifikasi dulu)'; return; }
+      try {
+        const { nomor } = await get('surat?' + new URLSearchParams({ preview: 1, jenis: f.jenis.value, kode: k, tgl_surat: f.tgl_surat.value }));
+        $('#nm').value = nomor ? `${nomor}   (perkiraan, pasti setelah disimpan)` : '(otomatis)';
+      } catch { /* pratinjau hanya bantuan */ }
+    }, 250);
+  };
+  ['jenis', 'kode', 'tgl_surat'].forEach((n) => ($('#f')[n].oninput = pratinjau));
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     e.submitter.disabled = true; // cegah klik ganda = dua nomor
@@ -273,14 +287,51 @@ async function baru() {
         <p class="sm">Status: Menunggu TTD.</p><button id="goto" type="button" class="p">Buka di Arsip</button>`;
       $('#cp').onclick = () => navigator.clipboard.writeText(r.nomor);
       $('#goto').onclick = () => { Object.assign(F, { q: r.nomor, unit: '', status: '', jenis: '' }); page = 1; go('arsip'); };
-      e.target.reset(); $('#ur').textContent = '';
+      e.target.reset(); pratinjau();
     } catch (err) { alert(err.message); }
     e.submitter.disabled = false;
   };
 }
 
+/* ---------- Rapikan Word ---------- */
+async function rapikan() {
+  let rows = {};
+  $('#v').innerHTML = `<h2>Rapikan Word</h2><div class="card">
+    <p class="sm">Memakai aturan format Nota Dinas: margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 tanpa spasi sebelum/sesudah.
+      Nomor dan tanggal diisi dari data penomoran, blok tanda tangan disusun ulang, dan Tembusan ditambahkan bila penandatangannya Hilda Mulyadin.</p>
+    <label>Cari nomor surat</label><input id="rq" placeholder="nomor / perihal">
+    <label>Nomor surat (Nota Dinas)</label><select id="rs" style="width:100%"></select>
+    <label>File Word (.docx, maks. 3 MB)</label><input type="file" id="rf" accept=".docx" style="width:100%">
+    <p><button class="p" id="rgo">Rapikan &amp; unduh</button></p><div id="rout"></div></div>`;
+  let t;
+  const muat = async () => {
+    const d = await get('surat?' + new URLSearchParams({ jenis: 'Nota Dinas', q: $('#rq').value }));
+    rows = Object.fromEntries(d.rows.map((r) => [r.id, r]));
+    $('#rs').innerHTML = d.rows.map((r) => `<option value="${r.id}">${esc(r.nomor)} · ${esc(r.perihal)} (${esc(r.status || 'Proses')})</option>`).join('') || '<option value="">Tidak ada Nota Dinas</option>';
+  };
+  $('#rq').oninput = () => { clearTimeout(t); t = setTimeout(muat, 300); };
+  $('#rgo').onclick = async (e) => {
+    const r = rows[$('#rs').value], f = $('#rf').files[0];
+    if (!r || !f) return alert('Pilih nomor surat dan file Word dulu');
+    if (!r.tgl_surat) return alert('Surat ini belum punya tanggal surat, isi dulu lewat Arsip');
+    if (f.size > 3e6) return alert('File terlalu besar (maksimal 3 MB)');
+    e.target.disabled = true;
+    try {
+      const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(',')[1]); fr.onerror = no; fr.readAsDataURL(f); });
+      const res = await (await api('rapikan', { method: 'POST', body: JSON.stringify({ file: b64, jenis: r.jenis, nomor: r.nomor, tgl_surat: r.tgl_surat }) })).json();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(res.file), (c) => c.charCodeAt(0))], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+      a.download = f.name.replace(/\.docx$/i, '') + ' (rapi).docx';
+      a.click();
+      $('#rout').innerHTML = `<h3>Yang dilakukan</h3><ul>${res.laporan.map((x) => `<li ${x.startsWith('PERIKSA') ? 'style="color:#b45309;font-weight:600"' : ''}>${esc(x)}</li>`).join('')}</ul>`;
+    } catch (err) { alert(err.message); }
+    e.target.disabled = false;
+  };
+  muat();
+}
+
 /* ---------- Navigasi, template, tema, backup ---------- */
-const views = { dashboard, arsip, baru };
+const views = { dashboard, arsip, baru, rapikan };
 function go(name) {
   cur = name;
   charts.forEach((c) => c.destroy()); charts = [];

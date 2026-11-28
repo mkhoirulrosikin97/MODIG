@@ -25,3 +25,5 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
 - **Alur nomor**: *Nomor Baru* mengambil nomor dengan status **Menunggu TTD**. Setelah ditandatangani, buka nomornya di *Arsip* → isi link surat (status otomatis jadi Selesai). Dashboard menampilkan daftar yang masih menunggu.
 - **Template & panduan**: link ada di `public/templates.json` (diambil dari Apps Script lama).
 - Dashboard memakai Chart.js dari CDN jsDelivr (butuh internet di browser).
+- **Rapikan Word**: menu untuk merapikan .docx Nota Dinas sesuai aturan (margin, Arial 11, justify, spasi 1,2, blok tanda tangan, tembusan Sekjen untuk Hilda Mulyadin) dan mengisi nomor + tanggal dari data penomoran. Dijalankan oleh `api/rapikan.py` (Python, dependensi di `requirements.txt`; Vercel memasangnya otomatis). Aturan per jenis naskah ada di `ATURAN` pada file itu; baru Nota Dinas.
+- Tes Word: `pip install python-docx && python3 -m unittest discover -s test`.
