@@ -17,15 +17,19 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
    - `APP_PASSWORD` = password bersama untuk membuka aplikasi
 5. Buka URL Vercel, masukkan password.
 
+## Menu
+- **Dashboard**: statistik, grafik, dan *Monitoring* (menunggu TTD, belum diunggah suratnya, belum diarsip).
+- **Arsip**: daftar, cari/filter, ubah, hapus (dengan konfirmasi), **＋ Nomor Baru** (kanan atas) dan **Backup (.xlsx)** (dengan konfirmasi).
+  - *Nomor Baru*: nomor otomatis Biro, atau **nomor dari pihak lain** (Sekjen/Menteri) yang diketik sendiri. Nomor luar tidak memakai counter, jadi tidak bisa bentrok dengan nomor Biro; format `SEK.3-` tidak boleh diketik manual.
+  - Asal surat, penandatangan, tujuan, dan pengirim berupa dropdown dengan pilihan *Lainnya* (ketik sendiri). Penerima diketik (boleh banyak). Tanggal kirim dan terima terisi hari ini.
+  - Hapus tidak menurunkan counter: nomor yang pernah terbit tidak dipakai ulang.
+- **Rapikan Word**: Nota Dinas, Surat Dinas (A4) dan Surat Keputusan (8,5 x 13 inci, baru ukuran kertas). Isi surat tidak diubah; nomor, tanggal, kode `${ttd_pengirim}` ditambahkan otomatis, hal lain yang janggal hanya diberi warna merah.
+  Dijalankan oleh `api/rapikan.py` (Python, dependensi di `requirements.txt`). Aturan per jenis ada di `ATURAN` pada file itu.
+- **Isi Srikandi**: membaca .docx lalu mengisi form Srikandi lewat ekstensi Chrome di `ekstensi-srikandi/` (lihat README di dalamnya).
+- **Referensi & Template**: Tata Naskah Dinas, Panduan Persuratan, dan tombol unduh tiap template (link di `public/templates.json`).
+
 ## Catatan
 - Format nomor sama dengan rumus Excel lama: Nota Dinas `SEK.3-KU.01.01-01/I/2026`, Surat Dinas `SEK.3-KU.01.01-01`
-  (Nota+Surat Dinas satu urutan per kode), Surat Perintah urutan sendiri, Surat Keputusan `SEK.3-01.KU.01.01 TAHUN 2026`.
-- Urutan reset tiap tahun. Nomor tidak bisa dihapus/diubah; surat batal ditandai status **Batal**.
-- Tes: `npm test` (membandingkan hasil dengan seluruh nomor di Excel).
-- **Alur nomor**: *Nomor Baru* mengambil nomor dengan status **Menunggu TTD**. Setelah ditandatangani, buka nomornya di *Arsip* → isi link surat (status otomatis jadi Selesai). Dashboard menampilkan daftar yang masih menunggu.
-- **Template & panduan**: link ada di `public/templates.json` (diambil dari Apps Script lama).
-- Dashboard memakai Chart.js dari CDN jsDelivr (butuh internet di browser).
-- **Rapikan Word**: menu untuk merapikan .docx Nota Dinas sesuai aturan (margin, Arial 11, justify, spasi 1,2, blok tanda tangan, tembusan Sekjen untuk Hilda Mulyadin) dan mengisi nomor + tanggal dari data penomoran. Dijalankan oleh `api/rapikan.py` (Python, dependensi di `requirements.txt`; Vercel memasangnya otomatis). Aturan per jenis naskah ada di `ATURAN` pada file itu; baru Nota Dinas.
-- Tes Word: `pip install python-docx && python3 -m unittest discover -s test`.
-- **Isi Srikandi**: menu untuk membaca .docx (nomor, hal, tujuan, penandatangan) lalu mengisi form Srikandi lewat ekstensi Chrome di folder `ekstensi-srikandi/` (lihat README di dalamnya). Nota Dinas dan Surat Dinas.
-- Tes ekstensi: `pip install playwright && playwright install chromium && python3 -m unittest discover -s test`.
+  (Nota+Surat Dinas satu urutan per kode), Surat Perintah urutan sendiri, Surat Keputusan `SEK.3-01.KU.01.01 TAHUN 2026`. Urutan reset tiap tahun.
+- Database yang sudah terisi tidak perlu dimigrasi manual: kolom `nomor_luar` dibuat otomatis saat API pertama kali dipanggil.
+- Tes: `node --test` (format nomor), `pip install python-docx playwright && playwright install chromium && python3 -m unittest discover -s test` (Word, aplikasi, ekstensi).

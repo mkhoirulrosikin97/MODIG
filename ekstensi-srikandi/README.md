@@ -1,17 +1,22 @@
 # Ekstensi MODIG - Isi Form Srikandi
 
-Mengisi form **Registrasi Naskah Keluar** di srikandi.arsip.go.id dari menu *Isi Srikandi* di aplikasi, hanya saat Anda menekan tombol.
+Mengisi form **Registrasi Naskah Keluar** di srikandi.arsip.go.id dari data MODIG, hanya saat Anda menekan tombol.
 Ekstensi tidak pernah menekan Simpan atau Ambil Nomor.
 
 ## Pasang (Chrome)
-1. Buka `manifest.json`, ganti `GANTI-DENGAN-DOMAIN-VERCEL-ANDA` dengan domain aplikasi, misalnya `https://surat-saya.vercel.app/*`.
-2. Chrome → `chrome://extensions` → aktifkan **Developer mode** → **Load unpacked** → pilih folder ini.
-3. Muat ulang halaman aplikasi.
+1. Chrome → `chrome://extensions` → aktifkan **Developer mode** → **Load unpacked** → pilih folder ini.
+2. Jembatan otomatis dari MODIG aktif untuk alamat `*.vercel.app`. Bila aplikasi memakai domain sendiri, tambahkan domainnya di `manifest.json`
+   (bagian `matches` pertama), lalu klik tombol muat ulang pada kartu ekstensi. Untuk lebih aman, ganti `*.vercel.app` dengan domain aplikasi Anda saja.
+3. Muat ulang halaman MODIG dan halaman Srikandi.
 
 ## Pakai
-1. Menu **Rapikan Word** (opsional) → menu **Isi Srikandi** → unggah .docx → periksa data → **Kirim ke Srikandi**.
-2. Srikandi terbuka di tab baru (login dulu bila perlu). Di halaman Registrasi Naskah Keluar muncul kotak **MODIG → Srikandi** di kanan bawah.
+1. Di MODIG: menu **Isi Srikandi** → unggah .docx → periksa data → **Kirim ke Srikandi** (otomatis) atau **Salin data** (manual).
+2. Di halaman Registrasi Naskah Keluar Srikandi ada tombol biru **MODIG** di kanan bawah (selalu tampil). Klik untuk membuka kotak.
+   - Dikirim otomatis: data langsung muncul. Disalin manual: tempel (Ctrl+V) di kolom "tempel data".
 3. Tekan **Isi form sekarang**, cek hasilnya (✓ berhasil, ⚠ perlu diisi manual), lalu tekan Simpan sendiri.
+
+## Bila tombol MODIG tidak muncul
+- Pastikan ekstensi aktif di `chrome://extensions` dan halaman Srikandi sudah dimuat ulang (F5) setelah ekstensi dipasang.
 
 ## Bila ada kolom yang gagal terisi
 Tekan **Diagnosa** di kotak itu. Salin isinya dan kirim ke pembuat aplikasi supaya pengisi kolom disesuaikan dengan tampilan asli Srikandi.

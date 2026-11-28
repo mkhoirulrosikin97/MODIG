@@ -98,40 +98,52 @@
   }
 
   // ---------- panel ----------
+  // Tombol kecil "MODIG" selalu tampil di Srikandi. Data datang dari MODIG lewat jembatan otomatis atau ditempel manual (tanpa izin clipboard).
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const gaya = 'position:fixed;z-index:2147483647;font:13px Arial,sans-serif;';
+  const pil = document.createElement('button');
+  pil.id = 'modig-pil'; pil.textContent = 'MODIG';
+  pil.style.cssText = gaya + 'right:16px;bottom:16px;background:#123a6b;color:#fff;border:2px solid #fff;border-radius:22px;padding:9px 16px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)';
   const panel = document.createElement('div');
   panel.id = 'modig-panel';
-  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;width:320px;background:#fff;color:#111;border:2px solid #123a6b;border-radius:12px;padding:12px;font:13px Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none';
-  document.documentElement.appendChild(panel);
-  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  panel.style.cssText = gaya + 'right:16px;bottom:64px;width:330px;background:#fff;color:#111;border:2px solid #123a6b;border-radius:12px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none';
+  document.documentElement.append(panel, pil);
+  const tombol = 'padding:7px 10px;border-radius:8px;border:1px solid #999;background:#fff;cursor:pointer';
+  let paket = null;
 
-  function tampil(p) {
-    panel.innerHTML = `<b>MODIG → Srikandi</b><div style="margin:6px 0;font-size:12px">${esc(p.nomor)}<br>${esc(p.hal)}</div>
-      <button id="modig-isi" style="background:#123a6b;color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer">Isi form sekarang</button>
-      <button id="modig-diag" style="margin-left:4px;padding:8px;border-radius:8px;border:1px solid #999;background:#fff;cursor:pointer">Diagnosa</button>
-      <button id="modig-tutup" style="float:right;padding:8px;border-radius:8px;border:1px solid #999;background:#fff;cursor:pointer" title="Hapus paket">✕</button>
-      <ul id="modig-log" style="margin:8px 0 0;padding-left:18px;max-height:200px;overflow:auto"></ul>
+  function render() {
+    panel.innerHTML = `<b>MODIG → Srikandi</b>
+      ${paket ? `<div style="margin:6px 0;font-size:12px"><b>${esc(paket.nomor)}</b><br>${esc(paket.hal)}</div>
+        <button id="modig-isi" style="${tombol};background:#123a6b;color:#fff;border-color:#123a6b">Isi form sekarang</button>
+        <button id="modig-hapus" style="${tombol}" title="Buang data ini">✕</button>`
+      : '<div style="margin:6px 0;font-size:12px;color:#555">Belum ada data. Di MODIG buka menu <b>Isi Srikandi</b>, unggah file, lalu klik Kirim atau Salin data.</div>'}
+      <textarea id="modig-tempel" placeholder="Atau tempel data dari MODIG di sini (Ctrl+V)" style="display:block;width:100%;height:46px;margin-top:8px;font:11px monospace"></textarea>
+      <ul id="modig-log" style="margin:8px 0 0;padding-left:18px;max-height:190px;overflow:auto"></ul>
+      <button id="modig-diag" style="${tombol};margin-top:6px;font-size:11px">Diagnosa</button>
       <div style="font-size:11px;color:#666;margin-top:6px">Periksa isian, lalu tekan Simpan sendiri.</div>`;
     const log = panel.querySelector('#modig-log');
-    panel.querySelector('#modig-isi').onclick = async (e) => {
-      e.target.disabled = true; log.innerHTML = '';
-      await isiForm(p, (nama, hasil) => { log.insertAdjacentHTML('beforeend', `<li style="color:${hasil === true ? '#15803d' : '#b45309'}">${hasil === true ? '✓' : '⚠'} ${esc(nama)}${hasil === true ? '' : ': ' + esc(hasil)}</li>`); });
-      e.target.disabled = false;
+    panel.querySelector('#modig-tempel').oninput = (e) => {
+      try {
+        const p = JSON.parse(e.target.value);
+        if (!p || (!p.nomor && !p.hal)) return;
+        paket = p; chrome.storage.local.set({ paket: p }); render();
+      } catch { /* belum utuh / bukan data MODIG */ }
     };
     panel.querySelector('#modig-diag').onclick = () => {
       const json = JSON.stringify(diagnosa(), null, 1);
       log.innerHTML = `<textarea style="width:100%;height:150px;font:11px monospace">${esc(json)}</textarea>`;
       navigator.clipboard?.writeText(json).catch(() => {});
     };
-    panel.querySelector('#modig-tutup').onclick = () => chrome.storage.local.remove('paket', () => (panel.style.display = 'none'));
-    panel.style.display = 'block';
+    if (!paket) return;
+    panel.querySelector('#modig-hapus').onclick = () => chrome.storage.local.remove('paket', () => { paket = null; render(); });
+    panel.querySelector('#modig-isi').onclick = async (e) => {
+      e.target.disabled = true; log.innerHTML = '';
+      await isiForm(paket, (nama, hasil) => { log.insertAdjacentHTML('beforeend', `<li style="color:${hasil === true ? '#15803d' : '#b45309'}">${hasil === true ? '✓' : '⚠'} ${esc(nama)}${hasil === true ? '' : ': ' + esc(hasil)}</li>`); });
+      e.target.disabled = false;
+    };
   }
-
-  // Srikandi satu halaman (SPA): panel hanya tampil di halaman Registrasi Naskah Keluar.
-  let paket = null, sudah = false;
-  chrome.storage.local.get('paket', (r) => { paket = r.paket || null; });
-  setInterval(() => {
-    const disini = /registrasi-naskah-keluar/.test(location.pathname);
-    if (disini && paket && !sudah) { tampil(paket); sudah = true; }
-    if (!disini) { panel.style.display = 'none'; sudah = false; }
-  }, 700);
+  pil.onclick = () => { const buka = panel.style.display === 'none'; panel.style.display = buka ? 'block' : 'none'; if (buka) render(); };
+  // Data baru dari jembatan MODIG (tab lain) langsung muncul tanpa muat ulang.
+  chrome.storage.onChanged?.addListener((c) => { if (c.paket) { paket = c.paket.newValue || null; if (panel.style.display !== 'none') render(); } });
+  chrome.storage.local.get('paket', (r) => { paket = r.paket || null; if (paket) { panel.style.display = 'block'; render(); } });
 })();

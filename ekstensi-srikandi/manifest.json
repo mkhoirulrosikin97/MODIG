@@ -6,7 +6,7 @@
   "permissions": ["storage"],
   "content_scripts": [
     {
-      "matches": ["https://modig.vercel.app/*"],
+      "matches": ["https://*.vercel.app/*"],
       "js": ["app.js"],
       "run_at": "document_idle"
     },

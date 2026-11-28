@@ -1,30 +1,40 @@
-"""POST /api/rapikan : merapikan .docx sesuai aturan naskah, mengisi nomor + tanggal, dan menyusun blok tanda tangan.
-Dengan {"aksi": "baca"} fungsi yang sama membaca isi surat (nomor, hal, tujuan, dst.) untuk diisikan ke Srikandi.
-Python karena python-docx (Vercel menjalankan api/*.py di samping api/*.js). Aturan per jenis naskah ada di ATURAN."""
-import base64, io, json, os, re, zipfile
+"""POST /api/rapikan : merapikan .docx (Nota Dinas, Surat Dinas, Surat Keputusan) tanpa mengubah isi.
+Yang ditambahkan otomatis hanya nomor, tanggal, kode ${ttd_pengirim} (+ jabatan baku dan Tembusan Sekjen untuk Hilda Mulyadin bila belum ada).
+Hal lain yang mencurigakan (typo, spasi ganda, kop tidak sesuai) hanya diberi warna merah. Python karena python-docx.
+Dengan {"aksi": "baca"} fungsi yang sama membaca isi surat (nomor, hal, tujuan, dst.) untuk diisikan ke Srikandi."""
+import base64, copy, difflib, io, json, os, re, zipfile
 from http.server import BaseHTTPRequestHandler
 
 from docx import Document
+from docx.enum.section import WD_ORIENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Inches, Pt, RGBColor
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
-# Baru Nota Dinas; jenis lain ditambah di sini kalau aturannya sudah ada.
+KOP_BAKU = ['KEMENTERIAN HAK ASASI MANUSIA', 'REPUBLIK INDONESIA', 'SEKRETARIAT JENDERAL',
+            'Jalan H.R. Rasuna Said Kav. 4-5 Kuningan, Jakarta Selatan 12940',
+            'Call Center: 150145, Pos-el: birokeuanganbmn@kemenham.go.id', 'Laman: www.kemenham.go.id']
+A4, FOLIO = (Cm(21), Cm(29.7)), (Inches(8.5), Inches(13))
+DASAR = dict(atas=1.8, bawah=1.8, kiri=2, kanan=2, font='Arial', ukuran=11, spasi=1.2,
+             ttd_indent=Cm(1.27 * 8),   # "tab 8 kali" = 8 x 1,27 cm
+             ttd_spasi=7,               # 7 spasi di depan kode ttd, supaya sedikit lebih kanan dari nama
+             ttd_kode='${ttd_pengirim}', ttd_sesudah=2)  # baris kosong antara kode dan nama
+# Aturan per jenis naskah. Surat Keputusan baru ukuran kertas; aturan lain menunggu dari pengguna.
 ATURAN = {
-    'Nota Dinas': dict(atas=1.8, bawah=1.8, kiri=2, kanan=2, font='Arial', ukuran=11, spasi=1.2,
-                       ttd_indent=Cm(1.27 * 8),   # "tab 8 kali" = 8 x 1,27 cm; pakai indent supaya baris jabatan yang terlipat tetap lurus
-                       ttd_baris=7,               # baris spasi antara jabatan dan nama; kode ttd di baris tengah
-                       ttd_kode='${ttd_pengirim}'),
+    'Nota Dinas': dict(DASAR, kertas=A4, ttd_jabatan=False, ttd_sebelum=3, kop=KOP_BAKU[:3]),
+    'Surat Dinas': dict(DASAR, kertas=A4, ttd_jabatan=True, ttd_sebelum=2, kop=KOP_BAKU, tanggal_di_nomor=True, lewati_kop=True,
+                        jabatan_baku='Kepala Biro Keuangan dan BMN,'),
+    'Surat Keputusan': dict(kertas=FOLIO, hanya_kertas=True),
 }
-# Surat Dinas: aturan halaman/font/tanda tangan sama; tanggal ada di baris Nomor (rata kanan), dan kop surat (di atas baris Nomor) tidak disentuh.
-ATURAN['Surat Dinas'] = dict(ATURAN['Nota Dinas'], tanggal_di_nomor=True, lewati_kop=True)
 TEMBUSAN_SEKJEN = 'Sekretaris Jenderal (sebagai laporan).'
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 KODE = re.compile(r'^\$\{[^}]*\}$')
+MERAH = RGBColor(255, 0, 0)
+JABATAN = re.compile(r'^(Kepala|Sekretaris|Plt|Plh|a\.n|u\.b|Direktur|Menteri|Pelaksana|Wakil|Inspektur)', re.I)
 
 
 class Galat(Exception):
@@ -35,18 +45,51 @@ def teks(p):
     return p.text.strip()
 
 
-# ---------- bantu ----------
+def norm(s):
+    return re.sub(r'\s+', ' ', s.replace('\u00a0', ' ')).strip()
+
+
+# ---------- bantu dokumen ----------
+def buka(data):
+    try:
+        return Document(io.BytesIO(data))
+    except (zipfile.BadZipFile, KeyError, ValueError):
+        raise Galat('File bukan .docx yang valid (format .doc lama belum didukung).')
+
+
 def semua_paragraf(doc):
     return [Paragraph(e, doc._body) for e in doc.element.body.iter(qn('w:p'))]
 
 
+def tanggal_indo(iso):
+    return f'{int(iso[8:])} {BULAN[int(iso[5:7]) - 1]} {iso[:4]}'
+
+
+def boleh_hapus(p):
+    """Paragraf kosong yang aman dibuang (bukan pemisah halaman/seksi/gambar)."""
+    return not p.text.strip() and not p._p.xpath('.//w:drawing | .//w:pict | .//w:sectPr | .//w:br[@w:type="page"]')
+
+
+def paragraf_baru_setelah(p_el, parent):
+    e = OxmlElement('w:p')
+    p_el.addnext(e)
+    return Paragraph(e, parent)
+
+
+def runs_datar(p):
+    hasil = []
+    for it in p.iter_inner_content():
+        hasil.extend([it] if isinstance(it, Run) else it.runs)  # tautan (hyperlink) membawa run sendiri
+    return hasil
+
+
 def ganti_sisa(p, pola, nilai):
-    """Ganti teks setelah label (pola grup 1 = awalan yang dipertahankan) dengan nilai, format run awalan tetap."""
+    """Ganti teks setelah label (pola grup 1 = awalan yang dipertahankan) dengan nilai; format run awalan tetap."""
     m = re.match(pola, p.text, re.S)
     if not m:
         return False
     n, terpakai, selesai = len(m.group(1)), 0, False
-    for r in p.runs:
+    for r in runs_datar(p):
         t = r.text
         if terpakai + len(t) <= n:
             terpakai += len(t)
@@ -75,17 +118,6 @@ def isi_header(doc, label, nilai):
     return False
 
 
-def buka(data):
-    try:
-        return Document(io.BytesIO(data))
-    except (zipfile.BadZipFile, KeyError, ValueError):
-        raise Galat('File bukan .docx yang valid (format .doc lama belum didukung).')
-
-
-def tanggal_indo(iso):
-    return f'{int(iso[8:])} {BULAN[int(iso[5:7]) - 1]} {iso[:4]}'
-
-
 def isi_nomor_tanggal_sd(doc, nomor, tgl):
     """Surat Dinas: 'Nomor : <nomor> <tab> <tanggal>' dalam satu baris; pemisah (tab rata kanan) dipertahankan."""
     for p in semua_paragraf(doc):
@@ -94,22 +126,6 @@ def isi_nomor_tanggal_sd(doc, nomor, tgl):
             sep = m.group(2) if (m.group(1) and m.group(3).strip()) else '\t'
             return ganti_sisa(p, r'^(\s*Nomor\s*[:：]\s*)', nomor + sep + tgl)
     return False
-
-
-def tanda_paragraf(p_el, nama, ukuran):
-    """Font tanda paragraf (menentukan tinggi baris kosong) ikut Arial 11."""
-    pPr = p_el.get_or_add_pPr()
-    for lama in pPr.findall(qn('w:rPr')):
-        pPr.remove(lama)
-    rPr = OxmlElement('w:rPr')
-    rf = OxmlElement('w:rFonts')
-    for a in ('ascii', 'hAnsi', 'eastAsia', 'cs'):
-        rf.set(qn('w:' + a), nama)
-    sz = OxmlElement('w:sz')
-    sz.set(qn('w:val'), str(int(ukuran * 2)))
-    rPr.append(rf)
-    rPr.append(sz)
-    pPr.insert_element_before(rPr, 'w:sectPr', 'w:pPrChange')
 
 
 def efektif_align(p):
@@ -133,20 +149,226 @@ def font_run(r_el, nama, ukuran):
         rf.set(qn('w:' + a), nama)
 
 
-def paragraf_baru_setelah(p_el, parent):
-    e = OxmlElement('w:p')
-    p_el.addnext(e)
-    return Paragraph(e, parent)
+def tanda_paragraf(p_el, nama, ukuran):
+    """Font tanda paragraf (menentukan tinggi baris kosong) ikut Arial 11."""
+    pPr = p_el.get_or_add_pPr()
+    for lama in pPr.findall(qn('w:rPr')):
+        pPr.remove(lama)
+    rPr = OxmlElement('w:rPr')
+    rf = OxmlElement('w:rFonts')
+    for a in ('ascii', 'hAnsi', 'eastAsia', 'cs'):
+        rf.set(qn('w:' + a), nama)
+    sz = OxmlElement('w:sz')
+    sz.set(qn('w:val'), str(int(ukuran * 2)))
+    rPr.append(rf)
+    rPr.append(sz)
+    pPr.insert_element_before(rPr, 'w:sectPr', 'w:pPrChange')
+
+
+# ---------- penandaan merah (tanpa mengubah teks) ----------
+def warnai(p, mulai, akhir):
+    """Warnai teks [mulai, akhir) merah; run dipecah seperlunya, isi teks tidak berubah."""
+    pos = 0
+    for r in runs_datar(p):
+        t = r.text
+        a0, a1 = max(mulai, pos), min(akhir, pos + len(t))
+        if a0 < a1 and not r._r.xpath('.//w:drawing | .//w:pict | .//w:fldChar'):
+            bagian = [(t[:a0 - pos], False), (t[a0 - pos:a1 - pos], True), (t[a1 - pos:], False)]
+            jangkar, el, hasil = r._r, r._r, []
+            for k, (isi, merah) in enumerate([b for b in bagian if b[0]]):
+                if k == 0:
+                    run = Run(el, p)
+                else:
+                    e2 = copy.deepcopy(el)  # disalin sebelum ada yang diwarnai, supaya bagian lain tidak ikut merah
+                    jangkar.addnext(e2)
+                    jangkar, run = e2, Run(e2, p)
+                run.text = isi
+                hasil.append((run, merah))
+            for run, merah in hasil:
+                if merah:
+                    run.font.color.rgb = MERAH
+        pos += len(t)
+
+
+def warnai_paragraf(p):
+    warnai(p, 0, len(p.text))
+
+
+POLA = [
+    ('spasi ganda', re.compile(r'(?<=\S) {2,}(?=\S)')),
+    ('spasi sebelum tanda baca', re.compile(r'(?<=[A-Za-z0-9]) +[,;.](?=\s|$)')),
+    ('koma tanpa spasi', re.compile(r'(?<=[A-Za-z]),(?=[A-Za-z])')),
+    ('titik tanpa spasi', re.compile(r'(?<=[a-z]{3})\.(?=[A-Z][a-z])')),
+    ('kata ganda', re.compile(r'\b([A-Za-z]{3,})\s+\1\b', re.I)),
+]
+SALAH = {'terimakasih': 'terima kasih', 'trimakasih': 'terima kasih', 'silahkan': 'silakan', 'merubah': 'mengubah', 'resiko': 'risiko',
+         'aktifitas': 'aktivitas', 'diatas': 'di atas', 'dibawah': 'di bawah', 'ditempat': 'di tempat', 'disini': 'di sini',
+         'nopember': 'November', 'sekedar': 'sekadar'}
+POLA_SALAH = re.compile(r'\b(' + '|'.join(SALAH) + r')\b', re.I)
+
+
+def tandai_typo(doc, lewati, laporan, batas=40):
+    """Tandai merah pola salah ketik umum. Bukan pemeriksa ejaan lengkap."""
+    temuan = []
+    for p in semua_paragraf(doc):
+        t = p.text
+        if p._p in lewati or not t.strip() or KODE.match(t.strip()):
+            continue
+        ada = []
+        for alasan, pola in POLA:
+            ada += [(m.start(), m.end(), alasan) for m in pola.finditer(t)]
+        ada += [(m.start(), m.end(), f'"{m.group(0)}" sebaiknya "{SALAH[m.group(0).lower()]}"') for m in POLA_SALAH.finditer(t)]
+        for a, z, alasan in sorted(ada):
+            warnai(p, a, z)
+            kiri, kanan = ' '.join(t[:a].split()[-2:]), ' '.join(t[z:].split()[:2])
+            temuan.append(f'Ditandai merah ({alasan}): ...{kiri} [{t[a:z].replace(" ", "␣")}] {kanan}...')
+    laporan += temuan[:batas]
+    if len(temuan) > batas:
+        laporan.append(f'... dan {len(temuan) - batas} tanda merah lainnya')
+    if not temuan:
+        laporan.append('Tidak ada typo/spasi janggal yang terdeteksi (pemeriksaan hanya pola umum, bukan ejaan lengkap)')
+
+
+def cek_kop(doc, a, laporan):
+    """Kop harus persis KOP_BAKU. Yang berbeda ditandai merah, tidak diubah. Mengembalikan paragraf kop."""
+    kop = []
+    for p in semua_paragraf(doc):
+        if re.match(r'^\s*Nomor\s*[:：]', p.text) or re.fullmatch(r'\s*NOTA DINAS\s*', p.text, re.I):
+            break
+        kop.append(p)
+    isi = [p for p in kop if p.text.strip()]
+    ada = {norm(p.text) for p in isi}
+    for sec in doc.sections:
+        ada |= {norm(p.text) for p in sec.header.paragraphs}  # kop boleh berada di header halaman
+    terpakai = set()
+    for baku in a['kop']:
+        if baku in ada:
+            continue
+        calon = [(difflib.SequenceMatcher(None, norm(p.text), baku).ratio(), i) for i, p in enumerate(isi) if i not in terpakai]
+        skor, i = max(calon, default=(0, None))
+        if skor >= 0.6:
+            terpakai.add(i)
+            warnai_paragraf(isi[i])
+            laporan.append(f'Kop ditandai merah: "{norm(isi[i].text)}" seharusnya "{baku}"')
+        else:
+            laporan.append(f'PERIKSA kop: baris "{baku}" tidak ditemukan')
+    if all(b in ada for b in a['kop']):
+        laporan.append('Kop surat sesuai')
+    return kop
+
+
+# ---------- tanda tangan & tembusan ----------
+def indeks_tembusan(ps, setelah=-1):
+    return next((i for i, p in enumerate(ps) if i > setelah and re.match(r'^\s*tembusan\s*:?', p.text, re.I)), None)
+
+
+def lokasi_ttd(ps, batas, dengan_jabatan):
+    """(indeks_nama, awal_jabatan, akhir_jabatan, indeks_sebelumnya). Nama = paragraf berisi terakhir sebelum Tembusan."""
+    isi = [i for i in range(batas) if teks(ps[i]) and not KODE.match(teks(ps[i]))]
+    if not isi:
+        return None
+    n = isi[-1]
+    t = teks(ps[n])
+    if len(t) > 60 or t.endswith(('.', ':', ';')):
+        return None  # terlihat seperti kalimat isi surat, bukan nama
+    prev = isi[-2] if len(isi) > 1 else -1
+    if not dengan_jabatan:
+        return n, None, None, prev
+    if prev >= 0 and JABATAN.match(teks(ps[prev])) and len(teks(ps[prev])) < 90:
+        awal = prev
+        while awal > 0 and teks(ps[awal - 1]) and re.match(r'^(a\.n|u\.b|plt|plh)', teks(ps[awal - 1]), re.I):
+            awal -= 1  # 'a.n.' / 'u.b.' di atas jabatan ikut satu blok
+        return n, awal, prev, awal - 1
+    return n, None, None, prev
+
+
+def susun_ttd(doc, a, laporan):
+    """Susun ulang blok tanda tangan. Mengembalikan (paragraf_nama, set_terlindung) atau (None, set())."""
+    ps = doc.paragraphs
+    i_tem = indeks_tembusan(ps)
+    lok = lokasi_ttd(ps, i_tem if i_tem is not None else len(ps), a['ttd_jabatan'])
+    if not lok:
+        laporan.append('PERIKSA: nama penandatangan tidak ditemukan (baris terakhir sebelum Tembusan terlihat seperti kalimat), blok tanda tangan tidak diubah')
+        return None, set()
+    n, awal, akhir, prev = lok
+    nama, jab = ps[n], (ps[awal:akhir + 1] if awal is not None else [])
+    hilda = bool(re.search(r'hilda\s+mulyadin', nama.text, re.I))
+    batas_hapus = akhir if jab else prev
+    for p in ps[batas_hapus + 1:n]:  # buang baris kosong / kode lama di antara isi dan nama
+        if boleh_hapus(p) or KODE.match(teks(p)):
+            p._p.getparent().remove(p._p)
+    baru = []
+    if a['ttd_jabatan'] and not jab:
+        if hilda:
+            jab = [nama.insert_paragraph_before(a['jabatan_baku'])]
+            laporan.append(f'Jabatan "{a["jabatan_baku"]}" ditambahkan (belum ada di dokumen)')
+        else:
+            laporan.append('PERIKSA: jabatan penandatangan tidak ditemukan di atas nama')
+    for _ in range(a['ttd_sebelum']):
+        baru.append(nama.insert_paragraph_before(''))
+    baru.append(nama.insert_paragraph_before(' ' * a['ttd_spasi'] + a['ttd_kode']))
+    for _ in range(a['ttd_sesudah']):
+        baru.append(nama.insert_paragraph_before(''))
+    terlindung = set()
+    for p in jab + baru + [nama]:
+        p.alignment = AL.LEFT
+        p.paragraph_format.left_indent = a['ttd_indent']
+        p.paragraph_format.first_line_indent = Cm(0)
+        terlindung.add(p._p)
+    for p in jab + baru:
+        p.paragraph_format.keep_with_next = True  # blok tanda tangan tidak terpotong antar halaman
+    laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}kode {a["ttd_kode"]}, nama "{teks(nama)}"; indent 8 tab, kode digeser {a["ttd_spasi"]} spasi')
+    atur_tembusan(doc, nama, hilda, terlindung, laporan)
+    return nama, terlindung
+
+
+def atur_tembusan(doc, nama, hilda, terlindung, laporan):
+    """Tembusan langsung di bawah nama, rata kiri. Tembusan yang sudah ada tidak diubah/dihapus."""
+    ps = doc.paragraphs
+    i_nama = next(i for i, p in enumerate(ps) if p._p is nama._p)
+    i_tem = indeks_tembusan(ps, i_nama)
+    if i_tem is None:
+        if hilda:
+            p1 = paragraf_baru_setelah(nama._p, nama._parent)
+            p2 = paragraf_baru_setelah(p1._p, nama._parent)
+            p1.add_run('Tembusan:')
+            p2.add_run(TEMBUSAN_SEKJEN)
+            for p in (p1, p2):
+                p.alignment, p.paragraph_format.left_indent = AL.LEFT, Cm(0)
+                terlindung.add(p._p)
+            laporan.append('Tembusan ditambahkan (Sekretaris Jenderal sebagai laporan) karena penandatangan Hilda Mulyadin dan belum ada Tembusan')
+        return
+    for p in ps[i_nama + 1:i_tem]:
+        if boleh_hapus(p):
+            p._p.getparent().remove(p._p)  # tidak ada baris kosong antara nama dan Tembusan
+    ps = doc.paragraphs
+    i_tem = indeks_tembusan(ps, i_nama)
+    for p in ps[i_tem:]:
+        terlindung.add(p._p)
+        p.alignment = AL.LEFT
+    laporan.append('Tembusan yang sudah ada dipertahankan (tidak diubah isinya)')
+    if hilda and not any(re.sub(r'\W+', '', TEMBUSAN_SEKJEN).lower() in re.sub(r'\W+', '', p.text).lower() for p in ps[i_tem:]):
+        warnai_paragraf(ps[i_tem])
+        laporan.append('PERIKSA: penandatangan Hilda Mulyadin tetapi Tembusan tidak memuat "Sekretaris Jenderal (sebagai laporan)"; Tembusan ditandai merah')
 
 
 # ---------- inti ----------
 def rapikan(data, jenis, nomor, tgl_surat):
     if jenis not in ATURAN:
-        raise Galat(f'Aturan format untuk {jenis or "naskah ini"} belum ditambahkan. Saat ini baru: {", ".join(ATURAN)}.')
+        raise Galat(f'Aturan format untuk {jenis or "naskah ini"} belum ada. Saat ini: {", ".join(ATURAN)}.')
     a, laporan = ATURAN[jenis], []
     doc = buka(data)
 
-    # 1. Nomor dan tanggal dari data penomoran
+    w, h = a['kertas']
+    for s in doc.sections:
+        s.orientation = WD_ORIENT.PORTRAIT
+        s.page_width, s.page_height = w, h
+    laporan.append(f'Ukuran kertas {round(w.cm, 1)} x {round(h.cm, 1)} cm'.replace('.', ','))
+    if a.get('hanya_kertas'):
+        tandai_typo(doc, set(), laporan)
+        laporan.append(f'Aturan lain untuk {jenis} (margin, font, tanda tangan) belum diberikan, jadi tidak diubah')
+        return simpan(doc), laporan
+
     tgl = tanggal_indo(tgl_surat)
     if a.get('tanggal_di_nomor'):
         laporan.append(f'Nomor dan tanggal diisi: {nomor}, {tgl}' if isi_nomor_tanggal_sd(doc, nomor, tgl) else 'PERIKSA: baris "Nomor :" tidak ditemukan, nomor dan tanggal belum diisi')
@@ -154,29 +376,14 @@ def rapikan(data, jenis, nomor, tgl_surat):
         for label, nilai in (('Nomor', nomor), ('Tanggal', tgl)):
             laporan.append(f'{label} diisi: {nilai}' if isi_header(doc, label, nilai) else f'PERIKSA: baris "{label} :" tidak ditemukan, {label.lower()} belum diisi')
 
-    # 2. Blok tanda tangan + tembusan
-    terlindung = set()
-    ps = doc.paragraphs
-    i_tem = next((i for i, p in enumerate(ps) if re.match(r'^\s*tembusan\s*:?', p.text, re.I)), None)
-    blok = cari_blok_ttd(ps, i_tem if i_tem is not None else len(ps))
-    if not blok:
-        laporan.append('PERIKSA: blok tanda tangan (jabatan + nama) tidak ditemukan, tidak diubah')
-    else:
-        p_nama = susun_ttd(doc, a, blok, terlindung, laporan)
-        if re.search(r'hilda\s+mulyadin', p_nama.text, re.I):
-            pastikan_tembusan(doc, p_nama, terlindung, laporan)
+    kop = cek_kop(doc, a, laporan)
+    _, terlindung = susun_ttd(doc, a, laporan)
 
-    # 3. Halaman, gaya, font, spasi, rata kiri-kanan
+    kop_el = {p._p for p in kop} if a.get('lewati_kop') else set()
     for s in doc.sections:
         s.top_margin, s.bottom_margin = Cm(a['atas']), Cm(a['bawah'])
         s.left_margin, s.right_margin = Cm(a['kiri']), Cm(a['kanan'])
-    kop = set()
-    if a.get('lewati_kop'):  # semua paragraf sebelum baris "Nomor :" = kop surat, dibiarkan apa adanya
-        for p in semua_paragraf(doc):
-            if re.match(r'^\s*Nomor\s*[:：]', p.text):
-                break
-            kop.add(p._p)
-    else:
+    if not kop_el:
         st = doc.styles['Normal']
         st.font.name, st.font.size = a['font'], Pt(a['ukuran'])
         for at in ('asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme'):
@@ -185,7 +392,7 @@ def rapikan(data, jenis, nomor, tgl_surat):
         st.paragraph_format.line_spacing = a['spasi']
 
     for p in semua_paragraf(doc):
-        if p._p in kop:
+        if p._p in kop_el:
             continue
         pf = p.paragraph_format
         pf.space_before = pf.space_after = Pt(0)
@@ -202,75 +409,18 @@ def rapikan(data, jenis, nomor, tgl_surat):
         tanda_paragraf(p._p, a['font'], a['ukuran'])
         for r in p._p.iter(qn('w:r')):
             font_run(r, a['font'], a['ukuran'])
-    if kop:
-        laporan.append(f'Kop surat ({len(kop)} paragraf di atas baris Nomor) tidak diubah')
+    if kop_el:
+        laporan.append(f'Kop surat ({len(kop_el)} paragraf di atas baris Nomor) tidak diubah formatnya')
     laporan.append(f'Margin atas/bawah {a["atas"]} cm, kiri/kanan {a["kiri"]} cm; font {a["font"]} {a["ukuran"]}; rata kiri-kanan; spasi {a["spasi"]} tanpa spasi sebelum/sesudah'.replace('.', ','))
 
+    tandai_typo(doc, {p._p for p in kop} | {p._p for p in doc.paragraphs if KODE.match(p.text.strip())}, laporan)
+    return simpan(doc), laporan
+
+
+def simpan(doc):
     out = io.BytesIO()
     doc.save(out)
-    return out.getvalue(), laporan
-
-
-def cari_blok_ttd(ps, batas):
-    """(awal_jabatan, akhir_jabatan, nama): nama = paragraf terakhir yang berisi teks sebelum Tembusan,
-    jabatan = paragraf berisi teks di atasnya (kode ${...} dan baris kosong dilewati)."""
-    isi = [i for i in range(batas) if teks(ps[i]) and not KODE.match(teks(ps[i]))]
-    if len(isi) < 2:
-        return None
-    n, j = isi[-1], isi[-2]
-    awal = j
-    # jabatan yang terpecah ke beberapa paragraf pendek (mis. "a.n. Sekretaris Jenderal")
-    while awal > 0 and teks(ps[awal - 1]) and len(teks(ps[awal - 1])) < 70 and not teks(ps[awal - 1]).endswith(('.', ':', ';')):
-        awal -= 1
-    return awal, j, n
-
-
-def susun_ttd(doc, a, blok, terlindung, laporan):
-    ps = doc.paragraphs
-    awal, j, n = blok
-    jabatan, nama = ps[awal:j + 1], ps[n]
-    for p in ps[j + 1:n]:  # buang baris kosong / kode lama di antara jabatan dan nama
-        p._p.getparent().remove(p._p)
-    if awal > 0 and teks(ps[awal - 1]):
-        ps[awal].insert_paragraph_before('')  # satu baris kosong antara isi surat dan jabatan
-    tengah = a['ttd_baris'] // 2
-    spasi = []
-    for k in range(a['ttd_baris']):
-        p = nama.insert_paragraph_before(a['ttd_kode'] if k == tengah else '')
-        spasi.append(p)
-    for p in jabatan + spasi + [nama]:
-        p.alignment = AL.LEFT
-        p.paragraph_format.left_indent = a['ttd_indent']
-        p.paragraph_format.first_line_indent = Cm(0)
-        terlindung.add(p._p)
-    for p in jabatan + spasi:
-        p.paragraph_format.keep_with_next = True  # blok tanda tangan tidak terpotong antar halaman
-    laporan.append(f'Blok tanda tangan: jabatan "{" ".join(teks(p) for p in jabatan)}", nama "{teks(nama)}"; indent 8 tab, {a["ttd_baris"]} baris spasi, kode {a["ttd_kode"]} di tengah')
-    return nama
-
-
-def pastikan_tembusan(doc, nama_par, terlindung, laporan):
-    ps = doc.paragraphs
-    i_tem = next((i for i, p in enumerate(ps) if re.match(r'^\s*tembusan\s*:?', p.text, re.I)), None)
-    norm = lambda s: re.sub(r'\s+', ' ', s).strip().lower()
-    if i_tem is None:
-        p1 = paragraf_baru_setelah(nama_par._p, nama_par._parent)
-        p2 = paragraf_baru_setelah(p1._p, nama_par._parent)
-        p3 = paragraf_baru_setelah(p2._p, nama_par._parent)
-        p2.add_run('Tembusan:')
-        p3.add_run(TEMBUSAN_SEKJEN)
-        for p in (p1, p2, p3):
-            p.alignment, p.paragraph_format.left_indent = AL.LEFT, Cm(0)
-            terlindung.add(p._p)
-        laporan.append('Penandatangan Hilda Mulyadin: Tembusan ditambahkan (Sekretaris Jenderal sebagai laporan)')
-        return
-    for p in ps[i_tem:]:
-        terlindung.add(p._p)
-        p.alignment = AL.LEFT
-    if any(norm(TEMBUSAN_SEKJEN) in norm(p.text) or norm('Sekretaris Jenderal (sebagai laporan)') in norm(p.text) for p in ps[i_tem:]):
-        laporan.append('Penandatangan Hilda Mulyadin: Tembusan Sekretaris Jenderal sudah ada')
-    else:
-        laporan.append('PERIKSA: penandatangan Hilda Mulyadin, Tembusan sudah ada tetapi tanpa "Sekretaris Jenderal (sebagai laporan)"; tambahkan manual')
+    return out.getvalue()
 
 
 # ---------- membaca isi surat (untuk Srikandi) ----------
@@ -333,16 +483,16 @@ def baca(data):
     iso = f'{mt[3]}-{BULAN.index(mt[2]) + 1:02d}-{int(mt[1]):02d}' if mt else ''
     lampiran = nilai_label(baris, 'Lampiran')
     hal = nilai_label(baris, 'Hal', lanjut=3)
+    jenis = 'Nota Dinas' if any(b.upper() == 'NOTA DINAS' for b in baris[:20]) else 'Surat Dinas'
     ps = doc.paragraphs
-    i_tem = next((i for i, p in enumerate(ps) if re.match(r'^\s*tembusan\s*:?', p.text, re.I)), None)
-    blok = cari_blok_ttd(ps, i_tem if i_tem is not None else len(ps))
-    nama = teks(ps[blok[2]]) if blok else ''
+    i_tem = indeks_tembusan(ps)
+    lok = lokasi_ttd(ps, i_tem if i_tem is not None else len(ps), jenis == 'Surat Dinas')
+    nama = teks(ps[lok[0]]) if lok else ''
+    jabatan = ' '.join(teks(p) for p in ps[lok[1]:lok[2] + 1]) if lok and lok[1] is not None else ''
     hasil = dict(
-        jenis='Nota Dinas' if any(b.upper() == 'NOTA DINAS' for b in baris[:20]) else 'Surat Dinas',
-        nomor=nomor, kode=kode, tanggal=iso, hal=hal, ringkas=hal,
+        jenis=jenis, nomor=nomor, kode=kode, tanggal=iso, hal=hal, ringkas=hal,
         sifat=nilai_label(baris, 'Sifat') or 'Biasa', lampiran='' if lampiran in ('-', '–') else lampiran,
-        tujuan=cari_tujuan(baris), penandatangan=nama,
-        jabatan=' '.join(teks(p) for p in ps[blok[0]:blok[1] + 1]) if blok else '')
+        tujuan=cari_tujuan(baris), penandatangan=nama, jabatan=jabatan)
     hasil['peringatan'] = [f'{k} tidak ditemukan di dokumen' for k, v in
                            (('Nomor', nomor), ('Hal', hal), ('Tujuan (Yth.)', hasil['tujuan']), ('Penandatangan', nama)) if not v]
     return hasil

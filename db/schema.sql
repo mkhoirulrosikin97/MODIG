@@ -10,6 +10,7 @@ create table if not exists surat (
   pimti_madya text,
   pengirim text, tgl_kirim date, penerima text, tgl_terima date,
   link text, ket text, arsip text, status text,
+  nomor_luar boolean not null default false,   -- nomor dari pihak lain (Sekjen/Menteri), tidak lewat counter
   created_at timestamptz not null default now()
 );
 create index if not exists surat_tgl on surat (tgl_surat);

@@ -8,21 +8,27 @@ export default handler(async (req, res) => {
   const D = 'coalesce(tgl_masuk, tgl_surat)';
   const W = `nomor is not null and ${D} between $1::date and $2::date and ($3 = '' or unit = $3)`;
   const q = (text, extra = []) => sql.query(text, [`${tahun}-01-01`, `${tahun}-12-31`, unit, ...extra]);
-  const [klasifikasi, [ringkas], bulan, tertunda] = await Promise.all([
+  // Daftar pantauan memakai semua tahun, supaya surat yang tertinggal tidak hilang saat pergantian tahun. Terbaru di atas.
+  const pantau = (kondisi) => sql.query(
+    `select id, nomor, perihal, status, to_char(${D},'YYYY-MM-DD') tgl, ($2::date - ${D})::int umur, count(*) over ()::int total
+     from surat where nomor is not null and ($1 = '' or unit = $1) and ${kondisi} order by ${D} desc nulls last, id desc limit 10`, [unit, hariIni()]);
+  const [klasifikasi, [ringkas], bulan, belumLink, belumArsip, [menunggu], tujuan] = await Promise.all([
     sql.query('select kode, uraian from klasifikasi order by kode'),
     q(`select count(*)::int total,
          count(*) filter (where status = 'Selesai')::int selesai,
          round(avg(tgl_kirim - tgl_masuk) filter (where tgl_kirim >= tgl_masuk), 1)::float rata_hari,
-         count(*) filter (where coalesce(status,'') not in ('Selesai','Batal','Ditolak'))::int proses,
-         count(*) filter (where coalesce(status,'') not in ('Batal','Ditolak') and not (pengawas and administrator and pimti_pratama))::int belum_cek,
-         count(*) filter (where coalesce(status,'') <> 'Batal' and link is null)::int tanpa_link
+         count(*) filter (where coalesce(status,'') not in ('Batal','Ditolak') and not (pengawas and administrator and pimti_pratama))::int belum_cek
        from surat where ${W}`),
     q(`select extract(month from ${D})::int bulan, jenis, count(*)::int n, count(*) filter (where status = 'Selesai')::int selesai
        from surat where ${W} group by 1, 2 order by 1`),
-    // Nomor sudah diambil tapi belum ditandatangani / softfile belum masuk. Semua tahun, supaya tidak hilang saat pergantian tahun.
-    sql.query(`select id, nomor, perihal, to_char(${D},'YYYY-MM-DD') tgl_masuk, ($2::date - ${D})::int umur, count(*) over ()::int total
-       from surat where nomor is not null and ($1 = '' or unit = $1) and status = 'Menunggu TTD'
-       order by ${D}, id limit 10`, [unit, hariIni()]),
+    pantau(`link is null and coalesce(status,'') not in ('Batal','Ditolak')`),
+    pantau(`coalesce(status,'') not in ('Selesai','Batal','Ditolak')`),
+    sql.query(`select count(*)::int n from surat where nomor is not null and ($1 = '' or unit = $1) and status = 'Menunggu TTD'`, [unit]),
+    sql.query('select tujuan from surat where tujuan is not null group by tujuan order by count(*) desc, tujuan limit 60'), // isi dropdown tujuan
   ]);
-  res.json({ tahun, klasifikasi, ringkas: { ...ringkas, menunggu: tertunda[0]?.total ?? 0 }, bulan, tertunda });
+  res.json({
+    tahun, klasifikasi, ringkas: { ...ringkas, menunggu: menunggu.n }, bulan,
+    belum_link: { total: belumLink[0]?.total ?? 0, rows: belumLink }, belum_arsip: { total: belumArsip[0]?.total ?? 0, rows: belumArsip },
+    tujuan: tujuan.map((t) => t.tujuan),
+  });
 });

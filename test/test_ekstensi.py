@@ -19,10 +19,11 @@ class Ekstensi(unittest.TestCase):
         with sync_playwright() as p:
             b = p.chromium.launch(); pg = b.new_page()
             pg.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body=(AKAR / 'fixture/srikandi_mock.html').read_text(), content_type='text/html'))
-            pg.add_init_script("window.chrome={storage:{local:{get:(k,cb)=>cb({paket:%s}),remove:(k,cb)=>cb&&cb()}}}" % json.dumps(PAKET))
+            pg.add_init_script("window.chrome={storage:{local:{get:(k,cb)=>cb({paket:%s}),set:()=>{},remove:(k,cb)=>cb&&cb()}}}" % json.dumps(PAKET))
             pg.goto(URL)
             pg.add_script_tag(path=str(AKAR.parent / 'ekstensi-srikandi/srikandi.js'))  # ekstensi asli berjalan di document_idle
             pg.wait_for_selector('#modig-isi', timeout=5000)
+            self.assertTrue(pg.is_visible('#modig-pil'))
             self.assertEqual(pg.evaluate('window.__simpan'), False)
             pg.click('#modig-isi')
             pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 9", timeout=20000)
@@ -41,6 +42,26 @@ class Ekstensi(unittest.TestCase):
             self.assertNotIn('⚠', log)
             pg.click('#modig-diag')
             self.assertIn('Jenis Naskah', pg.input_value('#modig-log textarea'))
+            b.close()
+
+
+    def test_tombol_selalu_tampil_dan_bisa_tempel_data(self):
+        with sync_playwright() as p:
+            b = p.chromium.launch(); pg = b.new_page()
+            pg.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body=(AKAR / 'fixture/srikandi_mock.html').read_text(), content_type='text/html'))
+            pg.add_init_script("window.chrome={storage:{local:{get:(k,cb)=>cb({}),set:()=>{},remove:(k,cb)=>cb&&cb()}}}")  # belum ada data
+            pg.goto(URL)
+            pg.add_script_tag(path=str(AKAR.parent / 'ekstensi-srikandi/srikandi.js'))
+            pg.wait_for_selector('#modig-pil')                                   # tombol tampil walau belum ada data
+            self.assertFalse(pg.is_visible('#modig-panel'))
+            pg.click('#modig-pil')
+            self.assertIn('Belum ada data', pg.inner_text('#modig-panel'))
+            pg.fill('#modig-tempel', json.dumps(PAKET))                          # tempel manual dari MODIG
+            pg.wait_for_selector('#modig-isi')
+            pg.click('#modig-isi')
+            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 9", timeout=20000)
+            self.assertEqual(pg.input_value('#nomor'), 'SEK.3-BM.01.02-64')
+            self.assertEqual(pg.evaluate('window.__simpan'), False)
             b.close()
 
 
