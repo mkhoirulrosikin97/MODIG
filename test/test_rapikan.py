@@ -2,7 +2,8 @@
 import importlib.util, io, pathlib, unittest
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
-from docx.shared import Pt
+from docx.shared import Cm, Pt
+from docx.enum.text import WD_TAB_ALIGNMENT
 
 spec = importlib.util.spec_from_file_location('rapikan', pathlib.Path(__file__).parent.parent / 'api' / 'rapikan.py')
 R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
@@ -105,7 +106,7 @@ class Rapikan(unittest.TestCase):
 
     def test_jenis_lain_ditolak(self):
         with self.assertRaises(R.Galat):
-            R.rapikan(contoh(), 'Surat Dinas', 'x', '2026-01-01')
+            R.rapikan(contoh(), 'Surat Keputusan', 'x', '2026-01-01')
 
     def test_bukan_docx(self):
         with self.assertRaises(R.Galat):
@@ -115,6 +116,73 @@ class Rapikan(unittest.TestCase):
         h1, _ = R.rapikan(contoh(), 'Nota Dinas', 'SEK.3-BM.03.01-85/XI/2026', '2026-11-26')
         h2, _ = R.rapikan(h1, 'Nota Dinas', 'SEK.3-BM.03.01-85/XI/2026', '2026-11-26')
         self.assertEqual(teks(Document(io.BytesIO(h1))), teks(Document(io.BytesIO(h2))))
+
+
+def surat_dinas(nama=NAMA, nomor_lama='SEK.3-BM.01.02-64\t18 November 2026'):
+    d = Document()
+    d.styles['Normal'].font.name, d.styles['Normal'].font.size = 'Arial', Pt(12)
+    for t, ukuran, bold in (('KEMENTERIAN HAK ASASI MANUSIA', 12, 0), ('SEKRETARIAT JENDERAL', 12, 1), ('Jalan H.R. Rasuna Said Kav. 4-5 Kuningan, Jakarta Selatan 12940', 9, 0)):
+        p = d.add_paragraph(); p.alignment = AL.CENTER
+        r = p.add_run(t); r.font.size, r.bold = Pt(ukuran), bool(bold)
+    p = d.add_paragraph(); p.paragraph_format.tab_stops.add_tab_stop(Cm(3.5)); p.paragraph_format.tab_stops.add_tab_stop(Cm(17), WD_TAB_ALIGNMENT.RIGHT)
+    p.add_run('Nomor\t: ' + nomor_lama)
+    for t in ('Sifat\t: Segera', 'Lampiran\t: -', 'Hal\t: Undangan Kegiatan Penelitian Perubahan Rencana Kebutuhan BMN TA 2027', '', 'Yth.',
+              '1.\tSekretaris Direktorat Jenderal Pelayanan dan Kepatuhan HAM', '2.\tKepala Pusat Pengembangan Sumber Daya Manusia HAM', 'di tempat'):
+        d.add_paragraph(t)
+    d.add_paragraph(BODY)
+    d.add_paragraph('Demikian disampaikan, atas perhatian Bapak diucapkan terima kasih.')
+    d.add_paragraph('Kepala Biro Keuangan dan Barang Milik Negara,'); d.add_paragraph(''); d.add_paragraph(nama)
+    b = io.BytesIO(); d.save(b); return b.getvalue()
+
+
+class SuratDinas(unittest.TestCase):
+    def jalan(self, **kw):
+        hasil, lap = R.rapikan(surat_dinas(**kw), 'Surat Dinas', 'SEK.3-BM.01.02-65', '2026-11-19')
+        return Document(io.BytesIO(hasil)), lap
+
+    def test_nomor_dan_tanggal_satu_baris(self):
+        d, _ = self.jalan()
+        self.assertIn('Nomor\t: SEK.3-BM.01.02-65\t19 November 2026', teks(d))
+
+    def test_nomor_kosong_tetap_terisi(self):
+        d, _ = self.jalan(nomor_lama='')
+        self.assertIn('Nomor\t: SEK.3-BM.01.02-65\t19 November 2026', teks(d))
+
+    def test_kop_tidak_berubah_isi_surat_dirapikan(self):
+        d, lap = self.jalan()
+        alamat = d.paragraphs[2].runs[0]
+        self.assertEqual(alamat.font.size.pt, 9)       # kop dibiarkan
+        self.assertEqual(d.paragraphs[0].alignment, AL.CENTER)
+        body = next(p for p in d.paragraphs if p.text == BODY)
+        self.assertEqual((body.alignment, body.runs[0].font.name, body.runs[0].font.size.pt), (AL.JUSTIFY, 'Arial', 11))
+        self.assertTrue(any('Kop surat' in x for x in lap))
+
+    def test_blok_ttd_dan_tembusan_sama(self):
+        d, _ = self.jalan()
+        t = teks(d)
+        self.assertEqual(t[t.index(NAMA) + 1:t.index(NAMA) + 4], ['', 'Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
+        self.assertEqual(t[t.index('Kepala Biro Keuangan dan Barang Milik Negara,') + 4], '${ttd_pengirim}')
+
+
+class Baca(unittest.TestCase):
+    def test_surat_dinas(self):
+        h = R.baca(surat_dinas())
+        self.assertEqual((h['jenis'], h['nomor'], h['kode'], h['tanggal'], h['sifat'], h['lampiran']),
+                         ('Surat Dinas', 'SEK.3-BM.01.02-64', 'BM.01.02', '2026-11-18', 'Segera', ''))
+        self.assertEqual(h['hal'], 'Undangan Kegiatan Penelitian Perubahan Rencana Kebutuhan BMN TA 2027')
+        self.assertEqual(h['tujuan'], ['Sekretaris Direktorat Jenderal Pelayanan dan Kepatuhan HAM', 'Kepala Pusat Pengembangan Sumber Daya Manusia HAM'])
+        self.assertEqual((h['penandatangan'], h['jabatan']), (NAMA, 'Kepala Biro Keuangan dan Barang Milik Negara,'))
+        self.assertEqual(h['peringatan'], [])
+
+    def test_nota_dinas_dalam_tabel(self):
+        hasil, _ = R.rapikan(contoh(), 'Nota Dinas', 'SEK.3-BM.03.01-85/XI/2026', '2026-11-26')
+        h = R.baca(hasil)
+        self.assertEqual((h['jenis'], h['nomor'], h['kode'], h['tanggal'], h['sifat']), ('Nota Dinas', 'SEK.3-BM.03.01-85/XI/2026', 'BM.03.01', '2026-11-26', 'Biasa'))
+        self.assertEqual((h['hal'], h['tujuan'], h['penandatangan']), ('Permohonan Penandatanganan Berita Acara', ['Sekretaris Jenderal'], NAMA))
+
+    def test_peringatan_bila_kosong(self):
+        d = Document(); d.add_paragraph('Halo'); b = io.BytesIO(); d.save(b)
+        self.assertTrue(R.baca(b.getvalue())['peringatan'])
 
 
 if __name__ == '__main__':

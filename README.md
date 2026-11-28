@@ -27,3 +27,5 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
 - Dashboard memakai Chart.js dari CDN jsDelivr (butuh internet di browser).
 - **Rapikan Word**: menu untuk merapikan .docx Nota Dinas sesuai aturan (margin, Arial 11, justify, spasi 1,2, blok tanda tangan, tembusan Sekjen untuk Hilda Mulyadin) dan mengisi nomor + tanggal dari data penomoran. Dijalankan oleh `api/rapikan.py` (Python, dependensi di `requirements.txt`; Vercel memasangnya otomatis). Aturan per jenis naskah ada di `ATURAN` pada file itu; baru Nota Dinas.
 - Tes Word: `pip install python-docx && python3 -m unittest discover -s test`.
+- **Isi Srikandi**: menu untuk membaca .docx (nomor, hal, tujuan, penandatangan) lalu mengisi form Srikandi lewat ekstensi Chrome di folder `ekstensi-srikandi/` (lihat README di dalamnya). Nota Dinas dan Surat Dinas.
+- Tes ekstensi: `pip install playwright && playwright install chromium && python3 -m unittest discover -s test`.

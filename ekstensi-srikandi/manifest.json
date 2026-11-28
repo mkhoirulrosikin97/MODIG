@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "MODIG - Isi Form Srikandi",
+  "version": "1.0",
+  "description": "Mengisi form Registrasi Naskah Keluar Srikandi dari data MODIG, hanya saat tombol ditekan. Tidak menekan Simpan.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://modig.vercel.app/*"],
+      "js": ["app.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://srikandi.arsip.go.id/*"],
+      "js": ["srikandi.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
