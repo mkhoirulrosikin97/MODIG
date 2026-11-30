@@ -1,5 +1,5 @@
 import { sql, COLS, handler, hariIni } from '../lib/db.js';
-import { JENIS, grupOf, buatNomor } from '../lib/nomor.js';
+import { JENIS, grupOf, buatNomor, counterSetelahHapus } from '../lib/nomor.js';
 
 const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
 const BOOL = ['pengawas', 'administrator', 'pimti_pratama'];
@@ -99,9 +99,28 @@ export default handler(async (req, res) => {
   }
 
   if (req.method === 'DELETE') {
-    // Counter tidak diturunkan: nomor yang pernah terbit tidak dipakai ulang (akan ada celah nomor).
-    const [row] = await sql.query('delete from surat where id = $1 returning id', [+req.query.id]);
-    return row ? res.json({ ok: true }) : res.status(404).json({ error: 'Surat tidak ditemukan' });
+    const [r] = await sql.query(`select nomor, kode, jenis, nomor_luar, extract(year from tgl_surat)::int tahun from surat where id = $1`, [+req.query.id]);
+    if (!r) return res.status(404).json({ error: 'Surat tidak ditemukan' });
+    await sql.query('delete from surat where id = $1', [+req.query.id]);
+    // Bila yang dihapus adalah nomor terakhir pada kode itu, counter diturunkan agar nomornya dipakai lagi oleh surat berikutnya.
+    // Nomor luar dan nomor di tengah deret tidak menyentuh counter. Kunci counter = (kelompok, kode, tahun tanggal surat).
+    let dipakaiLagi = false;
+    const grup = grupOf(r.jenis);
+    if (!r.nomor_luar && r.nomor && grup && r.tahun) {
+      const [c] = await sql.query('select last from counter where grup = $1 and kode = $2 and tahun = $3', [grup, r.kode, r.tahun]);
+      if (c) {
+        const daftarJenis = JENIS.filter((j) => grupOf(j) === grup).map((j) => `'${j}'`).join(','); // konstanta kode, bukan input pengguna
+        const sisa = await sql.query(
+          `select nomor from surat where kode = $1 and jenis in (${daftarJenis}) and extract(year from tgl_surat) = $2 and nomor is not null and not nomor_luar`, [r.kode, r.tahun]);
+        const baru = counterSetelahHapus(r.nomor, c.last, sisa.map((x) => x.nomor));
+        if (baru !== null) {
+          // syarat last = nilai lama: bila ada yang baru mengambil nomor, counter tidak diturunkan
+          const u = await sql.query('update counter set last = $4 where grup = $1 and kode = $2 and tahun = $3 and last = $5 returning last', [grup, r.kode, r.tahun, baru, c.last]);
+          dipakaiLagi = u.length > 0;
+        }
+      }
+    }
+    return res.json({ ok: true, nomor_dipakai_lagi: dipakaiLagi });
   }
 
   res.status(405).json({ error: 'Method tidak didukung' });

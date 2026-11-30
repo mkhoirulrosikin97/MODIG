@@ -22,10 +22,26 @@
   }
   const klik = (el) => { for (const t of ['mousedown', 'mouseup']) el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true })); el.click(); };
 
+  // Pencocokan opsi: sama persis > memuat teks > kata-kata yang sama (nama di surat sering tidak persis seperti di Srikandi, mis. "HAM" vs "Hak Asasi Manusia").
+  const STOP = new Set(['dan', 'yang', 'pada', 'untuk', 'dengan', 'dari', 'atau']);
+  const token = (s) => norm(s).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w.length >= 3 && !STOP.has(w));
+  function skor(opsi, target) {
+    const o = norm(opsi), t = norm(target);
+    if (o === t) return 3;
+    if (o.includes(t)) return 2;
+    const a = token(target), b = new Set(token(opsi));
+    return a.length ? a.filter((w) => b.has(w)).length / a.length : 0;
+  }
+  const BATAS = 0.6;
+  // Kata kunci pencarian, dari yang paling lengkap ke yang lebih pendek (kotak cari Srikandi biasanya mencocokkan sepotong nama).
+  const kueri = (teks) => [...new Set([teks, teks.split(',')[0].trim(), teks.split(/\s+/).slice(0, 3).join(' '), ...token(teks).sort((a, b) => b.length - a.length).slice(0, 2)])].filter(Boolean);
+  const pilihanTerlihat = () => [...document.querySelectorAll(OPSI)].filter((o) => terlihat(o) && o.getAttribute('aria-disabled') !== 'true');
+  const terbaik = (daftar, teks) => daftar.map((o) => [skor(o.textContent, teks), o]).sort((x, y) => y[0] - x[0])[0] || [0, null];
+
   async function pilih(el, teks) {
     if (el.tagName === 'SELECT' && !/select2/.test(el.className)) {
-      const o = [...el.options].find((x) => norm(x.text) === norm(teks)) || [...el.options].find((x) => norm(x.text).includes(norm(teks)));
-      if (!o) return 'opsi tidak ada';
+      const [s, o] = (([...el.options].map((x) => [skor(x.text, teks), x]).sort((a, b) => b[0] - a[0]))[0]) || [0, null];
+      if (!o || s < BATAS) return 'opsi tidak ada';
       el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true }));
       return true;
     }
@@ -33,15 +49,19 @@
     klik(buka); buka.focus?.();
     await jeda(250);
     const ketik = document.activeElement?.tagName === 'INPUT' ? document.activeElement : (el.tagName === 'INPUT' ? el : null);
-    if (ketik) isiTeks(ketik, teks);
-    await jeda(900);
-    const daftar = [...document.querySelectorAll(OPSI)].filter((o) => terlihat(o) && o.getAttribute('aria-disabled') !== 'true');
-    const t = norm(teks);
-    const o = daftar.find((x) => norm(x.textContent) === t) || daftar.find((x) => norm(x.textContent).includes(t));
-    if (!o) { document.activeElement?.blur?.(); return 'opsi tidak ditemukan, pilih manual'; }
-    klik(o);
-    await jeda(250);
-    return true;
+    let kandidat = [];
+    for (const q of ketik ? kueri(teks) : ['']) {
+      if (ketik) isiTeks(ketik, q);
+      await jeda(850);
+      const daftar = pilihanTerlihat();
+      const [s, o] = terbaik(daftar, teks);
+      if (o && s >= BATAS) { klik(o); await jeda(250); return true; }
+      if (daftar.length) kandidat = daftar;
+    }
+    if (ketik) isiTeks(ketik, '');
+    document.activeElement?.blur?.();
+    const mirip = kandidat.slice(0, 3).map((o) => norm(o.textContent)).join(' | ');
+    return 'tidak ada yang cocok, pilih manual' + (mirip ? ` (opsi terdekat: ${mirip})` : '');
   }
 
   async function pasangFile(f) {

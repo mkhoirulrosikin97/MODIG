@@ -289,8 +289,13 @@ async function load() {
 }
 
 async function hapus(r) {
-  if (!confirm(`Hapus surat ini?\n\n${r.nomor || '(tanpa nomor)'}\n${r.perihal}\n\nNomor yang sudah terbit tidak akan dipakai lagi (akan ada celah nomor). Kalau hanya batal, lebih baik ubah statusnya menjadi Batal.`)) return;
-  try { await api('surat?id=' + r.id, { method: 'DELETE' }); if ($('#dlg').open) $('#dlg').close(); load(); } catch (err) { alert(err.message); }
+  if (!confirm(`Hapus surat ini?\n\n${r.nomor || '(tanpa nomor)'}\n${r.perihal}\n\nBila ini nomor terakhir pada kode klasifikasinya, nomornya akan dipakai lagi oleh surat berikutnya. Bila bukan yang terakhir, nomornya menjadi celah. Kalau hanya batal, boleh juga ubah statusnya menjadi Batal.`)) return;
+  try {
+    const d = await (await api('surat?id=' + r.id, { method: 'DELETE' })).json();
+    if ($('#dlg').open) $('#dlg').close();
+    load();
+    if (d.nomor_dipakai_lagi) alert(`Surat dihapus. Nomor ${r.nomor} akan dipakai lagi oleh surat berikutnya pada kode ${r.kode}.`);
+  } catch (err) { alert(err.message); }
 }
 
 async function nomorBaru() {

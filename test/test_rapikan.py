@@ -117,10 +117,10 @@ class NotaDinas(unittest.TestCase):
         self.assertIn('1. Kepala Biro Hukum.', teks(d))
 
     def test_nama_tidak_ditemukan_tidak_merusak(self):
-        data = nota_dinas(nama='Hormat kami, mohon bantuannya.')
+        data = nota_dinas(nama='Hormat kami, mohon bantuan Bapak agar segera ditindaklanjuti sebagaimana mestinya.')
         d, lap = jalan(data, 'Nota Dinas')
         self.assertTrue(any(x.startswith('PERIKSA: nama penandatangan') for x in lap))
-        self.assertIn('Hormat kami, mohon bantuannya.', teks(d))
+        self.assertIn('Hormat kami, mohon bantuan Bapak agar segera ditindaklanjuti sebagaimana mestinya.', teks(d))
 
 
 class SuratDinas(unittest.TestCase):
@@ -234,6 +234,19 @@ class Baca(unittest.TestCase):
         h = R.baca(hasil)
         self.assertEqual((h['jenis'], h['nomor'], h['kode'], h['tanggal'], h['sifat'], h['jabatan']), ('Nota Dinas', NOMOR_ND, 'BM.03.01', '2026-11-26', 'Biasa', ''))
         self.assertEqual((h['hal'], h['tujuan'], h['penandatangan']), ('Permohonan Penandatanganan Berita Acara', ['Sekretaris Jenderal'], NAMA))
+
+    def test_penandatangan_dikenal_walau_bergelar(self):
+        for nama, harus in (('Hilda Mulyadin, S.E., M.Si.', 'Hilda Mulyadin'), ('HILDA  MULYADIN', 'Hilda Mulyadin'), ('Novita Ilmaris', 'Novita Ilmaris')):
+            self.assertEqual(R.baca(nota_dinas(nama=nama))['penandatangan'], harus, nama)
+            self.assertEqual(R.baca(surat_dinas(nama=nama))['penandatangan'], harus, nama)
+
+    def test_penandatangan_lain_tetap_terbaca_apa_adanya(self):
+        self.assertEqual(R.baca(nota_dinas(nama='Budi Santoso'))['penandatangan'], 'Budi Santoso')
+
+    def test_nama_bergelar_dirapikan_dan_tembusan_hilda(self):
+        d, _ = jalan(nota_dinas(nama='Hilda Mulyadin, S.E., M.Si.'), 'Nota Dinas')
+        t = teks(d); n = t.index('Hilda Mulyadin, S.E., M.Si.')
+        self.assertEqual(t[n + 1:n + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
 
     def test_peringatan_bila_kosong(self):
         d = Document(); d.add_paragraph('Halo')

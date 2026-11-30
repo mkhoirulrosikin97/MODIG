@@ -37,7 +37,8 @@ class Ekstensi(unittest.TestCase):
             self.assertEqual(pg.input_value('#nomor'), 'SEK.3-BM.01.02-64')
             self.assertEqual(pg.evaluate('window.__halState'), PAKET['hal'])             # event input sampai ke "state"
             self.assertEqual(pg.input_value('#ringkas'), PAKET['ringkas'])
-            self.assertEqual(vals['tujuan'], '; '.join(PAKET['tujuan']))                 # dua tujuan, multi-pilih
+            # nama di surat memakai singkatan "HAM"; Srikandi memakai "Hak Asasi Manusia": harus tetap cocok, bukan pengecoh yang mirip
+            self.assertEqual(vals['tujuan'], 'Sekretaris Direktorat Jenderal Pelayanan dan Kepatuhan Hak Asasi Manusia; Kepala Pusat Pengembangan Sumber Daya Manusia Hak Asasi Manusia')
             self.assertEqual(vals['ttd'], 'Hilda Mulyadin - Kepala Biro Keuangan dan BMN')
             self.assertEqual(vals['ver'], 'Dian Oktafiani - Kepala Subbagian Tata Usaha; Rendro Kusrianto - Kepala Bagian Pengelolaan BMN')
             self.assertEqual(vals['tembusan'], 'Novita Ilmaris - Sekretaris Jenderal')
@@ -48,6 +49,20 @@ class Ekstensi(unittest.TestCase):
             self.assertIn('Jenis Naskah', pg.input_value('#modig-log textarea'))
             b.close()
 
+
+    def test_tujuan_yang_tidak_ada_dilaporkan_bukan_asal_pilih(self):
+        paket = dict(PAKET, tujuan=['Kementerian Pertahanan Republik Indonesia'], verifikator=[], tembusan=[], file=None)
+        with sync_playwright() as p:
+            b = p.chromium.launch(); pg = b.new_page()
+            pg.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body=(AKAR / 'fixture/srikandi_mock.html').read_text(), content_type='text/html'))
+            pg.add_init_script("window.chrome={storage:{local:{get:(k,cb)=>cb({paket:%s}),set:()=>{},remove:(k,cb)=>cb&&cb()}}}" % json.dumps(paket))
+            pg.goto(URL)
+            pg.add_script_tag(path=str(AKAR.parent / 'ekstensi-srikandi/srikandi.js'))
+            pg.wait_for_selector('#modig-isi'); pg.click('#modig-isi')
+            pg.wait_for_function("document.querySelector('#modig-log').innerText.includes('Tujuan: Kementerian')", timeout=20000)
+            self.assertIn('pilih manual', pg.inner_text('#modig-log'))
+            self.assertEqual(pg.evaluate("document.querySelector('.sel[data-n=tujuan] .val').textContent"), 'Pilih Utama / Tujuan...')   # tidak ada yang dipilih sembarangan
+            b.close()
 
     def test_tombol_selalu_tampil_dan_bisa_tempel_data(self):
         with sync_playwright() as p:

@@ -34,6 +34,8 @@ TEMBUSAN_SEKJEN = 'Sekretaris Jenderal (sebagai laporan).'
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 KODE = re.compile(r'^\$\{[^}]*\}$')
 MERAH = RGBColor(255, 0, 0)
+# Penandatangan yang dikenali; dicari di seluruh dokumen sebelum Tembusan, jadi gelar di belakang nama (S.E., M.Si.) tidak mengganggu.
+KENAL = {'Hilda Mulyadin': r'hilda\s+mulyadin', 'Novita Ilmaris': r'novita\s+ilmaris'}
 JABATAN = re.compile(r'^(Kepala|Sekretaris|Plt|Plh|a\.n|u\.b|Direktur|Menteri|Pelaksana|Wakil|Inspektur)', re.I)
 
 
@@ -269,8 +271,8 @@ def lokasi_ttd(ps, batas, dengan_jabatan):
         return None
     n = isi[-1]
     t = teks(ps[n])
-    if len(t) > 60 or t.endswith(('.', ':', ';')):
-        return None  # terlihat seperti kalimat isi surat, bukan nama
+    if len(t) > 60 or t.endswith((':', ';')) or (t.endswith('.') and len(t.split()) >= 7):
+        return None  # terlihat seperti kalimat isi surat, bukan nama (nama bergelar boleh berakhir titik)
     prev = isi[-2] if len(isi) > 1 else -1
     if not dengan_jabatan:
         return n, None, None, prev
@@ -472,6 +474,17 @@ def cari_tujuan(baris):
     return []
 
 
+def penandatangan_dikenal(doc):
+    """Nama penandatangan yang dikenal, dari kemunculan terakhir sebelum Tembusan; '' bila tidak ada."""
+    pars = semua_paragraf(doc)
+    batas = next((i for i, p in enumerate(pars) if re.match(r'^\s*tembusan\s*:?', p.text, re.I)), len(pars))
+    for p in reversed(pars[:batas]):
+        for nama, pola in KENAL.items():
+            if re.search(pola, p.text, re.I):
+                return nama
+    return ''
+
+
 def baca(data):
     doc = buka(data)
     baris = baris_dokumen(doc)
@@ -487,7 +500,7 @@ def baca(data):
     ps = doc.paragraphs
     i_tem = indeks_tembusan(ps)
     lok = lokasi_ttd(ps, i_tem if i_tem is not None else len(ps), jenis == 'Surat Dinas')
-    nama = teks(ps[lok[0]]) if lok else ''
+    nama = penandatangan_dikenal(doc) or (teks(ps[lok[0]]) if lok else '')
     jabatan = ' '.join(teks(p) for p in ps[lok[1]:lok[2] + 1]) if lok and lok[1] is not None else ''
     hasil = dict(
         jenis=jenis, nomor=nomor, kode=kode, tanggal=iso, hal=hal, ringkas=hal,

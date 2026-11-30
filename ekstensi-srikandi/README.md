@@ -22,6 +22,10 @@ Ekstensi tidak pernah menekan Simpan atau Ambil Nomor.
 Tekan **Diagnosa** di kotak itu. Salin isinya dan kirim ke pembuat aplikasi supaya pengisi kolom disesuaikan dengan tampilan asli Srikandi.
 Pengisi ini diuji pada halaman tiruan, belum pada Srikandi asli.
 
+## Pencocokan nama di Srikandi
+Nama pada surat tidak selalu persis sama dengan di Srikandi (mis. "HAM" vs "Hak Asasi Manusia"). Ekstensi mencoba beberapa kata kunci lalu memilih opsi dengan kata paling banyak yang sama.
+Bila tidak ada yang cukup cocok, kolom dibiarkan kosong dan ditandai ⚠ beserta opsi terdekat, supaya tidak salah pilih.
+
 ## Kolom yang diisi
 Dikirimkan melalui, Jenis Naskah, Sifat Naskah, Klasifikasi, Nomor Naskah, Hal, Isi Ringkas, Penandatangan, Verifikator (beberapa), Tujuan Utama (beberapa), Tembusan (beberapa), dan File naskah.
 Aturan Dikirimkan melalui, verifikator, dan tembusan diatur di menu *Isi Srikandi* (fungsi `aturanSrikandi` di `public/index.html`). Pilihan unit diisi paling awal karena bisa memuat ulang isian lain.
