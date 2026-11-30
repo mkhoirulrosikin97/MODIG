@@ -25,7 +25,7 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
   - Hapus tidak menurunkan counter: nomor yang pernah terbit tidak dipakai ulang.
 - **Rapikan Word**: Nota Dinas, Surat Dinas (A4) dan Surat Keputusan (8,5 x 13 inci, baru ukuran kertas). Isi surat tidak diubah; nomor, tanggal, kode `${ttd_pengirim}` ditambahkan otomatis, hal lain yang janggal hanya diberi warna merah.
   Dijalankan oleh `api/rapikan.py` (Python, dependensi di `requirements.txt`). Aturan per jenis ada di `ATURAN` pada file itu.
-- **Isi Srikandi**: membaca .docx lalu mengisi form Srikandi lewat ekstensi Chrome di `ekstensi-srikandi/` (lihat README di dalamnya).
+- **Isi Srikandi**: membaca .docx lalu mengisi form Srikandi lewat ekstensi Chrome di `ekstensi-srikandi/` (lihat README di dalamnya). Penandatangan berupa dropdown (Hilda Mulyadin / Novita Ilmaris); Dikirimkan melalui, verifikator, dan tembusan terisi otomatis menurut penandatangan dan kode (KU / BM), dan bisa diubah sebelum dikirim.
 - **Referensi & Template**: Tata Naskah Dinas, Panduan Persuratan, dan tombol unduh tiap template (link di `public/templates.json`).
 
 ## Catatan

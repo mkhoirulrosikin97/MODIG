@@ -7,7 +7,8 @@ except ImportError:
 
 AKAR = pathlib.Path(__file__).parent
 URL = 'https://srikandi.arsip.go.id/pembuatan-naskah-keluar/registrasi-naskah-keluar'
-PAKET = dict(nomor='SEK.3-BM.01.02-64', jenis='Surat Dinas', sifat='Segera', kode='BM.01.02', hal='Undangan Kegiatan Penelitian BMN TA 2027',
+PAKET = dict(unit_kerja='Subbagian Tata Usaha Biro Keuangan dan BMN', verifikator=['Dian Oktafiani', 'Rendro Kusrianto'], tembusan=['Novita Ilmaris'],
+             nomor='SEK.3-BM.01.02-64', jenis='Surat Dinas', sifat='Segera', kode='BM.01.02', hal='Undangan Kegiatan Penelitian BMN TA 2027',
              ringkas='Undangan Kegiatan Penelitian BMN TA 2027', penandatangan='Hilda Mulyadin',
              tujuan=['Sekretaris Direktorat Jenderal Pelayanan dan Kepatuhan HAM', 'Kepala Pusat Pengembangan Sumber Daya Manusia HAM'],
              file=dict(nama='surat rapi.docx', b64=base64.b64encode(b'PK-contoh').decode()))
@@ -26,17 +27,20 @@ class Ekstensi(unittest.TestCase):
             self.assertTrue(pg.is_visible('#modig-pil'))
             self.assertEqual(pg.evaluate('window.__simpan'), False)
             pg.click('#modig-isi')
-            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 9", timeout=20000)
+            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 14", timeout=20000)
             log = pg.inner_text('#modig-log')
-            vals = pg.evaluate("[...document.querySelectorAll('.sel .val')].map(e => e.textContent)")
-            self.assertEqual(vals[0], 'Surat Dinas')                                     # Jenis (bukan 'Nota Dinas...')
+            vals = pg.evaluate("Object.fromEntries([...document.querySelectorAll('.sel')].map(e => [e.dataset.n, e.querySelector('.val').textContent]))")
+            self.assertEqual(vals['unit'], 'staf Tata Usaha Biro Keuangan dan BMN - Subbagian Tata Usaha Biro Keuangan dan BMN')   # Dikirimkan melalui menurut penandatangan
+            self.assertEqual(vals['jenis'], 'Surat Dinas')                              # Jenis (bukan 'Nota Dinas...')
             self.assertEqual(pg.eval_on_selector('select', 'e => e.options[e.selectedIndex].text'), 'Segera')
-            self.assertEqual(vals[1], 'BM.01.02 - Penetapan Status BMN')                 # Klasifikasi cocok dengan kode
+            self.assertEqual(vals['kode'], 'BM.01.02 - Penetapan Status BMN')            # Klasifikasi cocok dengan kode
             self.assertEqual(pg.input_value('#nomor'), 'SEK.3-BM.01.02-64')
             self.assertEqual(pg.evaluate('window.__halState'), PAKET['hal'])             # event input sampai ke "state"
             self.assertEqual(pg.input_value('#ringkas'), PAKET['ringkas'])
-            self.assertEqual(vals[2], '; '.join(PAKET['tujuan']))                         # dua tujuan, multi-pilih
-            self.assertEqual(vals[3], 'Hilda Mulyadin - Kepala Biro Keuangan dan BMN')
+            self.assertEqual(vals['tujuan'], '; '.join(PAKET['tujuan']))                 # dua tujuan, multi-pilih
+            self.assertEqual(vals['ttd'], 'Hilda Mulyadin - Kepala Biro Keuangan dan BMN')
+            self.assertEqual(vals['ver'], 'Dian Oktafiani - Kepala Subbagian Tata Usaha; Rendro Kusrianto - Kepala Bagian Pengelolaan BMN')
+            self.assertEqual(vals['tembusan'], 'Novita Ilmaris - Sekretaris Jenderal')
             self.assertEqual(pg.inner_text('#cnt'), '1 file selected')
             self.assertEqual((pg.evaluate('window.__simpan'), pg.evaluate('window.__nomorDiambil')), (False, False))  # tidak menekan Simpan / Ambil Nomor
             self.assertNotIn('⚠', log)
@@ -59,7 +63,7 @@ class Ekstensi(unittest.TestCase):
             pg.fill('#modig-tempel', json.dumps(PAKET))                          # tempel manual dari MODIG
             pg.wait_for_selector('#modig-isi')
             pg.click('#modig-isi')
-            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 9", timeout=20000)
+            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 14", timeout=20000)
             self.assertEqual(pg.input_value('#nomor'), 'SEK.3-BM.01.02-64')
             self.assertEqual(pg.evaluate('window.__simpan'), False)
             b.close()

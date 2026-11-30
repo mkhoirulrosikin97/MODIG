@@ -64,6 +64,7 @@
   }
 
   const LANGKAH = [
+    ['Dikirimkan melalui', 'pilih', (p) => p.unit_kerja],  // dulu: pilihan unit bisa memuat ulang isian lain
     ['Jenis Naskah', 'pilih', (p) => p.jenis],
     ['Sifat Naskah', 'pilih', (p) => p.sifat],
     ['Klasifikasi', 'pilih', (p) => p.kode],
@@ -73,6 +74,15 @@
     ['Penandatangan', 'pilih', (p) => p.penandatangan],
   ];
 
+  // Kolom yang bisa berisi beberapa pilihan (verifikator, tujuan, tembusan): dipilih satu per satu pada kolom yang sama.
+  async function isiBanyak(namaLabel, daftar, lapor, awalan) {
+    const label = cariLabel(namaLabel), el = label && kontrolSetelah(label);
+    for (const t of daftar || []) {
+      if (!el) { lapor(awalan + t, 'kolom tidak ditemukan'); continue; }
+      try { lapor(awalan + t, await pilih(el, t)); } catch (e) { lapor(awalan + t, 'galat: ' + e.message); }
+    }
+  }
+
   async function isiForm(p, lapor) {
     for (const [nama, cara, ambil] of LANGKAH) {
       const nilai = ambil(p);
@@ -80,17 +90,16 @@
       const label = cariLabel(nama), el = label && kontrolSetelah(label);
       if (!el) { lapor(nama, 'kolom tidak ditemukan'); continue; }
       try { lapor(nama, cara === 'teks' ? (isiTeks(el, nilai), true) : await pilih(el, nilai)); } catch (e) { lapor(nama, 'galat: ' + e.message); }
+      if (nama === 'Dikirimkan melalui') await jeda(1200);
     }
-    const label = cariLabel('Utama (Internal / Eksternal Srikandi)'), el = label && kontrolSetelah(label);
-    for (const t of p.tujuan || []) {
-      if (!el) { lapor('Tujuan: ' + t, 'kolom tidak ditemukan'); continue; }
-      try { lapor('Tujuan: ' + t, await pilih(el, t)); } catch (e) { lapor('Tujuan: ' + t, 'galat: ' + e.message); }
-    }
+    await isiBanyak('Verifikator', p.verifikator, lapor, 'Verifikator: ');
+    await isiBanyak('Utama (Internal / Eksternal Srikandi)', p.tujuan, lapor, 'Tujuan: ');
+    await isiBanyak('Tembusan (Internal / Eksternal Srikandi)', p.tembusan, lapor, 'Tembusan: ');
     if (p.file) lapor('File naskah', await pasangFile(p.file));
   }
 
   function diagnosa() {
-    const nama = LANGKAH.map((l) => l[0]).concat(['Utama (Internal / Eksternal Srikandi)', 'File naskah']);
+    const nama = LANGKAH.map((l) => l[0]).concat(['Verifikator', 'Utama (Internal / Eksternal Srikandi)', 'Tembusan (Internal / Eksternal Srikandi)', 'File naskah']);
     return nama.map((n) => {
       const l = cariLabel(n), k = l && kontrolSetelah(l, n === 'File naskah' ? 'input[type=file]' : KONTROL);
       return { label: n, labelDitemukan: !!l, kontrol: k ? `${k.tagName} role=${k.getAttribute('role')} class="${k.className}"` : null, html: k ? k.outerHTML.slice(0, 220) : null };

@@ -80,6 +80,7 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .chips{margin-top:4px;display:flex;gap:6px}.chips span{cursor:pointer;font-size:11px;border:1px dashed var(--ib);border-radius:20px;padding:1px 9px;color:var(--mute)}
 dialog{max-width:640px;width:96%;border-radius:16px;background:var(--s);color:var(--t);border:1px solid var(--bd);padding:18px 20px}
 dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16px}
+.ck{display:flex!important;gap:6px;align-items:center;font-weight:500!important;margin:3px 0!important}
 .mode{display:flex;gap:16px;margin:6px 0}.mode label{font-weight:500;display:flex;gap:6px;align-items:center;margin:0}
 .rt{list-style:none;padding:0;margin:0}.rt li{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid var(--bd)}
 .lap li.m{color:#dc2626}.lap li.p{color:#b45309;font-weight:600}
@@ -168,7 +169,7 @@ const D = (n, l, v = '', x = '') => `<div><label>${l}</label><input type="date" 
 const penerima = (v = '') => `<div><label>Penerima (boleh banyak, pisahkan koma)</label><input name="penerima" value="${esc(v)}">
   <div class="chips"><span data-add="Srikandi">+ Srikandi</span><span data-add="WhatsApp">+ WhatsApp</span></div></div>`;
 // Satu penangan untuk semua dialog: tampilkan kolom manual dan tombol tambah penerima.
-$('#dlg').addEventListener('change', (e) => {
+document.addEventListener('change', (e) => {
   const n = e.target.dataset.lain;
   if (n) { const t = e.target.form.elements[n + '_t']; t.style.display = e.target.value === '__lain' ? '' : 'none'; if (t.style.display === '') t.focus(); }
 });
@@ -433,6 +434,19 @@ async function rapikan() {
 }
 
 /* ---------- Isi Srikandi ---------- */
+const SRI_TTD = [['Hilda Mulyadin', 'Hilda Mulyadin'], ['Novita Ilmaris (Sekretaris Jenderal)', 'Novita Ilmaris']];
+const SRI_VER = [['Dian Oktafiani', 'Kepala Subbagian Tata Usaha'], ['Sigit Hidayat', 'Kepala Bagian Keuangan'], ['Rendro Kusrianto', 'Kepala Bagian Pengelolaan BMN'], ['Hilda Mulyadin', 'Kepala Biro Keuangan dan BMN']];
+// Aturan isian Srikandi menurut penandatangan dan kode klasifikasi (KU = Keuangan, BM = Pengelolaan BMN).
+function aturanSrikandi(ttd, kode) {
+  const unit = (kode || '').toUpperCase().split('.')[0], hilda = /hilda/i.test(ttd), sekjen = /novita/i.test(ttd);
+  if (!hilda && !sekjen) return { unit_kerja: '', verifikator: [], tembusan: [], catatan: 'Penandatangan di luar Hilda Mulyadin / Novita Ilmaris: Dikirimkan melalui, verifikator, dan tembusan tidak diisi otomatis.' };
+  const ver = ['Dian Oktafiani'];
+  if (unit === 'KU') ver.push('Sigit Hidayat'); else if (unit === 'BM') ver.push('Rendro Kusrianto');
+  if (sekjen) ver.push('Hilda Mulyadin');
+  return { unit_kerja: sekjen ? 'Staf Tata Usaha Setjen' : 'Subbagian Tata Usaha Biro Keuangan dan BMN', verifikator: ver, tembusan: hilda ? ['Novita Ilmaris'] : [],
+    catatan: unit === 'KU' || unit === 'BM' ? '' : `Kode ${unit || '-'} belum punya aturan verifikator selain Dian Oktafiani; tambahkan manual bila perlu.` };
+}
+
 async function srikandi() {
   $('#v').innerHTML = `<div class="head"><div><h2>Isi Form Srikandi</h2><div class="sub">Nota Dinas / Surat Dinas</div></div></div><div class="card">
     <p class="sm" style="margin-top:0">Unggah file Word (sebaiknya yang sudah dirapikan). Data dibaca otomatis, periksa dulu, lalu klik "Kirim ke Srikandi".
@@ -444,23 +458,40 @@ async function srikandi() {
     try {
       const d = await (await api('rapikan', { method: 'POST', body: JSON.stringify({ aksi: 'baca', file: b64 }) })).json();
       const V = (id, l, v) => `<div><label>${l}</label><input id="${id}" value="${esc(v)}"></div>`;
+      const ttd0 = /hilda/i.test(d.penandatangan) ? 'Hilda Mulyadin' : /novita/i.test(d.penandatangan) ? 'Novita Ilmaris' : d.penandatangan;
       $('#sform').innerHTML = `${d.peringatan.length ? `<ul class="lap">${d.peringatan.map((x) => `<li class="p">${esc(x)}</li>`).join('')}</ul>` : ''}
-        <p class="sm">File: ${esc(namaAman(nama))}${d.tanggal ? ' · tanggal surat ' + fmt(d.tanggal) : ''}</p><form class="fg" onsubmit="return false">
+        <p class="sm">File: ${esc(namaAman(nama))}${d.tanggal ? ' · tanggal surat ' + fmt(d.tanggal) : ''}</p><form class="fg" id="sf2" onsubmit="return false">
         <div><label>Jenis naskah</label><select id="s_jenis">${['Nota Dinas', 'Surat Dinas'].map((j) => `<option ${j === d.jenis ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
         <div><label>Sifat naskah</label><input id="s_sifat" list="sifat" value="${esc(d.sifat)}"><datalist id="sifat"><option>Biasa<option>Segera<option>Sangat Segera</datalist></div>
         ${V('s_kode', 'Klasifikasi', d.kode)}${V('s_nomor', 'Nomor naskah', d.nomor)}
         <div class="full"><label>Hal</label><textarea id="s_hal" rows="2">${esc(d.hal)}</textarea></div>
         <div class="full"><label>Isi ringkas (awalnya sama dengan Hal, silakan ubah)</label><textarea id="s_ringkas" rows="2">${esc(d.ringkas)}</textarea></div>
+        ${pil('s_ttd', 'Penandatangan', SRI_TTD, ttd0)}${V('s_unit', 'Dikirimkan melalui (otomatis menurut penandatangan, boleh diubah)', '')}
+        <div class="full"><label>Verifikator</label>${SRI_VER.map(([n, j]) => `<label class="ck"><input type="checkbox" name="ver" value="${n}"> ${n} - ${j}</label>`).join('')}</div>
         <div class="full"><label>Tujuan utama (satu per baris)</label><textarea id="s_tujuan" rows="3">${esc(d.tujuan.join('\n'))}</textarea></div>
-        ${V('s_ttd', 'Penandatangan', d.penandatangan)}</form>
+        <div class="full"><label>Tembusan (satu per baris; Hilda Mulyadin otomatis ke Novita Ilmaris)</label><textarea id="s_tembusan" rows="2"></textarea></div>
+        <div class="full sm" id="s_catatan" style="color:#b45309"></div></form>
         <p style="display:flex;gap:8px"><button class="p" id="skirim">Kirim ke Srikandi</button><button id="ssalin">Salin data (tempel di kotak MODIG di Srikandi)</button></p><div id="sinfo" class="sm"></div>`;
+      const f = $('#sf2');
+      const terapkan = () => {
+        const a = aturanSrikandi(ambilPil(f, 's_ttd'), $('#s_kode').value);
+        $('#s_unit').value = a.unit_kerja;
+        f.querySelectorAll('[name=ver]').forEach((c) => (c.checked = a.verifikator.includes(c.value)));
+        $('#s_tembusan').value = a.tembusan.join('\n');
+        $('#s_catatan').textContent = a.catatan;
+      };
+      f.addEventListener('change', (e) => { if (e.target.name === 's_ttd_s') terapkan(); });
+      for (const el of [f.elements.s_ttd_t, $('#s_kode')]) el.addEventListener('input', terapkan);
+      terapkan();
+      const baris = (id) => $('#' + id).value.split('\n').map((x) => x.trim()).filter(Boolean);
       const buat = () => {
         const v = (id) => $('#' + id).value.trim();
         return { jenis: v('s_jenis'), sifat: v('s_sifat'), kode: v('s_kode'), nomor: v('s_nomor'), hal: v('s_hal'), ringkas: v('s_ringkas'),
-          tujuan: v('s_tujuan').split('\n').map((x) => x.trim()).filter(Boolean), penandatangan: v('s_ttd'), file: { nama: namaAman(nama), b64 } };
+          penandatangan: ambilPil(f, 's_ttd'), unit_kerja: v('s_unit'), verifikator: [...f.querySelectorAll('[name=ver]:checked')].map((c) => c.value),
+          tujuan: baris('s_tujuan'), tembusan: baris('s_tembusan'), file: { nama: namaAman(nama), b64 } };
       };
       $('#ssalin').onclick = async () => {
-        try { await navigator.clipboard.writeText(JSON.stringify(buat())); $('#sinfo').textContent = 'Data disalin. Buka Srikandi, lalu klik "Tempel dari MODIG" di kotak MODIG.'; } catch { alert('Browser menolak menyalin. Izinkan akses clipboard lalu coba lagi.'); }
+        try { await navigator.clipboard.writeText(JSON.stringify(buat())); $('#sinfo').textContent = 'Data disalin. Buka Srikandi, lalu tempel di kotak MODIG.'; } catch { alert('Browser menolak menyalin. Izinkan akses clipboard lalu coba lagi.'); }
       };
       $('#skirim').onclick = () => {
         const w = window.open('about:blank', '_blank'); // dibuka sekarang supaya tidak diblokir browser
@@ -470,8 +501,8 @@ async function srikandi() {
         postMessage({ tipe: 'MODIG_KE_SRIKANDI', paket: buat() }, location.origin);
         setTimeout(() => {
           removeEventListener('message', dengar);
-          if (ok) w.location = SRIKANDI;
-          else { w.location = SRIKANDI; $('#sinfo').textContent = 'Ekstensi belum terhubung ke halaman ini, jadi data belum terkirim otomatis. Klik "Salin data", lalu di Srikandi klik "Tempel dari MODIG".'; }
+          w.location = SRIKANDI;
+          if (!ok) $('#sinfo').textContent = 'Ekstensi belum terhubung ke halaman ini, jadi data belum terkirim otomatis. Klik "Salin data", lalu tempel di kotak MODIG di Srikandi.';
         }, 1200);
       };
     } catch (err) { alert(err.message); }

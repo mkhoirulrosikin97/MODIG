@@ -157,13 +157,26 @@ class Aplikasi(unittest.TestCase):
             pg.wait_for_selector('#skirim')
             self.assertEqual((pg.input_value('#s_nomor'), pg.input_value('#s_kode'), pg.input_value('#s_sifat'), pg.input_value('#s_jenis')), ('SEK.3-BM.01.02-64', 'BM.01.02', 'Segera', 'Surat Dinas'))
             self.assertEqual(len(pg.input_value('#s_tujuan').split('\n')), 2)
-            self.assertEqual(pg.input_value('#s_ttd'), TR.NAMA)
+            self.assertEqual(pg.eval_on_selector('[name=s_ttd_s]', 'e => [...e.options].map(o => o.text)'), ['- pilih -', 'Hilda Mulyadin', 'Novita Ilmaris (Sekretaris Jenderal)', 'Lainnya (ketik sendiri)'])
+            ver = lambda: pg.eval_on_selector_all('[name=ver]:checked', 'e => e.map(x => x.value)')
+            # Hilda + BM: Dian & Rendro, dikirim lewat Subbagian TU Biro, tembusan ke Novita
+            self.assertEqual(pg.eval_on_selector('[name=s_ttd_s]', 'e => e.value'), 'Hilda Mulyadin')
+            self.assertEqual((pg.input_value('#s_unit'), ver(), pg.input_value('#s_tembusan')), ('Subbagian Tata Usaha Biro Keuangan dan BMN', ['Dian Oktafiani', 'Rendro Kusrianto'], 'Novita Ilmaris'))
+            pg.fill('#s_kode', 'KU.01.01')                                                     # Hilda + KU: Dian & Sigit
+            self.assertEqual(ver(), ['Dian Oktafiani', 'Sigit Hidayat'])
+            pg.select_option('[name=s_ttd_s]', label='Novita Ilmaris (Sekretaris Jenderal)')   # Sekjen: sama + Hilda, Staf TU Setjen, tanpa tembusan otomatis
+            self.assertEqual((pg.input_value('#s_unit'), ver(), pg.input_value('#s_tembusan')), ('Staf Tata Usaha Setjen', ['Dian Oktafiani', 'Sigit Hidayat', 'Hilda Mulyadin'], ''))
+            pg.fill('#s_kode', 'BM.01.02')
+            self.assertEqual(ver(), ['Dian Oktafiani', 'Rendro Kusrianto', 'Hilda Mulyadin'])
+            pg.select_option('[name=s_ttd_s]', label='Hilda Mulyadin')
             pg.fill('#s_ringkas', 'Ringkasan yang saya ubah')
             with ctx.expect_page() as baru:
                 pg.click('#skirim')
             baru.value.wait_for_url('https://srikandi.arsip.go.id/**', timeout=5000)
             paket = pg.evaluate('window.__paket')
             self.assertEqual((paket['nomor'], paket['ringkas']), ('SEK.3-BM.01.02-64', 'Ringkasan yang saya ubah'))
+            self.assertEqual((paket['penandatangan'], paket['unit_kerja'], paket['verifikator'], paket['tembusan']),
+                             ('Hilda Mulyadin', 'Subbagian Tata Usaha Biro Keuangan dan BMN', ['Dian Oktafiani', 'Rendro Kusrianto'], ['Novita Ilmaris']))
             self.assertRegex(paket['file']['nama'], r'^[\w\- ]+\.docx$')   # tanpa titik/simbol selain ekstensi
             self.assertEqual(base64.b64decode(paket['file']['b64'])[:2], b'PK')
             br.close()

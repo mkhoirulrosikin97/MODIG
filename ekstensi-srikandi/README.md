@@ -20,4 +20,8 @@ Ekstensi tidak pernah menekan Simpan atau Ambil Nomor.
 
 ## Bila ada kolom yang gagal terisi
 Tekan **Diagnosa** di kotak itu. Salin isinya dan kirim ke pembuat aplikasi supaya pengisi kolom disesuaikan dengan tampilan asli Srikandi.
-Pengisi ini diuji pada halaman tiruan, belum pada Srikandi asli. Kolom *Dikirimkan melalui*, *Verifikator*, dan tujuan tembusan sengaja tidak diisi.
+Pengisi ini diuji pada halaman tiruan, belum pada Srikandi asli.
+
+## Kolom yang diisi
+Dikirimkan melalui, Jenis Naskah, Sifat Naskah, Klasifikasi, Nomor Naskah, Hal, Isi Ringkas, Penandatangan, Verifikator (beberapa), Tujuan Utama (beberapa), Tembusan (beberapa), dan File naskah.
+Aturan Dikirimkan melalui, verifikator, dan tembusan diatur di menu *Isi Srikandi* (fungsi `aturanSrikandi` di `public/index.html`). Pilihan unit diisi paling awal karena bisa memuat ulang isian lain.
