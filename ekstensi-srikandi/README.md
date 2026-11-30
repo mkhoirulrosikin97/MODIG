@@ -26,6 +26,11 @@ Pengisi ini diuji pada halaman tiruan, belum pada Srikandi asli.
 Nama pada surat tidak selalu persis sama dengan di Srikandi (mis. "HAM" vs "Hak Asasi Manusia"). Ekstensi mencoba beberapa kata kunci lalu memilih opsi dengan kata paling banyak yang sama.
 Bila tidak ada yang cukup cocok, kolom dibiarkan kosong dan ditandai ⚠ beserta opsi terdekat, supaya tidak salah pilih.
 
-## Kolom yang diisi
-Dikirimkan melalui, Jenis Naskah, Sifat Naskah, Klasifikasi, Nomor Naskah, Hal, Isi Ringkas, Penandatangan, Verifikator (beberapa), Tujuan Utama (beberapa), Tembusan (beberapa), dan File naskah.
-Aturan Dikirimkan melalui, verifikator, dan tembusan diatur di menu *Isi Srikandi* (fungsi `aturanSrikandi` di `public/index.html`). Pilihan unit diisi paling awal karena bisa memuat ulang isian lain.
+## Kolom yang diisi (urutan sama dengan di Srikandi)
+1. Dikirimkan melalui, 2. Jenis Naskah, 3. Sifat Naskah, 4. Klasifikasi, 5. Nomor Naskah, 6. Hal, 7. Isi Ringkas, 8. File naskah,
+9. Tujuan Utama (Internal / Eksternal Srikandi), 10. Verifikator, 11. Penandatangan, 12. Tembusan (Internal / Eksternal Srikandi).
+Tujuan, verifikator, dan tembusan boleh berisi beberapa orang; masing-masing dipilih satu per satu.
+
+Aturan Dikirimkan melalui, verifikator, dan tembusan diatur di menu *Isi Srikandi* (fungsi `aturanSrikandi` di `public/index.html`) menurut penandatangan dan kode klasifikasi.
+Kotak MODIG di Srikandi menampilkan rencana isian sebelum tombol ditekan; yang kosong ditandai ⚠ (biasanya karena penandatangan belum terdeteksi/dipilih di MODIG).
+Daftar pilihan yang dimuat dari server ditunggu sampai selesai; baris "Memuat..." diabaikan.

@@ -33,7 +33,12 @@ class Aplikasi(unittest.TestCase):
             r = route.request; u = urlparse(r.url); q = parse_qs(u.query)
             self.log.append((r.method, u.path, q, r.post_data))
             if u.path == '/api/info': body = INFO
-            elif u.path == '/api/rapikan': body = R.baca(base64.b64decode(json.loads(r.post_data)['file']))
+            elif u.path == '/api/rapikan':
+                b = json.loads(r.post_data)
+                if b.get('aksi') == 'baca': body = R.baca(base64.b64decode(b['file']))
+                else:
+                    hasil, lap = R.rapikan(base64.b64decode(b['file']), b['jenis'], b['nomor'], b['tgl_surat'])
+                    body = dict(file=base64.b64encode(hasil).decode(), laporan=lap)
             elif u.path == '/api/surat' and r.method == 'GET': body = dict(nomor='SEK.3-BM.01.02-10/XI/2026') if 'preview' in q else dict(rows=[BARIS], total=1)
             elif u.path == '/api/surat' and r.method == 'POST': body = dict(BARIS, nomor=json.loads(r.post_data).get('nomor_manual') or 'SEK.3-BM.01.02-10/XI/2026')
             else: body = {}
@@ -146,6 +151,31 @@ class Aplikasi(unittest.TestCase):
             pg.click('[data-v=referensi]'); pg.wait_for_selector('.rt')
             self.assertEqual(pg.locator('.rt a.unduh').count(), 2 + 17)      # 2 referensi + 17 template, masing-masing punya tombol
             self.assertIn('Template Nota Dinas', pg.inner_text('#v'))
+            br.close()
+
+    def test_rapikan_nama_file_nomor_surat_hal(self):
+        tmp = pathlib.Path('/tmp/uji-draf.docx'); tmp.write_bytes(TR.nota_dinas())
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=rapikan]'); pg.wait_for_selector('#rs option', state='attached')
+            pg.set_input_files('#rf', str(tmp))
+            with pg.expect_download() as dl:
+                pg.click('#rgo')
+            self.assertEqual(dl.value.suggested_filename, 'SEK.3-BM.01.02-09-XI-2026_Uji.docx')   # nomor surat_hal, garis miring jadi "-"
+            pg.wait_for_selector('.lap li')
+            self.assertIn('Nomor diisi', pg.inner_text('.lap'))
+            br.close()
+
+    def test_penandatangan_belum_terdeteksi_diperingatkan(self):
+        tmp = pathlib.Path('/tmp/uji-tanpa-nama.docx')
+        tmp.write_bytes(TR.nota_dinas(nama='Hormat kami, mohon bantuan Bapak agar segera ditindaklanjuti sebagaimana mestinya.'))
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=srikandi]'); pg.set_input_files('#sf', str(tmp)); pg.wait_for_selector('#skirim')
+            self.assertIn('belum terdeteksi', pg.inner_text('#s_catatan'))
+            self.assertEqual(pg.input_value('#s_unit'), '')
+            pg.select_option('[name=s_ttd_s]', label='Hilda Mulyadin')                          # setelah dipilih, tiga kolom turunan terisi
+            self.assertEqual((pg.input_value('#s_unit'), pg.input_value('#s_tembusan')), ('Subbagian Tata Usaha Biro Keuangan dan BMN', 'Novita Ilmaris'))
             br.close()
 
     def test_alur_isi_srikandi(self):

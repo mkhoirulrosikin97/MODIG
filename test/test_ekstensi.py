@@ -27,8 +27,13 @@ class Ekstensi(unittest.TestCase):
             self.assertTrue(pg.is_visible('#modig-pil'))
             self.assertEqual(pg.evaluate('window.__simpan'), False)
             pg.click('#modig-isi')
-            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 14", timeout=20000)
+            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 14", timeout=90000)
             log = pg.inner_text('#modig-log')
+            urut = [x.replace('✓ ', '').strip() for x in pg.locator('#modig-log li').all_inner_texts()]
+            # urutan sama dengan urutan kolom di Srikandi
+            self.assertEqual(urut, ['Dikirimkan melalui', 'Jenis Naskah', 'Sifat Naskah', 'Klasifikasi', 'Nomor Naskah', 'Hal', 'Isi Ringkas', 'File naskah',
+                                    'Tujuan utama: ' + PAKET['tujuan'][0], 'Tujuan utama: ' + PAKET['tujuan'][1], 'Verifikator: Dian Oktafiani', 'Verifikator: Rendro Kusrianto',
+                                    'Penandatangan', 'Tembusan: Novita Ilmaris'])
             vals = pg.evaluate("Object.fromEntries([...document.querySelectorAll('.sel')].map(e => [e.dataset.n, e.querySelector('.val').textContent]))")
             self.assertEqual(vals['unit'], 'staf Tata Usaha Biro Keuangan dan BMN - Subbagian Tata Usaha Biro Keuangan dan BMN')   # Dikirimkan melalui menurut penandatangan
             self.assertEqual(vals['jenis'], 'Surat Dinas')                              # Jenis (bukan 'Nota Dinas...')
@@ -59,9 +64,38 @@ class Ekstensi(unittest.TestCase):
             pg.goto(URL)
             pg.add_script_tag(path=str(AKAR.parent / 'ekstensi-srikandi/srikandi.js'))
             pg.wait_for_selector('#modig-isi'); pg.click('#modig-isi')
-            pg.wait_for_function("document.querySelector('#modig-log').innerText.includes('Tujuan: Kementerian')", timeout=20000)
+            pg.wait_for_function("document.querySelector('#modig-log').innerText.includes('Tujuan utama: Kementerian')", timeout=60000)
             self.assertIn('pilih manual', pg.inner_text('#modig-log'))
             self.assertEqual(pg.evaluate("document.querySelector('.sel[data-n=tujuan] .val').textContent"), 'Pilih Utama / Tujuan...')   # tidak ada yang dipilih sembarangan
+            b.close()
+
+    def test_label_tujuan_dua_ejaan(self):
+        sepi = dict(PAKET, unit_kerja='', jenis='', sifat='', kode='', nomor='', hal='', ringkas='', penandatangan='', verifikator=[], tembusan=[], file=None, tujuan=[PAKET['tujuan'][0]])
+        for ejaan in ('Tujuan Utama (Internal / Eksternal Srikandi) *', 'Utama (Internal / Eksternal Srikandi) *'):
+            with sync_playwright() as p:
+                b = p.chromium.launch(); pg = b.new_page()
+                pg.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body=(AKAR / 'fixture/srikandi_mock.html').read_text(), content_type='text/html'))
+                pg.add_init_script("window.chrome={storage:{local:{get:(k,cb)=>cb({paket:%s}),set:()=>{},remove:(k,cb)=>cb&&cb()}}}" % json.dumps(sepi))
+                pg.goto(URL)
+                pg.evaluate("t => document.getElementById('lbl-tujuan').textContent = t", ejaan)
+                pg.add_script_tag(path=str(AKAR.parent / 'ekstensi-srikandi/srikandi.js'))
+                pg.wait_for_selector('#modig-isi'); pg.click('#modig-isi')
+                pg.wait_for_function("document.querySelector('#modig-log').innerText.includes('Tujuan utama:')", timeout=60000)
+                self.assertEqual(pg.evaluate("document.querySelector('.sel[data-n=tujuan] .val').textContent"), 'Sekretaris Direktorat Jenderal Pelayanan dan Kepatuhan Hak Asasi Manusia', ejaan)
+                b.close()
+
+    def test_panel_menandai_isian_yang_kosong(self):
+        kosong = dict(PAKET, penandatangan='', unit_kerja='', verifikator=[], tembusan=[])   # mis. penandatangan tidak terdeteksi
+        with sync_playwright() as p:
+            b = p.chromium.launch(); pg = b.new_page()
+            pg.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body=(AKAR / 'fixture/srikandi_mock.html').read_text(), content_type='text/html'))
+            pg.add_init_script("window.chrome={storage:{local:{get:(k,cb)=>cb({paket:%s}),set:()=>{},remove:(k,cb)=>cb&&cb()}}}" % json.dumps(kosong))
+            pg.goto(URL)
+            pg.add_script_tag(path=str(AKAR.parent / 'ekstensi-srikandi/srikandi.js'))
+            pg.wait_for_selector('#modig-isi')
+            teks = pg.inner_text('#modig-panel')
+            for k in ('Dikirimkan melalui', 'Verifikator', 'Penandatangan', 'Tembusan'):
+                self.assertRegex(teks, rf'{k}:\s*⚠ kosong')
             b.close()
 
     def test_tombol_selalu_tampil_dan_bisa_tempel_data(self):
@@ -78,7 +112,7 @@ class Ekstensi(unittest.TestCase):
             pg.fill('#modig-tempel', json.dumps(PAKET))                          # tempel manual dari MODIG
             pg.wait_for_selector('#modig-isi')
             pg.click('#modig-isi')
-            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 14", timeout=20000)
+            pg.wait_for_function("document.querySelectorAll('#modig-log li').length >= 14", timeout=60000)
             self.assertEqual(pg.input_value('#nomor'), 'SEK.3-BM.01.02-64')
             self.assertEqual(pg.evaluate('window.__simpan'), False)
             b.close()

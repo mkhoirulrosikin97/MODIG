@@ -3,7 +3,7 @@
 .menu div{padding:4px}input.hid{opacity:0;width:2px}</style>
 <div id="app">
   <h4>DETIL ISI NASKAH</h4>
-  <div class="mb"><label class="form-label">Dikirimkan melalui <span style="color:red">*</span></label><div class="sel" data-n="unit" data-opsi="staf Tata Usaha Setjen, Staf Ahli - Sekretariat|staf Tata Usaha Biro Keuangan dan BMN - Subbagian Tata Usaha Biro Keuangan dan BMN"><span class="val">Pilih Unit Kerja...</span><input role="combobox" class="hid"></div></div>
+  <div class="mb"><label class="form-label">Dikirimkan melalui <span style="color:red">*</span></label><div class="sel" data-n="unit" data-lambat="700" data-opsi="staf Tata Usaha Setjen, Staf Ahli - Sekretariat|staf Tata Usaha Biro Keuangan dan BMN - Subbagian Tata Usaha Biro Keuangan dan BMN"><span class="val">Pilih Unit Kerja...</span><input role="combobox" class="hid"></div></div>
   <div class="mb"><label class="form-label">Jenis Naskah <span style="color:red">*</span></label><div class="sel" data-n="jenis" data-opsi="Nota Dinas|Surat Dinas|Surat Edaran|Nota Dinas Elektronik"><span class="val">Pilih Jenis Naskah...</span><input role="combobox" class="hid"></div></div>
   <div class="mb"><label class="form-label">Sifat Naskah *</label><select><option value="">Pilih Sifat Naskah...</option><option value="1">Biasa</option><option value="2">Segera</option><option value="3">Sangat Segera</option></select></div>
   <div class="mb"><label class="form-label">Klasifikasi *</label><div class="sel" data-n="kode" data-opsi="BM.01.01 - Kebijakan BMN|BM.01.02 - Penetapan Status BMN|KU.01.02 - Anggaran"><span class="val">Pilih Klasifikasi...</span><input role="combobox" class="hid"></div></div>
@@ -11,10 +11,10 @@
   <div class="mb"><label class="form-label">Hal *</label><textarea id="hal"></textarea></div>
   <div class="mb"><label class="form-label">Isi Ringkas *</label><textarea id="ringkas"></textarea></div>
   <div class="mb"><label class="form-label">File naskah *</label><div class="dropzone" id="dz"><input type="file" id="file" style="display:none">Untuk menambahkan file, seret dan lepas</div><span id="cnt">0 file selected</span></div>
-  <div class="mb"><label class="form-label">Utama (Internal / Eksternal Srikandi) *</label><div class="sel multi" data-n="tujuan" data-opsi="Sekretaris Direktorat Jenderal Administrasi Hukum Umum|Sekretaris Direktorat Jenderal Pelayanan dan Kepatuhan Hak Asasi Manusia|Kepala Pusat Pengembangan Sumber Daya Manusia Hak Asasi Manusia|Kepala Biro Hukum"><span class="val">Pilih Utama / Tujuan...</span><input role="combobox" class="hid"></div></div>
+  <div class="mb"><label class="form-label" id="lbl-tujuan">Tujuan Utama (Internal / Eksternal Srikandi) *</label><div class="sel multi" data-n="tujuan" data-opsi="Sekretaris Direktorat Jenderal Administrasi Hukum Umum|Sekretaris Direktorat Jenderal Pelayanan dan Kepatuhan Hak Asasi Manusia|Kepala Pusat Pengembangan Sumber Daya Manusia Hak Asasi Manusia|Kepala Biro Hukum"><span class="val">Pilih Utama / Tujuan...</span><input role="combobox" class="hid"></div></div>
+  <div class="mb"><label class="form-label">Verifikator *</label><div class="sel multi" data-n="ver" data-lambat="900" data-opsi="Dian Oktafiani - Kepala Subbagian Tata Usaha|Sigit Hidayat - Kepala Bagian Keuangan|Rendro Kusrianto - Kepala Bagian Pengelolaan BMN|Hilda Mulyadin - Kepala Biro Keuangan dan BMN"><span class="val">-</span><input role="combobox" class="hid"></div></div>
   <div class="mb"><label class="form-label">Penandatangan *</label><div class="sel" data-n="ttd" data-opsi="Budi Santoso - Kepala Biro Hukum|Hilda Mulyadin - Kepala Biro Keuangan dan BMN"><span class="val">-</span><input role="combobox" class="hid"></div></div>
-  <div class="mb"><label class="form-label">Verifikator *</label><div class="sel multi" data-n="ver" data-opsi="Dian Oktafiani - Kepala Subbagian Tata Usaha|Sigit Hidayat - Kepala Bagian Keuangan|Rendro Kusrianto - Kepala Bagian Pengelolaan BMN|Hilda Mulyadin - Kepala Biro Keuangan dan BMN"><span class="val">-</span><input role="combobox" class="hid"></div></div>
-  <div class="mb"><label class="form-label">Tembusan (Internal / Eksternal Srikandi)</label><div class="sel multi" data-n="tembusan" data-opsi="Novita Ilmaris - Sekretaris Jenderal|Kepala Biro Hukum"><span class="val">-</span><input role="combobox" class="hid"></div></div>
+  <div class="mb"><label class="form-label">Tembusan (Internal / Eksternal Srikandi)</label><div class="sel multi" data-n="tembusan" data-lambat="900" data-opsi="Novita Ilmaris - Sekretaris Jenderal|Kepala Biro Hukum"><span class="val">-</span><input role="combobox" class="hid"></div></div>
   <button id="simpan" type="button">SIMPAN</button>
 </div>
 <script>
@@ -23,12 +23,18 @@ window.__nomorDiambil = false; document.getElementById('ambil').onclick = () => 
 document.getElementById('hal').addEventListener('input', (e) => (window.__halState = e.target.value)); // seperti state React
 document.getElementById('file').addEventListener('change', (e) => (document.getElementById('cnt').textContent = e.target.files.length + ' file selected'));
 for (const s of document.querySelectorAll('.sel')) {
-  const inp = s.querySelector('input'), val = s.querySelector('.val'), multi = s.classList.contains('multi'), opsi = s.dataset.opsi.split('|'), pilih = [];
-  let menu;
-  const tampil = (q) => { menu?.remove(); menu = document.createElement('div'); menu.className = 'menu';
+  const inp = s.querySelector('input'), val = s.querySelector('.val'), multi = s.classList.contains('multi'), opsi = s.dataset.opsi.split('|'), lambat = +(s.dataset.lambat || 0), pilih = [];
+  let menu, giliran = 0;
+  const gambar = (q) => { menu?.remove(); menu = document.createElement('div'); menu.className = 'menu';
     for (const o of opsi.filter((x) => x.toLowerCase().includes((q || '').toLowerCase()))) { const d = document.createElement('div'); d.setAttribute('role', 'option'); d.textContent = o;
       d.onclick = () => { pilih.push(o); val.textContent = multi ? pilih.join('; ') : o; menu.remove(); menu = null; }; menu.appendChild(d); }
     s.appendChild(menu); };
+  // daftar yang dimuat dari server: lebih dulu muncul baris "Memuat...", pilihan sebenarnya menyusul
+  const tampil = (q) => { const g = ++giliran;
+    if (!lambat) return gambar(q);
+    menu?.remove(); menu = document.createElement('div'); menu.className = 'menu';
+    const m = document.createElement('div'); m.setAttribute('role', 'option'); m.textContent = 'Memuat...'; menu.appendChild(m); s.appendChild(menu);
+    setTimeout(() => { if (g === giliran) gambar(inp.value); }, lambat); };
   s.addEventListener('mousedown', () => { inp.focus(); if (!menu) tampil(''); });
   inp.addEventListener('input', () => tampil(inp.value));
 }
