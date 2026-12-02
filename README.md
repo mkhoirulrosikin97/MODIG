@@ -17,7 +17,25 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
    - `APP_USERNAME` = username untuk membuka aplikasi (opsional; bila kosong, username apa pun diterima dan hanya dipakai sebagai nama di navbar)
    - `APP_PASSWORD` = password bersama untuk membuka aplikasi
    - `SESSION_SECRET` (opsional) = kunci tanda tangan sesi; bila kosong dipakai `APP_PASSWORD`
+   - `DRIVE_FOLDER_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` = untuk upload surat ke Google Drive (opsional, langkahnya di bagian *Google Drive* di bawah)
 5. Buka URL Vercel, masukkan username dan password di halaman login.
+
+## Google Drive (upload surat)
+Di form **Ubah** ada tombol **Upload**: file surat (PDF, Word, JPG, PNG, maks 4 MB) disimpan ke Drive Anda dan kolom **Link surat** terisi otomatis. Susunan folder dibuat sendiri bila belum ada:
+
+```
+<folder induk>/01 Januari .. 12 Desember/Nota Dinas & Surat Dinas | Surat Keputusan | Surat Perintah/<nomor surat> - <nama file>
+```
+Bulan mengikuti **tanggal surat**. Nota Dinas dan Surat Dinas satu folder. Nama bulan diatur di `BULAN_FOLDER` pada `lib/drive.js`.
+
+Penyiapan (sekali saja):
+1. Di Google Drive buat satu folder induk (mis. *Surat Keluar*), buka, lalu salin **link**-nya. Itu nilai `DRIVE_FOLDER_ID` (link utuh atau ID-nya saja boleh).
+2. Di <https://console.cloud.google.com> buat project, aktifkan **Google Drive API**, lalu *OAuth consent screen* (tipe External, tambahkan email Anda sebagai test user, lalu **Publish app** supaya token tidak kedaluwarsa tiap 7 hari; peringatan "belum diverifikasi" boleh diabaikan untuk pemakaian pribadi).
+3. *Credentials* > *Create credentials* > *OAuth client ID* > tipe **Desktop app**. Catat Client ID dan Client Secret.
+4. Di komputer: `node scripts/drive_token.mjs <CLIENT_ID> <CLIENT_SECRET>`, buka alamat yang tampil, setujui, lalu salin `GOOGLE_REFRESH_TOKEN` yang tercetak.
+5. Isi keempat variabel di Vercel, lalu Redeploy.
+
+Catatan: file diunggah lewat fungsi Vercel yang dibatasi 4,5 MB per permintaan, jadi file besar tetap diunggah manual ke Drive lalu link-nya ditempel.
 
 ## Login & logout
 - Halaman login biasa (bukan popup) dengan **username + password**; kolomnya memakai `autocomplete=username/current-password`, jadi pengelola password browser bisa menyimpan dan mengisi otomatis. Username juga bisa diingat di perangkat (kotak centang). Satu akun bersama (`APP_USERNAME` + `APP_PASSWORD`). Pesan galat sama untuk username/password salah. Logo di `public/logo.png` (transparan), ilustrasi di `public/login-ilustrasi.svg`. Pasangan yang benar membuat server memberi cookie sesi `HttpOnly` bertanda tangan, berlaku 7 hari, jadi di HP tidak perlu mengetik ulang tiap buka. Password tidak disimpan di browser.

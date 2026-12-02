@@ -505,7 +505,7 @@ async function load() {
       <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${esc(r.tujuan)}</td>
       <td><div>${esc(r.pengirim) || '-'} <span class="sm" style="white-space:nowrap">${fmtP(r.tgl_kirim)}</span></div><div class="sm">→ ${esc(r.penerima) || '-'} <span style="white-space:nowrap">${fmtP(r.tgl_terima)}</span></div></td>
       <td>${arsipBtn(r)}</td><td>${badge(r.status)}</td>
-      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:700">✎ Ubah</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:700">🗑 Hapus</button></td></tr>`).join('')}
+      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:900;font-size:15px">✎</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900;font-size:15px">🗑</button></td></tr>`).join('')}
   </tbody></table></div>
   <div class="pg"><ul class="pagination pagination-sm mb-0">
     <li class="page-item ${page <= 1 ? 'disabled' : ''}"><button class="page-link" id="prev" ${page <= 1 ? 'disabled' : ''}>‹</button></li>
@@ -611,6 +611,9 @@ function edit(r) {
       ${D('tgl_masuk', 'Tanggal masuk', r.tgl_masuk)}${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}
       ${penerima(r.penerima || '')}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
       <div class="full">${T('link', 'Link surat (Google Drive)', r.link)}</div>
+      <div class="full"><label>Upload surat ke Google Drive (PDF, Word, JPG, PNG; maks 4 MB)</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="up_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><button type="button" id="up_btn">⬆ Upload</button></div>
+        <div class="sm" id="up_info">Disimpan otomatis ke folder bulan, lalu jenis naskah. Link terisi sendiri.</div></div>
       ${T('ket', 'Keterangan', r.ket)}${T('arsip', 'Arsip', r.arsip)}
       <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       ${T('pimti_madya', 'Pengirim Pimti Madya', r.pimti_madya)}
@@ -620,6 +623,22 @@ function edit(r) {
       <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
   $('#hps').onclick = () => hapus(r);
+  $('#up_btn').onclick = async () => {
+    const file = $('#up_file').files[0], info = $('#up_info'), btn = $('#up_btn');
+    if (!file) return toast('Pilih file dulu', 'err');
+    if (file.size > 4 * 1024 * 1024) return toast('File terlalu besar, maksimal 4 MB', 'err');
+    btn.disabled = true; info.textContent = 'Mengunggah ke Google Drive…';
+    try {
+      const resp = await fetch('/api/upload?id=' + r.id, { method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/octet-stream', 'x-nama-file': encodeURIComponent(file.name) }, body: file });
+      if (resp.status === 401) { keLogin('Sesi habis, silakan masuk lagi.'); return; }
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(d.error || resp.statusText);
+      f.link.value = d.link; r.link = d.link; $('#up_file').value = '';
+      info.textContent = 'Tersimpan di Drive: ' + d.folder; toast('Berhasil terunggah'); load();
+    } catch (err) { info.textContent = ''; gagal(err); }
+    btn.disabled = false;
+  };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const b = { perihal: f.perihal.value, asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilPil(f, 'tujuan'), pengirim: ambilPil(f, 'pengirim'),
