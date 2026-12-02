@@ -37,7 +37,7 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
 - **Referensi & Template**: Tata Naskah Dinas, Panduan Persuratan, dan tombol unduh tiap template (link di `public/templates.json`).
 
 ## Tampilan
-- Warna biru, hijau, kuning mengikuti logo. Tabel Arsip memakai komponen **Bootstrap 5.3** (`table table-hover table-striped`, `badge`, `btn`, `pagination`) dari CDN; warnanya diatur lewat variabel `--bs-table-*` di `<style>` agar ikut tema gelap. Bootstrap hanya dipakai untuk tabel; bagian lain tetap CSS sendiri.
+- Dashboard bergaya kartu KPI + sidebar gelap, palet navy/biru/hijau zaitun/kuning. Layar login memakai biru-hijau-kuning dari logo. Tabel Arsip memakai komponen **Bootstrap 5.3** (`table table-hover table-striped`, `badge`, `btn`, `pagination`) dari CDN; warnanya diatur lewat variabel `--bs-table-*` di `<style>` agar ikut tema gelap. Bootstrap hanya dipakai untuk tabel; bagian lain tetap CSS sendiri.
 
 ## Catatan
 - Format nomor sama dengan rumus Excel lama: Nota Dinas `SEK.3-KU.01.01-01/I/2026`, Surat Dinas `SEK.3-KU.01.01-01`
