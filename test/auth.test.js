@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buatToken, tokenValid, passwordBenar, ambilCookie, cookieMasuk, cookieKeluar } from '../lib/auth.js';
+import { buatToken, tokenValid, passwordBenar, usernameBenar, bersihNama, namaPengguna, cookieNama, ambilCookie, cookieMasuk, cookieKeluar } from '../lib/auth.js';
 
 process.env.APP_PASSWORD = 'rahasia-uji';
 
@@ -33,4 +33,19 @@ test('vektor tanda tangan tetap (dipakai juga oleh uji Python agar kedua sisi se
   process.env.APP_PASSWORD = 'rahasia-uji';
   assert.equal(buatToken(1_000_000_000_000), '1000604800.' + buatToken(1_000_000_000_000).split('.')[1]);
   console.log('VEKTOR', buatToken(1_000_000_000_000));
+});
+
+test('username: wajib diisi; bila APP_USERNAME diatur harus sama (huruf besar/kecil diabaikan)', () => {
+  delete process.env.APP_USERNAME;
+  assert.ok(usernameBenar('siapa-saja') && !usernameBenar('') && !usernameBenar('   ') && !usernameBenar(undefined));
+  process.env.APP_USERNAME = 'Admin';
+  assert.ok(usernameBenar('admin') && usernameBenar(' ADMIN ') && !usernameBenar('budi'));
+  delete process.env.APP_USERNAME;
+});
+
+test('nama tampilan dibersihkan dan dibaca dari cookie', () => {
+  assert.equal(bersihNama('<b>Budi</b>; x=1'), 'bBudib x1');
+  const c = cookieNama({ headers: {} }, 'Ani Wijaya');
+  assert.equal(namaPengguna({ headers: { cookie: c.split(';')[0] } }), 'Ani Wijaya');
+  assert.equal(namaPengguna({ headers: {} }), '');
 });

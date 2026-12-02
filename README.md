@@ -14,13 +14,14 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
 3. **GitHub**: `git init && git add . && git commit -m init`, push ke repo **private**.
 4. **Vercel**: Import repo (Framework Preset: *Other*, tanpa build command). Environment Variables:
    - `DATABASE_URL` = connection string Neon
+   - `APP_USERNAME` = username untuk membuka aplikasi (opsional; bila kosong, username apa pun diterima dan hanya dipakai sebagai nama di navbar)
    - `APP_PASSWORD` = password bersama untuk membuka aplikasi
    - `SESSION_SECRET` (opsional) = kunci tanda tangan sesi; bila kosong dipakai `APP_PASSWORD`
-5. Buka URL Vercel, masukkan password di halaman login.
+5. Buka URL Vercel, masukkan username dan password di halaman login.
 
 ## Login & logout
-- Halaman login biasa (bukan popup). Password yang benar membuat server memberi cookie sesi `HttpOnly` bertanda tangan, berlaku 7 hari, jadi di HP tidak perlu mengetik ulang tiap buka. Password tidak disimpan di browser.
-- Tombol **Keluar** (menu samping) menghapus sesi di perangkat itu. Mengganti `APP_PASSWORD` (atau `SESSION_SECRET`) otomatis mengeluarkan semua perangkat.
+- Halaman login biasa (bukan popup) dengan **username + password**; kolomnya memakai `autocomplete=username/current-password`, jadi pengelola password browser bisa menyimpan dan mengisi otomatis. Username juga bisa diingat di perangkat (kotak centang). Satu akun bersama (`APP_USERNAME` + `APP_PASSWORD`). Pesan galat sama untuk username/password salah. Logo di `public/logo.png` (transparan), ilustrasi di `public/login-ilustrasi.svg`. Pasangan yang benar membuat server memberi cookie sesi `HttpOnly` bertanda tangan, berlaku 7 hari, jadi di HP tidak perlu mengetik ulang tiap buka. Password tidak disimpan di browser.
+- **Navbar atas** di setiap menu berisi judul menu, tombol **ganti tema** (terang/gelap), dan menu **profil** (nama pengguna + **Keluar**). Keluar menghapus sesi di perangkat itu. Mengganti `APP_PASSWORD` (atau `SESSION_SECRET`) otomatis mengeluarkan semua perangkat.
 - Sesi habis di tengah pemakaian: aplikasi kembali ke halaman login.
 
 ## Menu
@@ -34,6 +35,9 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
   - **Siap Srikandi (lengkap)**: nomor, tanggal surat (dari Arsip), dan kode `${ttd_pengirim}` ditambahkan otomatis. Diunduh sebagai `<nomor surat>_<hal>.docx` (tanda `/` pada nomor menjadi `-`). Hanya versi ini yang bisa dipakai menu Isi Srikandi. Dijalankan oleh `api/rapikan.py` (Python, dependensi di `requirements.txt`). Aturan per jenis ada di `ATURAN` pada file itu.
 - **Isi Srikandi**: membaca .docx lalu mengisi form Srikandi lewat ekstensi Chrome di `ekstensi-srikandi/` (lihat README di dalamnya). Penandatangan berupa dropdown (Hilda Mulyadin / Novita Ilmaris); Dikirimkan melalui, verifikator, dan tembusan terisi otomatis menurut penandatangan dan kode (KU / BM), dan bisa diubah sebelum dikirim.
 - **Referensi & Template**: Tata Naskah Dinas, Panduan Persuratan, dan tombol unduh tiap template (link di `public/templates.json`).
+
+## Tampilan
+- Warna biru, hijau, kuning mengikuti logo. Tabel Arsip memakai class **Bootstrap 5.3** (`table table-hover table-striped`) dari CDN; warnanya diatur lewat variabel `--bs-table-*` di `<style>` agar ikut tema gelap. Bootstrap hanya dipakai untuk tabel; bagian lain tetap CSS sendiri.
 
 ## Catatan
 - Format nomor sama dengan rumus Excel lama: Nota Dinas `SEK.3-KU.01.01-01/I/2026`, Surat Dinas `SEK.3-KU.01.01-01`

@@ -30,7 +30,7 @@ class Aplikasi(unittest.TestCase):
         def api(route):
             r = route.request; u = urlparse(r.url); q = parse_qs(u.query)
             self.log.append((r.method, u.path, q, r.post_data))
-            if u.path == '/api/auth': body = dict(masuk=self.masuk)
+            if u.path == '/api/auth': body = dict(masuk=self.masuk, nama='budi')
             elif u.path == '/api/info': body = INFO
             elif u.path == '/api/rapikan':
                 b = json.loads(r.post_data)
@@ -108,8 +108,8 @@ class Aplikasi(unittest.TestCase):
             pg.fill('[name=perihal]', 'Uji coba'); pg.click('[data-add=Srikandi]'); pg.click('[data-add=WhatsApp]'); pg.click('[data-add=Srikandi]')
             self.assertEqual(pg.input_value('[name=penerima]'), 'Srikandi, WhatsApp')
             pg.click('#simpan'); pg.wait_for_selector('.nomor')
-            self.assertIn('Berhasil tersimpan', pg.inner_text('.toast'))                # terlihat walau dialog modal masih terbuka
-            self.assertTrue(pg.locator('.toast').is_visible())
+            self.assertIn('Berhasil tersimpan', pg.inner_text('.notif'))                # terlihat walau dialog modal masih terbuka
+            self.assertTrue(pg.locator('.notif').is_visible())
             b = self.posts('POST')[0]
             self.assertEqual((b['asal'], b['penandatangan'], b['pengirim'], b['tujuan'], b['penerima'], b['nomor_manual']), ('Biro SDM', 'KABIRO', 'Herma Yunita', '', 'Srikandi, WhatsApp', ''))
             br.close()
@@ -142,17 +142,17 @@ class Aplikasi(unittest.TestCase):
             pg.click('#hps'); self.assertIn('Hapus surat ini?', pg.inner_text('#konfirm'))            # popup persetujuan (bukan confirm bawaan)
             pg.click('#k_batal'); pg.wait_for_timeout(300)
             self.assertFalse(any(x[0] == 'DELETE' for x in self.log))                                # batal = tidak dihapus
-            pg.click('#hps'); pg.click('#k_ya'); pg.wait_for_selector('.toast')
+            pg.click('#hps'); pg.click('#k_ya'); pg.wait_for_selector('.notif')
             self.assertTrue(any(x[0] == 'DELETE' and x[2].get('id') == ['1'] for x in self.log))
-            self.assertIn('Berhasil dihapus', pg.inner_text('.toast'))
+            self.assertIn('Berhasil dihapus', pg.inner_text('.notif'))
             br.close()
 
     def test_ubah_menampilkan_berhasil_terupdate(self):
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)
             pg.click('[data-v=arsip]'); pg.wait_for_selector('#tbl table'); pg.click('#tbl button.lnk'); pg.wait_for_selector('#f')
-            pg.click('#simpan'); pg.wait_for_selector('.toast')
-            self.assertIn('Berhasil terupdate', pg.inner_text('.toast'))
+            pg.click('#simpan'); pg.wait_for_selector('.notif')
+            self.assertIn('Berhasil terupdate', pg.inner_text('.notif'))
             self.assertTrue(any(x[0] == 'PATCH' for x in self.log))
             br.close()
 
@@ -160,7 +160,7 @@ class Aplikasi(unittest.TestCase):
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)
             pg.wait_for_selector('.pantau'); self.assertFalse(pg.is_visible('#login'))     # sudah masuk: langsung dashboard
-            pg.click('#keluar'); pg.wait_for_selector('#login', state='visible')
+            pg.click('#pbtn'); self.assertTrue(pg.is_visible('#keluar')); pg.click('#keluar'); pg.wait_for_selector('#login', state='visible')   # Keluar ada di menu profil navbar
             self.assertFalse(pg.is_visible('.app')); self.assertEqual(pg.inner_html('#v'), '')   # data tidak tersisa di layar
             self.assertTrue(any(x[0] == 'POST' and x[1] == '/api/auth' and json.loads(x[3]).get('aksi') == 'keluar' for x in self.log))
             br.close()
@@ -174,19 +174,23 @@ class Aplikasi(unittest.TestCase):
             def api(route):
                 r = route.request
                 if r.method == 'POST':
+                    self.kirim = getattr(self, 'kirim', []) + [r.post_data]
                     ok = json.loads(r.post_data).get('password') == 'benar'; self.masuk = self.masuk or ok
-                    return route.fulfill(status=200 if ok else 401, body=json.dumps({'ok': True} if ok else {'error': 'Password salah'}), content_type='application/json')
-                route.fulfill(body=json.dumps(dict(masuk=self.masuk) if r.url.endswith('/api/auth') else INFO), content_type='application/json')
+                    return route.fulfill(status=200 if ok else 401, body=json.dumps({'ok': True} if ok else {'error': 'Username atau password salah'}), content_type='application/json')
+                route.fulfill(body=json.dumps(dict(masuk=self.masuk, nama='admin') if r.url.endswith('/api/auth') else INFO), content_type='application/json')
             pg.route('https://modig.test/api/**', api)
             pg.route('https://modig.test/', lambda r: r.fulfill(body=(ROOT / 'public/index.html').read_text(), content_type='text/html'))
             pg.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(body='window.Chart=class{constructor(){}destroy(){}};Chart.defaults={font:{}}', content_type='text/javascript'))
             pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
             pg.goto('https://modig.test/'); pg.wait_for_selector('#l_pw', state='visible')
             self.assertFalse(pg.is_visible('.app'))
-            pg.fill('#l_pw', 'salah'); pg.click('#l_go'); pg.wait_for_function("document.querySelector('#l_msg').textContent.includes('salah')")
+            self.assertEqual(pg.get_attribute('#l_user', 'autocomplete'), 'username'); self.assertEqual(pg.get_attribute('#l_pw', 'autocomplete'), 'current-password')   # supaya bisa autofill
+            pg.fill('#l_user', 'admin'); pg.fill('#l_pw', 'salah'); pg.click('#l_go'); pg.wait_for_function("document.querySelector('#l_msg').textContent.includes('salah')")
             self.assertFalse(pg.is_visible('.app'))
             pg.fill('#l_pw', 'benar'); pg.click('#l_go'); pg.wait_for_selector('.pantau')
             self.assertFalse(pg.is_visible('#login'))
+            self.assertEqual(pg.inner_text('#pn'), 'admin'); self.assertEqual(pg.inner_text('#av'), 'A')   # profil di navbar
+            self.assertEqual(json.loads(self.kirim[-1])['username'], 'admin')
             br.close()
 
     def test_dashboard_tidak_bisa_digeser_ke_kanan(self):
@@ -246,7 +250,7 @@ class Aplikasi(unittest.TestCase):
             body = [json.loads(x[3]) for x in self.log if x[1] == '/api/rapikan'][-1]
             self.assertEqual((body['lengkap'], 'nomor' in body, 'tgl_surat' in body), (False, False, False))
             pg.wait_for_selector('.lap li'); self.assertIn('tidak diisi', pg.inner_text('.lap'))
-            pg.wait_for_selector('.toast'); self.assertIn('Berhasil dirapikan', pg.inner_text('.toast'))
+            pg.wait_for_selector('.notif'); self.assertIn('Berhasil dirapikan', pg.inner_text('.notif'))
             pg.click('[data-v=srikandi]'); self.assertEqual(pg.locator('#pakai').count(), 0)   # versi pimpinan tidak dipakai Isi Srikandi
             br.close()
 

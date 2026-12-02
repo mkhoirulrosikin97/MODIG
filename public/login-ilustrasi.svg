@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 560" fill="none" role="img" aria-label="Ilustrasi tumpukan surat dan folder arsip">
+  <defs>
+    <linearGradient id="gy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#f5a800"/></linearGradient>
+    <linearGradient id="gy2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffc42e"/></linearGradient>
+    <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ed18a"/><stop offset="1" stop-color="#1f9d57"/></linearGradient>
+    <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f8fe8"/><stop offset="1" stop-color="#0d47a1"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#06264f" flood-opacity=".28"/></filter>
+  </defs>
+
+  <!-- lingkaran latar -->
+  <circle cx="270" cy="300" r="200" fill="#fff" opacity=".13"/>
+  <circle cx="270" cy="300" r="140" fill="#fff" opacity=".12"/>
+
+  <!-- grafik batang kecil di belakang -->
+  <g opacity=".9">
+    <rect x="52" y="330" width="26" height="70" rx="7" fill="#fff" opacity=".35"/>
+    <rect x="86" y="296" width="26" height="104" rx="7" fill="#fff" opacity=".5"/>
+    <rect x="120" y="262" width="26" height="138" rx="7" fill="#fff" opacity=".7"/>
+  </g>
+
+  <!-- lembar surat belakang -->
+  <g filter="url(#sh)" transform="rotate(-8 230 260)">
+    <rect x="150" y="96" width="220" height="290" rx="16" fill="#e6f1fd"/>
+    <rect x="172" y="122" width="70" height="12" rx="6" fill="#9cc4f2"/>
+    <rect x="172" y="150" width="176" height="8" rx="4" fill="#bfd9f6"/>
+    <rect x="172" y="168" width="150" height="8" rx="4" fill="#bfd9f6"/>
+  </g>
+
+  <!-- lembar surat depan -->
+  <g filter="url(#sh)" transform="rotate(5 300 250)">
+    <rect x="190" y="70" width="230" height="310" rx="16" fill="#fff"/>
+    <rect x="190" y="70" width="230" height="46" rx="16" fill="url(#gb)"/>
+    <rect x="190" y="98" width="230" height="18" fill="url(#gb)"/>
+    <circle cx="216" cy="93" r="9" fill="#fff" opacity=".9"/>
+    <rect x="234" y="87" width="92" height="12" rx="6" fill="#fff" opacity=".85"/>
+    <!-- nomor surat -->
+    <rect x="212" y="140" width="120" height="14" rx="7" fill="#0d47a1" opacity=".9"/>
+    <rect x="342" y="140" width="52" height="14" rx="7" fill="url(#gy)"/>
+    <rect x="212" y="170" width="182" height="8" rx="4" fill="#d9e6f5"/>
+    <rect x="212" y="188" width="170" height="8" rx="4" fill="#d9e6f5"/>
+    <rect x="212" y="206" width="182" height="8" rx="4" fill="#d9e6f5"/>
+    <rect x="212" y="224" width="120" height="8" rx="4" fill="#d9e6f5"/>
+    <!-- tanda tangan -->
+    <path d="M214 300c14-26 22-26 28-6s12 22 24-6 22-8 30 4 18 10 30-8" stroke="#1f9d57" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="212" y="322" width="96" height="7" rx="3.5" fill="#d9e6f5"/>
+  </g>
+
+  <!-- folder kuning depan -->
+  <g filter="url(#sh)">
+    <path d="M96 372c0-12 10-22 22-22h82c8 0 14 3 19 9l10 12h137c12 0 22 10 22 22v102c0 12-10 22-22 22H118c-12 0-22-10-22-22z" fill="url(#gy)"/>
+    <path d="M96 404c0-12 10-22 22-22h270c12 0 22 10 22 22v80c0 12-10 22-22 22H118c-12 0-22-10-22-22z" fill="url(#gy2)"/>
+    <rect x="130" y="428" width="104" height="10" rx="5" fill="#fff" opacity=".75"/>
+    <rect x="130" y="450" width="64" height="10" rx="5" fill="#fff" opacity=".5"/>
+  </g>
+
+  <!-- lencana selesai -->
+  <g filter="url(#sh)">
+    <circle cx="396" cy="384" r="40" fill="url(#gg)"/>
+    <circle cx="396" cy="384" r="40" stroke="#fff" stroke-width="6"/>
+    <path d="M377 385l13 13 25-27" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- amplop kecil -->
+  <g filter="url(#sh)" transform="rotate(-10 120 200)">
+    <rect x="62" y="168" width="104" height="72" rx="12" fill="#fff"/>
+    <path d="M70 180l44 32 44-32" stroke="#2f8fe8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- percikan -->
+  <g fill="#fff">
+    <circle cx="452" cy="150" r="6" opacity=".8"/><circle cx="76" cy="96" r="5" opacity=".6"/><circle cx="470" cy="260" r="4" opacity=".6"/>
+    <path d="M430 70l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" opacity=".85"/>
+  </g>
+</svg>
