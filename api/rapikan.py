@@ -1,4 +1,4 @@
-"""POST /api/rapikan : merapikan .docx (Nota Dinas, Surat Dinas, Surat Keputusan) tanpa mengubah isi.
+"""POST /api/rapikan : merapikan .docx (Nota Dinas, Surat Dinas, Surat Keputusan, Surat Perintah) tanpa mengubah isi.
 Dua versi: lengkap (siap Srikandi: nomor, tanggal, kode ${ttd_pengirim} diisi) dan untuk pimpinan (tanpa ketiganya; ruang tanda tangan tetap sama).
 Selain itu ditambahkan jabatan baku dan Tembusan Sekjen untuk Hilda Mulyadin bila belum ada.
 Hal lain yang mencurigakan (typo, spasi ganda, kop tidak sesuai) hanya diberi warna merah. Python karena python-docx.
@@ -24,12 +24,13 @@ DASAR = dict(atas=1.8, bawah=1.8, kiri=2, kanan=2, font='Arial', ukuran=11, spas
              ttd_indent=Cm(1.27 * 8),   # "tab 8 kali" = 8 x 1,27 cm
              ttd_spasi=7,               # 7 spasi di depan kode ttd, supaya sedikit lebih kanan dari nama
              ttd_kode='${ttd_pengirim}', ttd_sesudah=2)  # baris kosong antara kode dan nama
-# Aturan per jenis naskah. Surat Keputusan baru ukuran kertas; aturan lain menunggu dari pengguna.
+# Aturan per jenis naskah. Surat Keputusan dan Surat Perintah baru ukuran kertas (8,5 x 13 inci); aturan lain menunggu dari pengguna.
 ATURAN = {
     'Nota Dinas': dict(DASAR, kertas=A4, ttd_jabatan=False, ttd_sebelum=3, kop=KOP_BAKU[:3]),
     'Surat Dinas': dict(DASAR, kertas=A4, ttd_jabatan=True, ttd_sebelum=2, kop=KOP_BAKU, tanggal_di_nomor=True, lewati_kop=True,
                         jabatan_baku='Kepala Biro Keuangan dan BMN,'),
     'Surat Keputusan': dict(kertas=FOLIO, hanya_kertas=True),
+    'Surat Perintah': dict(kertas=FOLIO, hanya_kertas=True),  # sama dengan Surat Keputusan
 }
 TEMBUSAN_SEKJEN = 'Sekretaris Jenderal (sebagai laporan).'
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']

@@ -17,7 +17,8 @@ BARIS = dict(id=1, unit='BM', tgl_masuk='2026-11-20', tgl_surat='2026-11-20', je
 PANTAU = dict(total=1, rows=[dict(id=1, nomor=BARIS['nomor'], perihal='Uji', status='Menunggu TTD', tgl='2026-11-20', umur=8)])
 INFO = dict(tahun=2026, klasifikasi=[dict(kode='BM', uraian='X'), dict(kode='BM.01.02', uraian='Penetapan')],
             ringkas=dict(total=1, selesai=0, rata_hari=None, belum_cek=1, menunggu=1), bulan=[dict(bulan=11, jenis='Nota Dinas', n=1, selesai=0)],
-            belum_link=PANTAU, belum_arsip=PANTAU, tujuan=['Sekretaris Jenderal', 'Para Kabiro'])
+            belum_link=PANTAU, belum_arsip=PANTAU, tujuan=['Sekretaris Jenderal', 'Para Kabiro', 'Kabiro A', 'Kabiro B'],
+            grup_tujuan={'Para Kabiro': ['Para Kabiro', 'Kabiro A', 'Kabiro B']})
 
 
 @unittest.skipUnless(sync_playwright, 'playwright tidak terpasang')
@@ -98,7 +99,11 @@ class Aplikasi(unittest.TestCase):
             self.assertIn('Kepala Subbagian Tata Usaha', pg.eval_on_selector('[name=ttd_s]', 'e => [...e.options].map(o => o.text)'))
             self.assertEqual(pg.eval_on_selector('[name=pengirim_s]', 'e => [...e.options].map(o => o.text).slice(1, 6)'),
                              ['Dian Oktafiani', 'Tri Nanda Mandala Putra', 'Hendri Suseno', 'Herma Yunita', 'Muhammad Khoirul Rosikin'])
-            self.assertIn('Para Kabiro', pg.eval_on_selector('[name=tujuan_s]', 'e => [...e.options].map(o => o.text)'))
+            self.assertEqual(pg.eval_on_selector_all('.tj-list input', 'e => e.map(c => c.value)'), ['Sekretaris Jenderal', 'Para Kabiro', 'Kabiro A', 'Kabiro B'])
+            pg.click('[data-grup="Para Kabiro"]')                                        # klik grup -> semua anggotanya tercentang
+            self.assertEqual(pg.eval_on_selector_all('.tj-list input:checked', 'e => e.map(c => c.value)'), ['Para Kabiro', 'Kabiro A', 'Kabiro B'])
+            pg.click('[data-grup="Para Kabiro"]'); self.assertEqual(pg.locator('.tj-list input:checked').count(), 0)   # klik lagi = batal
+            pg.check('.tj-list input[value="Kabiro A"]'); pg.fill('[name=tujuan_lain]', 'Pihak Luar')
             self.assertFalse(pg.is_visible('[name=asal_t]'))
             pg.select_option('[name=asal_s]', '__lain'); self.assertTrue(pg.is_visible('[name=asal_t]'))   # Lainnya -> ketik manual
             pg.fill('[name=asal_t]', 'Biro SDM')
@@ -111,7 +116,7 @@ class Aplikasi(unittest.TestCase):
             self.assertIn('Berhasil tersimpan', pg.inner_text('.notif'))                # terlihat walau dialog modal masih terbuka
             self.assertTrue(pg.locator('.notif').is_visible())
             b = self.posts('POST')[0]
-            self.assertEqual((b['asal'], b['penandatangan'], b['pengirim'], b['tujuan'], b['penerima'], b['nomor_manual']), ('Biro SDM', 'KABIRO', 'Herma Yunita', '', 'Srikandi, WhatsApp', ''))
+            self.assertEqual((b['asal'], b['penandatangan'], b['pengirim'], b['tujuan'], b['penerima'], b['nomor_manual']), ('Biro SDM', 'KABIRO', 'Herma Yunita', 'Kabiro A\nPihak Luar', 'Srikandi, WhatsApp', ''))
             br.close()
 
     def test_nomor_luar_tidak_lewat_counter(self):
@@ -137,8 +142,9 @@ class Aplikasi(unittest.TestCase):
             self.assertEqual(pg.eval_on_selector('[name=ttd_s]', 'e => e.value'), 'KABIRO')
             self.assertEqual(pg.eval_on_selector('[name=pengirim_s]', 'e => e.value'), '__lain')    # 'Herma' (data lama) = Lainnya
             self.assertEqual(pg.input_value('[name=pengirim_t]'), 'Herma')
-            pg.fill('[name=link]', 'https://drive.google.com/file/d/abc/view')                       # link diisi -> status otomatis Selesai
-            self.assertEqual(pg.input_value('[name=status]'), 'Selesai')
+            self.assertEqual(pg.eval_on_selector('[name=status]', 'e => [...e.options].map(o => o.text)'), ['Menunggu TTD', 'Terkirim', 'Ditolak', 'Batal'])
+            pg.fill('[name=link]', 'https://drive.google.com/file/d/abc/view')                       # status tidak lagi berubah otomatis
+            self.assertEqual(pg.input_value('[name=status]'), 'Menunggu TTD')
             pg.click('#hps'); self.assertIn('Hapus surat ini?', pg.inner_text('#konfirm'))            # popup persetujuan (bukan confirm bawaan)
             pg.click('#k_batal'); pg.wait_for_timeout(300)
             self.assertFalse(any(x[0] == 'DELETE' for x in self.log))                                # batal = tidak dihapus
@@ -170,9 +176,10 @@ class Aplikasi(unittest.TestCase):
             # pasangan yang harus sejajar (satu baris = y sama)
             y = lambda sel: round(pg.eval_on_selector(sel, 'e => e.closest("#f .fg > div").getBoundingClientRect().top'))
             for a, b in (('[name=tgl_masuk]', '[name=tgl_surat]'), ('[name=jenis]', '[name=asal_s]'), ('[name=kode]', '#nm'),
-                         ('[name=ttd_s]', '[name=tujuan_s]'), ('[name=pengirim_s]', '[name=penerima]'), ('[name=tgl_kirim]', '[name=tgl_terima]')):
+                         ('[name=ttd_s]', '[name=pengirim_s]'), ('[name=tgl_kirim]', '[name=tgl_terima]')):
                 self.assertEqual(y(a), y(b), (a, b))
             self.assertLess(y('[name=tgl_surat]'), y('[name=perihal]')); self.assertLess(y('[name=perihal]'), y('[name=ttd_s]'))
+            self.assertLess(y('[name=ttd_s]'), y('[name=tujuan_lain]')); self.assertLess(y('[name=tujuan_lain]'), y('[name=penerima]'))   # tujuan satu baris penuh di bawah ttd
             br.close()
 
     def test_login_halaman_bukan_popup_dan_logout(self):
@@ -250,7 +257,7 @@ class Aplikasi(unittest.TestCase):
             pg.set_input_files('#rf', str(tmp))
             with pg.expect_download() as dl:
                 pg.click('#rgo')
-            self.assertEqual(dl.value.suggested_filename, 'SEK.3-BM.01.02-09-XI-2026_Uji.docx')   # nomor surat_hal, garis miring jadi "-"
+            self.assertEqual(dl.value.suggested_filename, 'SEK.3-BM.01.02-09XI2026_Uji.docx')   # Nota Dinas: garis miring pada nomor dihilangkan
             pg.wait_for_selector('.lap li')
             self.assertIn('Nomor diisi', pg.inner_text('.lap'))
             br.close()

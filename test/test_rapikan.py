@@ -170,14 +170,24 @@ class SuratDinas(unittest.TestCase):
 
 
 class SuratKeputusan(unittest.TestCase):
+    JENIS = 'Surat Keputusan'
+
     def test_hanya_ukuran_kertas(self):
         data = nota_dinas()
-        d, lap = jalan(data, 'Surat Keputusan')
+        d, lap = jalan(data, self.JENIS)
         s = d.sections[0]
         self.assertEqual((round(s.page_width.inches, 2), round(s.page_height.inches, 2)), (8.5, 13.0))
         self.assertEqual(teks(d), teks(buka(data)))                            # isi tidak berubah
         self.assertEqual(buka(data).sections[0].top_margin, s.top_margin)       # margin tidak disentuh
         self.assertTrue(any('belum diberikan' in x for x in lap))
+
+
+class SuratPerintah(SuratKeputusan):
+    JENIS = 'Surat Perintah'  # aturan sama dengan Surat Keputusan: hanya ukuran kertas 8,5 x 13 inci
+
+    def test_sama_di_kedua_versi(self):
+        hasil, _ = R.rapikan(nota_dinas(), 'Surat Perintah', lengkap=False)
+        self.assertEqual(round(buka(hasil).sections[0].page_height.inches, 1), 13.0)
 
 
 class IsiTidakBerubah(unittest.TestCase):
@@ -213,7 +223,7 @@ class IsiTidakBerubah(unittest.TestCase):
 class Umum(unittest.TestCase):
     def test_jenis_tanpa_aturan_ditolak(self):
         with self.assertRaises(R.Galat):
-            R.rapikan(nota_dinas(), 'Surat Perintah', 'x', '2026-01-01')
+            R.rapikan(nota_dinas(), 'Memo', 'x', '2026-01-01')
 
     def test_bukan_docx(self):
         with self.assertRaises(R.Galat):

@@ -391,7 +391,7 @@ const tujuanWidget = (nilai = '') => {
   const dipilih = new Set(String(nilai || '').split('\n').map((x) => x.trim()).filter(Boolean));
   const lain = [...dipilih].filter((x) => !meta.tujuan.includes(x));
   return `<div class="full tj"><label>Tujuan surat</label>
-    <div class="chips">${Object.entries(meta.grup_tujuan).map(([g, a]) => `<span data-grup="${esc(g)}">${esc(g)} (${a.length})</span>`).join('')}<span data-tj-kosong>Kosongkan</span></div>
+    <div class="chips">${Object.entries(meta.grup_tujuan || {}).map(([g, a]) => `<span data-grup="${esc(g)}">${esc(g)} (${a.length})</span>`).join('')}<span data-tj-kosong>Kosongkan</span></div>
     <input type="search" class="tj-cari" placeholder="Cari nama atau jabatan…" style="margin-top:6px">
     <div class="tj-list">${meta.tujuan.map((t) => `<label><input type="checkbox" value="${esc(t)}" ${dipilih.has(t) ? 'checked' : ''}> <span>${esc(t)}</span></label>`).join('')}</div>
     <div class="sm tj-info"></div>
@@ -402,14 +402,14 @@ const ambilTujuan = (f) => [...f.querySelectorAll('.tj-list input:checked')].map
 const segarTj = () => document.querySelectorAll('.tj').forEach((tj) => {
   const dip = new Set([...tj.querySelectorAll('.tj-list input:checked')].map((c) => c.value));
   tj.querySelector('.tj-info').textContent = dip.size ? `${dip.size} tujuan dipilih dari daftar` : 'Belum ada tujuan dipilih dari daftar';
-  tj.querySelectorAll('[data-grup]').forEach((c) => c.classList.toggle('on', meta.grup_tujuan[c.dataset.grup].every((x) => dip.has(x))));
+  tj.querySelectorAll('[data-grup]').forEach((c) => c.classList.toggle('on', (meta.grup_tujuan?.[c.dataset.grup] || []).every((x) => dip.has(x))));
 });
 document.addEventListener('click', (e) => {
   const tj = e.target.closest?.('.tj');
   if (!tj) return;
   const kotak = [...tj.querySelectorAll('.tj-list input')];
   if (e.target.dataset.grup) {
-    const anggota = new Set(meta.grup_tujuan[e.target.dataset.grup]), sub = kotak.filter((c) => anggota.has(c.value));
+    const anggota = new Set(meta.grup_tujuan?.[e.target.dataset.grup] || []), sub = kotak.filter((c) => anggota.has(c.value));
     const semua = sub.every((c) => c.checked); // sudah terpilih semua -> klik lagi = batalkan grup
     sub.forEach((c) => { c.checked = !semua; });
     segarTj();
@@ -720,12 +720,12 @@ async function rapikan() {
       <label class="opsi"><input type="radio" name="rv" value="pimpinan" checked><span><b>Untuk pimpinan</b><small>Tanpa nomor surat, tanggal surat, dan kode <code>\${ttd_pengirim}</code>. Dipakai saat draf diajukan sebelum surat bernomor.</small></span></label>
       <label class="opsi"><input type="radio" name="rv" value="srikandi"><span><b>Siap Srikandi (lengkap)</b><small>Nomor, tanggal surat, dan kode <code>\${ttd_pengirim}</code> terisi otomatis.</small></span></label>
     </div>
-    <p class="sm" style="margin-top:0"><b>Diatur otomatis (kedua versi):</b> ukuran kertas (Nota Dinas &amp; Surat Dinas A4, Surat Keputusan 8,5 x 13 inci), margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 tanpa spasi sebelum/sesudah, dan blok tanda tangan.
+    <p class="sm" style="margin-top:0"><b>Diatur otomatis (kedua versi):</b> ukuran kertas (Nota Dinas &amp; Surat Dinas A4, Surat Keputusan &amp; Surat Perintah 8,5 x 13 inci), margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 tanpa spasi sebelum/sesudah, dan blok tanda tangan.
       Tembusan Sekretaris Jenderal ditambahkan hanya bila penandatangannya Hilda Mulyadin dan belum ada Tembusan (Tembusan yang sudah ada tidak diubah).<br>
       <span id="rcatatan"></span><br>
       <b>Ditandai merah di Word, tidak diperbaiki:</b> spasi ganda, spasi/tanda baca janggal, kata ganda, salah ketik umum, dan kop surat yang tidak sesuai. Perbaiki manual.
-      Untuk Surat Keputusan baru ukuran kertas yang diatur.</p>
-    <div class="fg"><div><label>Jenis naskah</label><select id="rj"><option>Nota Dinas</option><option>Surat Dinas</option><option>Surat Keputusan</option></select></div>
+      Untuk Surat Keputusan dan Surat Perintah baru ukuran kertas yang diatur.</p>
+    <div class="fg"><div><label>Jenis naskah</label><select id="rj"><option>Nota Dinas</option><option>Surat Dinas</option><option>Surat Keputusan</option><option>Surat Perintah</option></select></div>
       <div id="rcari" hidden><label>Cari nomor surat</label><input id="rq" placeholder="nomor / perihal"></div></div>
     <div id="rnomor" hidden><label>Nomor surat</label><select id="rs" style="width:100%"></select></div>
     <label>File Word (.docx, maks. 3 MB)</label><input type="file" id="rf" accept=".docx" style="width:100%">
