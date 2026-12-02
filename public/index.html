@@ -60,7 +60,7 @@ h2{margin:2px 0 0;font-size:20px;font-weight:700}
 .head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .aksi{display:flex;gap:8px;flex-wrap:wrap}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:180px}
-.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .hc{border-radius:16px;padding:16px 20px;color:#fff;min-height:104px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
 .hc:nth-child(1){background:linear-gradient(135deg,#0d47a1,#1e88e5)}
 .hc:nth-child(2){background:linear-gradient(135deg,#1b8a4e,#4cc07f)}
@@ -69,14 +69,11 @@ h2{margin:2px 0 0;font-size:20px;font-weight:700}
 .hc b{display:block;font-size:32px;line-height:1.1;font-weight:700;margin:4px 0}.hc b i{font-size:14px;font-style:normal;margin-left:6px}
 .hc span{font-size:12px;opacity:.95}
 .hc:after{content:"";position:absolute;right:-24px;top:-24px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.12)}
-.jenis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
-.jc{background:var(--s);border-radius:14px;padding:12px 16px;border-left:6px solid;box-shadow:var(--shadow)}
-.jc small{font-weight:600;text-transform:uppercase;font-size:10.5px;color:var(--mute)}.jc b{display:block;font-size:24px;margin-top:2px}
 .card{background:var(--s);border-radius:16px;padding:16px 20px;box-shadow:var(--shadow);margin-bottom:14px}
 .card h3{margin:0 0 10px;font-size:11px;text-transform:uppercase;color:var(--mute);font-weight:600;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
 .g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.g2e{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 /* Tanpa min-width:0 kotak grid ikut melebar mengikuti grafik (Chart.js mengukur induknya), sehingga halaman bisa digeser ke kanan dan tidak mau mengecil lagi. */
-.g2>*,.g2e>*,.hero>*,.jenis>*,.card,.head>div{min-width:0}
+.g2>*,.g2e>*,.hero>*,.card,.head>div{min-width:0}
 .cb{position:relative;height:230px;width:100%;max-width:100%;overflow:hidden}.cb canvas{max-width:100%}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin-bottom:14px}
 .mini div{background:var(--s);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow)}.mini b{display:block;font-size:22px}.mini small{color:var(--mute);font-size:11px}
@@ -94,6 +91,15 @@ table{border-collapse:separate;border-spacing:0;width:100%}
 .table>:not(:last-child)>:last-child>*{border-bottom-color:var(--bd)}
 .table thead th{padding:11px 10px;font-size:10.5px;border-bottom:0;color:#fff;background:var(--head);box-shadow:none}
 .card{border:0;color:inherit}
+.table-responsive{overflow:auto}
+.table-hover>tbody>tr:hover>*{--bs-table-bg-state:var(--hover)}
+.table tbody tr:last-child>*{border-bottom:0}
+.table .btn{--bs-btn-padding-x:.5rem;--bs-btn-padding-y:.2rem;--bs-btn-border-radius:8px;background:transparent}
+.table .btn-outline-primary{--bs-btn-color:var(--a);--bs-btn-border-color:var(--ib);--bs-btn-hover-bg:var(--a);--bs-btn-hover-border-color:var(--a);--bs-btn-hover-color:#fff}
+.table .btn-outline-danger{--bs-btn-color:#dc2626;--bs-btn-border-color:#f0c2c2;--bs-btn-hover-bg:#dc2626;--bs-btn-hover-border-color:#dc2626;--bs-btn-hover-color:#fff}
+.table .badge{font-weight:700}
+.pagination{--bs-pagination-color:var(--a);--bs-pagination-bg:var(--s);--bs-pagination-border-color:var(--bd);--bs-pagination-hover-bg:var(--hover);--bs-pagination-hover-color:var(--a);--bs-pagination-hover-border-color:var(--bd);--bs-pagination-active-bg:var(--btn);--bs-pagination-active-border-color:var(--btn);--bs-pagination-active-color:#fff;--bs-pagination-disabled-bg:var(--s);--bs-pagination-disabled-color:var(--mute);--bs-pagination-disabled-border-color:var(--bd);--bs-pagination-border-radius:8px;--bs-pagination-padding-x:.7rem}
+.pagination .page-link{border-radius:8px;margin:0 2px;font-size:12px}
 h1,h2,h3,h4{color:inherit}
 p{margin:1em 0}ul{margin:1em 0;padding-left:40px}code{color:inherit;font-size:inherit}
 thead th{position:sticky;top:0;z-index:2;background:var(--head);color:#fff;text-align:left;padding:11px 10px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
@@ -109,7 +115,7 @@ tr:hover td{background:var(--hover)}
 .bd{font-size:9.5px;font-weight:700;border-radius:20px;padding:2px 8px;background:#e5e7eb;color:#4b5563;white-space:nowrap}
 .bd.ok{background:#d1f5df;color:#15803d}.bd.warn{background:#fdecc0;color:#a16207}.bd.info{background:#dbeafe;color:#1d4ed8}.bd.bad{background:#fee2e2;color:#b91c1c}
 .ic{padding:3px 7px;font-size:12px;border-radius:7px}
-.pg{padding:10px 16px;display:flex;gap:8px;align-items:center}
+.pg{padding:10px 16px;display:flex;gap:8px;align-items:center;justify-content:flex-end;border-top:1px solid var(--bd)}
 label{display:block;margin:8px 0 2px;font-weight:600;font-size:12px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.fg .full{grid-column:1/-1}
 form input:not([type=checkbox]):not([type=radio]),form select,form textarea{width:100%}
@@ -173,7 +179,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
   .side nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px}
   .side nav button{margin:0;padding:9px 10px}
   .lg-card{grid-template-columns:minmax(0,1fr);min-height:0}.lg-art{display:none}.lg-form{padding:14px 10px 10px}
-  .hero,.jenis,.g2,.g2e,.fg,.pilihan{grid-template-columns:minmax(0,1fr);gap:12px}
+  .hero,.g2,.g2e,.fg,.pilihan{grid-template-columns:minmax(0,1fr);gap:12px}
   input,select,textarea{font-size:16px} /* kurang dari 16px membuat iPhone memperbesar halaman sendiri saat kolom disentuh */
 }
 /* Layar HP: baris Arsip menjadi kartu, jadi tidak perlu digeser ke samping. */
@@ -287,7 +293,7 @@ const fmt = (s) => (s ? `${s.slice(8)} ${BULANP[+s.slice(5, 7) - 1]} ${s.slice(0
 const fmtP = (s) => (s ? `${+s.slice(8)} ${BULAN[+s.slice(5, 7) - 1]} ${s.slice(2, 4)}` : '');
 const hariIni = () => new Date().toLocaleDateString('en-CA');
 const web = (l) => /^https?:\/\//.test(l || '');
-const badge = (s) => `<span class="bd ${BADGE[s] || ''}">${esc((s || 'Proses').toUpperCase())}</span>`;
+const badge = (s) => `<span class="badge rounded-pill bd ${BADGE[s] || ''}">${esc((s || 'Proses').toUpperCase())}</span>`;
 const opts = (a, first) => `<option value="">${first}</option>` + a.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
 const baca64 = (f) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(',')[1]); fr.onerror = no; fr.readAsDataURL(f); });
 
@@ -393,12 +399,10 @@ async function dashboard() {
     <div class="hc"><small>Status terarsip</small><b>${r.selesai}</b><span>${pct}% Selesai</span></div>
     <div class="hc"><small>Rata-rata kecepatan</small><b>${r.rata_hari ?? '-'}<i>Hari</i></b><span>Tanggal masuk s.d. tanggal kirim</span></div>
   </div>
-  <div class="jenis">${JC.map(([j, , c, ic]) => `<div class="jc" style="border-color:var(${c})"><small>${ic} ${j}</small><b>${sum(j, 'n')}</b></div>`).join('')}</div>
   <div class="g2">
     <div class="card"><h3>Tren volume surat (Total vs Terarsip)</h3><div class="cb"><canvas id="c1"></canvas></div></div>
     <div class="card"><h3>Komposisi naskah</h3><div class="cb"><canvas id="c2"></canvas></div></div>
   </div>
-  <div class="card"><h3>Perbandingan jenis naskah per bulan</h3><div class="cb"><canvas id="c3"></canvas></div></div>
   <h2 style="margin:6px 0 10px">Monitoring</h2>
   <div class="mini">
     <div><small>Menunggu TTD / softfile</small><b>${r.menunggu}</b></div>
@@ -427,7 +431,6 @@ async function dashboard() {
     { label: 'Terarsip', data: mo(null, 'selesai'), borderColor: col[2], backgroundColor: 'rgba(245,184,0,.22)', fill: true, tension: 0.4 }] } });
   make('c2', { type: 'doughnut', data: { labels: JC.map((j) => j[1]), datasets: [{ data: JC.map((j) => sum(j[0], 'n')), backgroundColor: col, borderColor: css('--s') }] },
     options: { cutout: '55%', plugins: { legend: { position: 'bottom' } } } });
-  make('c3', { type: 'bar', data: { labels: lbl, datasets: JC.map((j, i) => ({ label: j[1], data: mo(j[0], 'n'), backgroundColor: col[i] })) } });
 }
 
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */
@@ -466,7 +469,7 @@ async function load() {
   const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
   cache = Object.fromEntries(rows.map((r) => [r.id, r]));
   $('#jml').textContent = `${total} surat · klik nomor untuk melihat atau mengubah`;
-  $('#tbl').innerHTML = `<div class="card tb"><div class="wrap"><table class="table table-hover table-striped">
+  $('#tbl').innerHTML = `<div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">
     <thead><tr><th style="width:21%">Identitas surat</th><th style="width:23%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:7%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead><tbody>
     ${rows.map((r) => `<tr>
       <td><button class="lnk" data-id="${r.id}" title="Lihat / ubah">${esc(r.nomor || '(tanpa nomor)')}</button> ${r.nomor_luar ? '<span class="luar">NOMOR LUAR</span>' : ''}
@@ -474,9 +477,12 @@ async function load() {
       <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${esc(r.tujuan)}</td>
       <td><div>${esc(r.pengirim) || '-'} <span class="sm" style="white-space:nowrap">${fmtP(r.tgl_kirim)}</span></div><div class="sm">→ ${esc(r.penerima) || '-'} <span style="white-space:nowrap">${fmtP(r.tgl_terima)}</span></div></td>
       <td>${arsipBtn(r)}</td><td>${badge(r.status)}</td>
-      <td style="white-space:nowrap"><button class="ic" data-id="${r.id}" title="Ubah">✎</button> <button class="ic x" data-hapus="${r.id}" title="Hapus">🗑</button></td></tr>`).join('')}
+      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah">✎</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus">🗑</button></td></tr>`).join('')}
   </tbody></table></div>
-  <div class="pg"><button id="prev">‹</button> halaman ${page} <button id="next">›</button></div></div>`;
+  <div class="pg"><ul class="pagination pagination-sm mb-0">
+    <li class="page-item ${page <= 1 ? 'disabled' : ''}"><button class="page-link" id="prev" ${page <= 1 ? 'disabled' : ''}>‹</button></li>
+    <li class="page-item active"><span class="page-link">${page} / ${Math.max(1, Math.ceil(total / 50))}</span></li>
+    <li class="page-item ${page * 50 >= total ? 'disabled' : ''}"><button class="page-link" id="next" ${page * 50 >= total ? 'disabled' : ''}>›</button></li></ul></div></div>`;
   $('#tbl').onclick = async (e) => {
     if (e.target.dataset.id) edit(cache[e.target.dataset.id]);
     if (e.target.dataset.hapus) await hapus(cache[e.target.dataset.hapus]);
