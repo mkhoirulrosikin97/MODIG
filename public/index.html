@@ -39,7 +39,10 @@ button.bahaya{background:#b91c1c;color:#fff;border-color:#b91c1c;font-weight:500
 .col{flex:1;min-width:0}
 .brand-logo{display:block;width:68px;height:68px;object-fit:contain;margin:0 auto 6px;background:#fff;border-radius:18px;padding:6px}
 /* ---------- navbar atas (profil + ganti tema) ---------- */
-.topbar{position:sticky;top:14px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--s);border-radius:16px;padding:7px 10px 7px 18px;box-shadow:var(--shadow);margin-bottom:14px}
+.topbar{position:sticky;top:14px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#0b2a52,#08203f);color:#fff;border-radius:16px;padding:7px 10px 7px 18px;box-shadow:0 8px 22px rgba(8,32,63,.22);margin-bottom:14px}
+.topbar .ibtn,.topbar .pbtn{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)}
+.topbar .ibtn:hover,.topbar .pbtn:hover{background:rgba(255,255,255,.2)}
+.topbar .av{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 .tb-judul{font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-aksi{display:flex;align-items:center;gap:8px;flex:none}
 .ibtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0;line-height:0}
@@ -50,7 +53,7 @@ button.bahaya{background:#b91c1c;color:#fff;border-color:#b91c1c;font-weight:500
 .av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#0b2a52,#2c5a8a);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px;text-transform:uppercase;flex:none}
 .av.lg{width:40px;height:40px;font-size:16px}
 .pn{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu{position:absolute;right:0;top:calc(100% + 8px);min-width:230px;background:var(--s);border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:8px;z-index:40}
+.menu{color:var(--t);position:absolute;right:0;top:calc(100% + 8px);min-width:230px;background:var(--s);border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:8px;z-index:40}
 .menu .mh{display:flex;gap:10px;align-items:center;padding:6px 8px 10px;border-bottom:1px solid var(--bd);margin-bottom:6px}
 .menu .mh b{display:block;font-size:13px;word-break:break-word}.menu .mh small{color:var(--mute);font-size:11px}
 .menu .mi{display:flex;width:100%;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:9px 10px;border-radius:9px}
@@ -61,13 +64,16 @@ h2{margin:2px 0 0;font-size:20px;font-weight:700}
 .aksi{display:flex;gap:8px;flex-wrap:wrap}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:180px}
 .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
-.kc{position:relative;background:var(--s);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);min-height:136px;overflow:hidden}
-.kc.dark{background:linear-gradient(135deg,#0b2a52,#2c5a8a);color:#fff}
-.kt{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--mute);font-weight:500}.kc.dark .kt{color:#cfe0f5}
-.ki{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:15px;background:rgba(44,90,138,.14);flex:none}
-.kc.dark .ki{background:rgba(255,214,10,.22)}.ki.o{background:rgba(164,184,74,.25)}.ki.y{background:rgba(255,214,10,.28)}
-.kv{font-size:30px;font-weight:700;line-height:1.1;margin:12px 0 2px}.kv i{font-size:13px;font-style:normal;margin-left:5px;font-weight:600;color:var(--mute)}
-.kf{font-size:11px;color:var(--mute)}.kc.dark .kf{color:#cfe0f5}.kf b{color:#15803d}.kc.dark .kf b{color:#ffd60a}
+.kc{position:relative;border-radius:18px;padding:16px 20px;color:#fff;box-shadow:var(--shadow);min-height:136px;overflow:hidden}
+.kc:nth-child(1){background:linear-gradient(135deg,#0b2a52,#2c5a8a)}
+.kc:nth-child(2){background:linear-gradient(135deg,#2c5a8a,#a4b84a)}
+.kc:nth-child(3){background:linear-gradient(135deg,#b8c031,#e8c400)}
+.kc:nth-child(4){background:linear-gradient(135deg,#1d4577,#4a86c5)}
+.kc:after{content:"";position:absolute;right:-24px;top:-24px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+.kt{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:600;letter-spacing:.02em;position:relative;z-index:1}
+.ki{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:15px;background:rgba(255,255,255,.2);flex:none}
+.kv{font-size:32px;font-weight:700;line-height:1.1;margin:12px 0 2px}.kv i{font-size:14px;font-style:normal;margin-left:6px;font-weight:600}
+.kf{font-size:12px;opacity:.95}.kf b{font-weight:700}
 .sp{position:absolute;right:12px;bottom:12px;width:44%;height:50px}
 .donut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
 .donut .cb{height:200px}
@@ -404,9 +410,9 @@ async function dashboard() {
   $('#v').innerHTML = `
   <div class="head"><div><h2>Dashboard</h2><div class="sub">Pantau penomoran dan arsip surat keluar tahun ${d.tahun}</div></div><select id="u">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua unit')}</select></div>
   <div class="kpi">
-    <div class="kc dark"><div class="kt"><span class="ki">✉</span>Total surat keluar</div><div class="kv">${r.total}</div><div class="kf">Tahun ${d.tahun}</div>${spark(mo(null, 'n'), '#ffd60a')}</div>
-    <div class="kc"><div class="kt"><span class="ki o">✔</span>Status terarsip</div><div class="kv">${r.selesai}</div><div class="kf"><b>${pct}%</b> selesai</div>${spark(mo(null, 'selesai'), '#a4b84a')}</div>
-    <div class="kc"><div class="kt"><span class="ki y">⚡</span>Rata-rata kecepatan</div><div class="kv">${r.rata_hari ?? '-'}<i>Hari</i></div><div class="kf">Tanggal masuk s.d. tanggal kirim</div></div>
+    <div class="kc"><div class="kt"><span class="ki">✉</span>Total surat keluar</div><div class="kv">${r.total}</div><div class="kf">Tahun ${d.tahun}</div>${spark(mo(null, 'n'), '#fff')}</div>
+    <div class="kc"><div class="kt"><span class="ki">✔</span>Status terarsip</div><div class="kv">${r.selesai}</div><div class="kf"><b>${pct}%</b> selesai</div>${spark(mo(null, 'selesai'), '#fff')}</div>
+    <div class="kc"><div class="kt"><span class="ki">⚡</span>Rata-rata kecepatan</div><div class="kv">${r.rata_hari ?? '-'}<i>Hari</i></div><div class="kf">Tanggal masuk s.d. tanggal kirim</div></div>
     <div class="kc"><div class="kt"><span class="ki">✍</span>Menunggu TTD / softfile</div><div class="kv">${r.menunggu}</div><div class="kf">Perlu ditindaklanjuti</div></div>
   </div>
   <div class="g2">
