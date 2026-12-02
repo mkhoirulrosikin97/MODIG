@@ -1,8 +1,9 @@
 """POST /api/rapikan : merapikan .docx (Nota Dinas, Surat Dinas, Surat Keputusan) tanpa mengubah isi.
-Yang ditambahkan otomatis hanya nomor, tanggal, kode ${ttd_pengirim} (+ jabatan baku dan Tembusan Sekjen untuk Hilda Mulyadin bila belum ada).
+Dua versi: lengkap (siap Srikandi: nomor, tanggal, kode ${ttd_pengirim} diisi) dan untuk pimpinan (tanpa ketiganya; ruang tanda tangan tetap sama).
+Selain itu ditambahkan jabatan baku dan Tembusan Sekjen untuk Hilda Mulyadin bila belum ada.
 Hal lain yang mencurigakan (typo, spasi ganda, kop tidak sesuai) hanya diberi warna merah. Python karena python-docx.
 Dengan {"aksi": "baca"} fungsi yang sama membaca isi surat (nomor, hal, tujuan, dst.) untuk diisikan ke Srikandi."""
-import base64, copy, difflib, io, json, os, re, zipfile
+import base64, copy, difflib, hashlib, hmac, io, json, os, re, time, zipfile
 from http.server import BaseHTTPRequestHandler
 
 from docx import Document
@@ -41,6 +42,19 @@ JABATAN = re.compile(r'^(Kepala|Sekretaris|Plt|Plh|a\.n|u\.b|Direktur|Menteri|Pe
 
 class Galat(Exception):
     pass
+
+
+def sesi_valid(cookie, sekarang=None):
+    """Cookie sesi dari /api/auth (lib/auth.js): '<exp>.<hmac-sha256 hex dari \'modig|<exp>\'>', rahasia = SESSION_SECRET atau APP_PASSWORD."""
+    rahasia = os.environ.get('SESSION_SECRET') or os.environ.get('APP_PASSWORD') or ''
+    m = re.search(r'(?:^|;\s*)modig_sesi=([^;]+)', cookie or '')
+    if not rahasia or not m or '.' not in m.group(1):
+        return False
+    exp, mac = m.group(1).split('.', 1)
+    if not exp.isdigit():
+        return False
+    benar = hmac.new(rahasia.encode(), f'modig|{exp}'.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(mac, benar) and int(exp) > (sekarang if sekarang is not None else time.time())
 
 
 def teks(p):
@@ -284,7 +298,7 @@ def lokasi_ttd(ps, batas, dengan_jabatan):
     return n, None, None, prev
 
 
-def susun_ttd(doc, a, laporan):
+def susun_ttd(doc, a, laporan, lengkap=True):
     """Susun ulang blok tanda tangan. Mengembalikan (paragraf_nama, set_terlindung) atau (None, set())."""
     ps = doc.paragraphs
     i_tem = indeks_tembusan(ps)
@@ -308,7 +322,8 @@ def susun_ttd(doc, a, laporan):
             laporan.append('PERIKSA: jabatan penandatangan tidak ditemukan di atas nama')
     for _ in range(a['ttd_sebelum']):
         baru.append(nama.insert_paragraph_before(''))
-    baru.append(nama.insert_paragraph_before(' ' * a['ttd_spasi'] + a['ttd_kode']))
+    # Versi pimpinan: baris kode diganti baris kosong, jadi ruang tanda tangan dan pemotongan halaman sama dengan versi lengkap.
+    baru.append(nama.insert_paragraph_before(' ' * a['ttd_spasi'] + a['ttd_kode'] if lengkap else ''))
     for _ in range(a['ttd_sesudah']):
         baru.append(nama.insert_paragraph_before(''))
     terlindung = set()
@@ -319,7 +334,10 @@ def susun_ttd(doc, a, laporan):
         terlindung.add(p._p)
     for p in jab + baru:
         p.paragraph_format.keep_with_next = True  # blok tanda tangan tidak terpotong antar halaman
-    laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}kode {a["ttd_kode"]}, nama "{teks(nama)}"; indent 8 tab, kode digeser {a["ttd_spasi"]} spasi')
+    if lengkap:
+        laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}kode {a["ttd_kode"]}, nama "{teks(nama)}"; indent 8 tab, kode digeser {a["ttd_spasi"]} spasi')
+    else:
+        laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}ruang tanda tangan kosong (tanpa kode {a["ttd_kode"]}), nama "{teks(nama)}"; indent 8 tab')
     atur_tembusan(doc, nama, hilda, terlindung, laporan)
     return nama, terlindung
 
@@ -355,7 +373,7 @@ def atur_tembusan(doc, nama, hilda, terlindung, laporan):
 
 
 # ---------- inti ----------
-def rapikan(data, jenis, nomor, tgl_surat):
+def rapikan(data, jenis, nomor=None, tgl_surat=None, lengkap=True):
     if jenis not in ATURAN:
         raise Galat(f'Aturan format untuk {jenis or "naskah ini"} belum ada. Saat ini: {", ".join(ATURAN)}.')
     a, laporan = ATURAN[jenis], []
@@ -371,15 +389,20 @@ def rapikan(data, jenis, nomor, tgl_surat):
         laporan.append(f'Aturan lain untuk {jenis} (margin, font, tanda tangan) belum diberikan, jadi tidak diubah')
         return simpan(doc), laporan
 
-    tgl = tanggal_indo(tgl_surat)
-    if a.get('tanggal_di_nomor'):
-        laporan.append(f'Nomor dan tanggal diisi: {nomor}, {tgl}' if isi_nomor_tanggal_sd(doc, nomor, tgl) else 'PERIKSA: baris "Nomor :" tidak ditemukan, nomor dan tanggal belum diisi')
+    if not lengkap:
+        laporan.append('Versi untuk pimpinan: nomor surat, tanggal surat, dan kode ${ttd_pengirim} tidak diisi')
     else:
-        for label, nilai in (('Nomor', nomor), ('Tanggal', tgl)):
-            laporan.append(f'{label} diisi: {nilai}' if isi_header(doc, label, nilai) else f'PERIKSA: baris "{label} :" tidak ditemukan, {label.lower()} belum diisi')
+        if not (nomor and tgl_surat):
+            raise Galat('Versi siap Srikandi butuh nomor surat dan tanggal surat.')
+        tgl = tanggal_indo(tgl_surat)
+        if a.get('tanggal_di_nomor'):
+            laporan.append(f'Nomor dan tanggal diisi: {nomor}, {tgl}' if isi_nomor_tanggal_sd(doc, nomor, tgl) else 'PERIKSA: baris "Nomor :" tidak ditemukan, nomor dan tanggal belum diisi')
+        else:
+            for label, nilai in (('Nomor', nomor), ('Tanggal', tgl)):
+                laporan.append(f'{label} diisi: {nilai}' if isi_header(doc, label, nilai) else f'PERIKSA: baris "{label} :" tidak ditemukan, {label.lower()} belum diisi')
 
     kop = cek_kop(doc, a, laporan)
-    _, terlindung = susun_ttd(doc, a, laporan)
+    _, terlindung = susun_ttd(doc, a, laporan, lengkap)
 
     kop_el = {p._p for p in kop} if a.get('lewati_kop') else set()
     for s in doc.sections:
@@ -522,14 +545,13 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        pw = os.environ.get('APP_PASSWORD')
-        if not pw or self.headers.get('x-pass') != pw:
-            return self._kirim(401, {'error': 'Password salah'})
+        if not sesi_valid(self.headers.get('cookie')):
+            return self._kirim(401, {'error': 'Sesi habis, silakan masuk lagi'})
         try:
             b = json.loads(self.rfile.read(int(self.headers.get('content-length') or 0)))
             if b.get('aksi') == 'baca':
                 return self._kirim(200, baca(base64.b64decode(b['file'])))
-            hasil, laporan = rapikan(base64.b64decode(b['file']), b.get('jenis'), b['nomor'], b['tgl_surat'])
+            hasil, laporan = rapikan(base64.b64decode(b['file']), b.get('jenis'), b.get('nomor'), b.get('tgl_surat'), b.get('lengkap') is not False)
             self._kirim(200, {'file': base64.b64encode(hasil).decode(), 'laporan': laporan})
         except Galat as e:
             self._kirim(400, {'error': str(e)})

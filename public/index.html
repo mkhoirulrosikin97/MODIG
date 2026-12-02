@@ -18,6 +18,8 @@ button,select,input,textarea{font:inherit;color:var(--t);background:var(--s);bor
 button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
 button.p{background:#123a6b;color:#fff;border-color:#123a6b;font-weight:500}
 button.x{color:#b91c1c;border-color:#e7b4b4}
+button.bahaya{background:#b91c1c;color:#fff;border-color:#b91c1c;font-weight:500}
+[hidden]{display:none!important}
 .app{display:flex;gap:18px;padding:14px;align-items:flex-start}
 .side{position:sticky;top:14px;width:210px;flex:none;background:var(--s);border-radius:18px;padding:16px 10px;box-shadow:var(--shadow);min-height:calc(100vh - 28px);display:flex;flex-direction:column}
 .brand{text-align:center;padding:2px 6px 12px;border-bottom:1px solid var(--bd);margin-bottom:8px}
@@ -33,7 +35,7 @@ h2{margin:2px 0 0;font-size:20px;font-weight:700}
 .head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .aksi{display:flex;gap:8px;flex-wrap:wrap}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:180px}
-.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .hc{border-radius:16px;padding:16px 20px;color:#fff;min-height:104px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
 .hc:nth-child(1){background:linear-gradient(135deg,#0b2a52,#2c5a8a)}
 .hc:nth-child(2){background:linear-gradient(135deg,#2c5a8a,#a4b84a)}
@@ -42,14 +44,16 @@ h2{margin:2px 0 0;font-size:20px;font-weight:700}
 .hc b{display:block;font-size:32px;line-height:1.1;font-weight:700;margin:4px 0}.hc b i{font-size:14px;font-style:normal;margin-left:6px}
 .hc span{font-size:12px;opacity:.95}
 .hc:after{content:"";position:absolute;right:-24px;top:-24px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.12)}
-.jenis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0}
+.jenis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
 .jc{background:var(--s);border-radius:14px;padding:12px 16px;border-left:6px solid;box-shadow:var(--shadow)}
 .jc small{font-weight:600;text-transform:uppercase;font-size:10.5px;color:var(--mute)}.jc b{display:block;font-size:24px;margin-top:2px}
 .card{background:var(--s);border-radius:16px;padding:16px 20px;box-shadow:var(--shadow);margin-bottom:14px}
 .card h3{margin:0 0 10px;font-size:11px;text-transform:uppercase;color:var(--mute);font-weight:600;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
-.g2{display:grid;grid-template-columns:2fr 1fr;gap:14px}.g2e{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.cb{position:relative;height:230px}
-.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.g2e{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+/* Tanpa min-width:0 kotak grid ikut melebar mengikuti grafik (Chart.js mengukur induknya), sehingga halaman bisa digeser ke kanan dan tidak mau mengecil lagi. */
+.g2>*,.g2e>*,.hero>*,.jenis>*,.card,.head>div{min-width:0}
+.cb{position:relative;height:230px;width:100%;max-width:100%;overflow:hidden}.cb canvas{max-width:100%}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin-bottom:14px}
 .mini div{background:var(--s);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow)}.mini b{display:block;font-size:22px}.mini small{color:var(--mute);font-size:11px}
 .cnt{background:#fee2e2;color:#b91c1c;border-radius:20px;padding:1px 9px;font-size:11px;font-weight:700}.cnt.w{background:#fdecc0;color:#a16207}
 .pantau{list-style:none;margin:0;padding:0}.pantau li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--bd)}
@@ -84,10 +88,59 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 .mode{display:flex;gap:16px;margin:6px 0}.mode label{font-weight:500;display:flex;gap:6px;align-items:center;margin:0}
 .rt{list-style:none;padding:0;margin:0}.rt li{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid var(--bd)}
 .lap li.m{color:#dc2626}.lap li.p{color:#b45309;font-weight:600}
-@media(max-width:1000px){.app{display:block;padding:10px}.side{position:static;width:auto;min-height:0;margin-bottom:12px}
-  .hero,.jenis,.g2,.g2e,.fg{grid-template-columns:1fr;gap:12px}}
+.head select{max-width:100%}
+/* ---------- layar login ---------- */
+#login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
+#login form{width:100%;max-width:370px;background:var(--s);border-radius:18px;padding:28px 24px;box-shadow:var(--shadow)}
+#login h1{margin:0;text-align:center;font-size:26px;font-weight:700}#login .sub{text-align:center;margin-bottom:14px}
+#login .pw{position:relative}#login .pw input{width:100%;padding-right:46px}
+#login .pw button{position:absolute;right:3px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px 9px}
+#login .p{width:100%;margin-top:12px;padding:10px}
+.l-msg{min-height:18px;margin:8px 0 0;font-size:12px;color:#b91c1c}.l-msg.info{color:var(--mute)}
+/* ---------- notifikasi & konfirmasi ---------- */
+#toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(92vw,430px);pointer-events:none}
+.toast{pointer-events:auto;background:#166534;color:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:500;animation:naik .18s ease-out}
+.toast.err{background:#b91c1c}
+@keyframes naik{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#konfirm{max-width:430px}#konfirm .sm{line-height:1.55;margin:8px 0 14px;color:var(--t)}
+#konfirm .k-aksi{display:flex;gap:8px;justify-content:flex-end;margin:0}
+/* ---------- pilihan versi Rapikan Word ---------- */
+.pilihan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.opsi{display:flex!important;gap:10px;align-items:flex-start;margin:0!important;font-weight:400!important;border:1px solid var(--ib);border-radius:12px;padding:10px 12px;cursor:pointer}
+.opsi:has(input:checked){border-color:var(--a);background:var(--hover);box-shadow:0 0 0 1px var(--a) inset}
+.opsi input{margin-top:3px}.opsi b{display:block;font-size:13px}.opsi small{display:block;color:var(--mute);font-size:11.5px;line-height:1.4;margin-top:2px}
+@media(max-width:1000px){
+  .app{display:block;padding:10px}
+  .side{position:static;width:auto;min-height:0;margin-bottom:12px;padding:10px;border-radius:14px}
+  .brand{padding:0 4px 8px;margin-bottom:6px}.brand small{display:none}
+  .side nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px}
+  .side nav button{margin:0;padding:9px 10px}
+  .side .foot{display:flex;gap:8px;justify-content:center;margin-top:8px;padding-top:8px}.side .foot button{flex:1}
+  .hero,.jenis,.g2,.g2e,.fg,.pilihan{grid-template-columns:minmax(0,1fr);gap:12px}
+  input,select,textarea{font-size:16px} /* kurang dari 16px membuat iPhone memperbesar halaman sendiri saat kolom disentuh */
+}
+/* Layar HP: baris Arsip menjadi kartu, jadi tidak perlu digeser ke samping. */
+@media(max-width:720px){
+  .tb .wrap{max-height:none;overflow:visible}
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{padding:10px 12px;border-bottom:8px solid var(--bg)}
+  td{border:0;padding:3px 0;word-break:break-word}
+  td:last-child{display:flex;gap:8px;padding-top:8px}
+  tr:hover td{background:none}
+  .card{padding:14px}.hc b{font-size:28px}
+}
 </style>
-<div class="app">
+<div id="login" hidden>
+  <form id="lf" autocomplete="on">
+    <h1>MODIG</h1><div class="sub">Monitoring Surat Keluar &amp; Digitalisasi Arsip</div>
+    <label for="l_pw">Password</label>
+    <div class="pw"><input id="l_pw" name="password" type="password" autocomplete="current-password" required><button type="button" id="l_lihat" title="Tampilkan / sembunyikan password" aria-label="Tampilkan password">👁</button></div>
+    <div class="l-msg" id="l_msg" role="alert"></div>
+    <button class="p" id="l_go">Masuk</button>
+  </form>
+</div>
+<div class="app" hidden>
   <aside class="side">
     <div class="brand"><h1>MODIG</h1><small>Monitoring Surat Keluar &amp; Digitalisasi Arsip</small></div>
     <nav>
@@ -97,11 +150,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
       <button data-v="srikandi">📤 Isi Srikandi</button>
       <button data-v="referensi">📚 Referensi &amp; Template</button>
     </nav>
-    <div class="foot"><button id="th">🌓 Ganti tema</button></div>
+    <div class="foot"><button id="th">🌓 Ganti tema</button><button id="keluar">⎋ Keluar</button></div>
   </aside>
   <main id="v"></main>
 </div>
 <dialog id="dlg"></dialog>
+<dialog id="konfirm"><h3 id="k_judul"></h3><div class="sm" id="k_isi"></div><p class="k-aksi"><button id="k_batal">Batal</button><button id="k_ya"></button></p></dialog>
+<div id="toasts" aria-live="polite"></div>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -128,12 +183,13 @@ const namaRapi = (r) => {
   return `${bersihNama(r.nomor)}_${hal}.docx`;
 };
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
-let pass = sessionStorage.pass || (sessionStorage.pass = prompt('Password aplikasi:') || '');
 let meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
 
+class SesiHabis extends Error {}
+// Cookie sesi (HttpOnly) dikirim browser otomatis; 401 berarti belum masuk atau sesi sudah habis -> kembali ke layar login.
 async function api(path, opt = {}) {
-  const r = await fetch('/api/' + path, { ...opt, headers: { 'x-pass': pass, 'content-type': 'application/json' } });
-  if (r.status === 401) { sessionStorage.removeItem('pass'); alert('Password salah'); location.reload(); }
+  const r = await fetch('/api/' + path, { ...opt, headers: { 'content-type': 'application/json' }, credentials: 'same-origin' });
+  if (r.status === 401) { keLogin('Sesi habis, silakan masuk lagi.'); throw new SesiHabis('Sesi habis'); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
   return r;
 }
@@ -147,6 +203,39 @@ const web = (l) => /^https?:\/\//.test(l || '');
 const badge = (s) => `<span class="bd ${BADGE[s] || ''}">${esc((s || 'Proses').toUpperCase())}</span>`;
 const opts = (a, first) => `<option value="">${first}</option>` + a.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
 const baca64 = (f) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(',')[1]); fr.onerror = no; fr.readAsDataURL(f); });
+
+/* ---------- notifikasi, konfirmasi, login ---------- */
+// Notifikasi ditaruh di dialog yang sedang terbuka (kalau ada), karena dialog modal menutupi semua yang ada di bawahnya.
+function toast(pesan, jenis = 'ok', ms = 3200) {
+  const box = document.getElementById('toasts') || Object.assign(document.createElement('div'), { id: 'toasts' });
+  const dlgs = document.querySelectorAll('dialog[open]');
+  (dlgs[dlgs.length - 1] || document.body).append(box);
+  const el = Object.assign(document.createElement('div'), { className: 'toast' + (jenis === 'err' ? ' err' : ''), textContent: pesan });
+  box.append(el);
+  setTimeout(() => el.remove(), jenis === 'err' ? Math.max(ms, 5000) : ms);
+}
+const gagal = (e) => { if (!(e instanceof SesiHabis)) toast(e.message || String(e), 'err'); };
+// Popup persetujuan; resolve true bila disetujui. Teks isi harus sudah di-esc() oleh pemanggil.
+const tanya = ({ judul, isi = '', ya = 'Ya', bahaya = false }) => new Promise((ok) => {
+  const d = $('#konfirm'), y = $('#k_ya');
+  $('#k_judul').textContent = judul; $('#k_isi').innerHTML = isi;
+  y.textContent = ya; y.className = bahaya ? 'bahaya' : 'p';
+  d.returnValue = '';
+  d.onclose = () => ok(d.returnValue === 'ya'); // Esc / klik Batal = tidak disetujui
+  y.onclick = () => d.close('ya');
+  $('#k_batal').onclick = () => d.close('batal');
+  d.showModal();
+  $('#k_batal').focus(); // fokus awal di Batal, supaya Enter tidak tidak sengaja menghapus
+});
+function keLogin(pesan = '', galat = true) {
+  charts.forEach((c) => c.destroy()); charts = [];
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  meta = null; cache = {}; terakhirRapi = null; $('#v').innerHTML = '';
+  document.querySelector('.app').hidden = true; $('#login').hidden = false;
+  $('#l_msg').textContent = pesan; $('#l_msg').className = 'l-msg' + (galat ? '' : ' info');
+  $('#l_pw').value = ''; $('#l_pw').focus();
+}
+function keAplikasi() { $('#login').hidden = true; document.querySelector('.app').hidden = false; go(cur); }
 
 // Link Google Drive/Docs -> link unduh langsung (file harus bisa diakses akun Google yang sedang login).
 const dl = (l) => {
@@ -222,7 +311,7 @@ async function dashboard() {
     <div class="card"><h3>Belum diarsip (status belum Selesai) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
   </div>`;
   $('#u').value = U;
-  $('#u').onchange = (e) => { U = e.target.value; dashboard().catch((x) => alert(x.message)); };
+  $('#u').onchange = (e) => { U = e.target.value; dashboard().catch(gagal); };
   $('#v').onclick = (e) => {
     const ke = (o) => { Object.assign(F, { q: '', unit: U, status: '', jenis: '', link: '', ...o }); page = 1; go('arsip'); };
     if (e.target.dataset.n !== undefined) ke({ q: e.target.dataset.n, unit: '' });
@@ -259,14 +348,15 @@ async function arsip() {
   }
   $('#nb').onclick = nomorBaru;
   $('#bk').onclick = async (e) => {
-    if (!confirm('Unduh backup seluruh data arsip sebagai file Excel (.xlsx)?')) return;
+    if (!(await tanya({ judul: 'Unduh backup?', isi: 'Seluruh data arsip akan diunduh sebagai file Excel (.xlsx).', ya: 'Ya, unduh' }))) return;
     e.target.disabled = true;
     try {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(await (await api('backup')).blob());
       a.download = `backup-surat-${hariIni()}.xlsx`;
       a.click();
-    } catch (err) { alert(err.message); }
+      toast('Backup berhasil diunduh');
+    } catch (err) { gagal(err); }
     e.target.disabled = false;
   };
   load();
@@ -296,13 +386,17 @@ async function load() {
 }
 
 async function hapus(r) {
-  if (!confirm(`Hapus surat ini?\n\n${r.nomor || '(tanpa nomor)'}\n${r.perihal}\n\nBila ini nomor terakhir pada kode klasifikasinya, nomornya akan dipakai lagi oleh surat berikutnya. Bila bukan yang terakhir, nomornya menjadi celah. Kalau hanya batal, boleh juga ubah statusnya menjadi Batal.`)) return;
+  const yakin = await tanya({
+    judul: 'Hapus surat ini?', ya: 'Ya, hapus', bahaya: true,
+    isi: `<b>${esc(r.nomor || '(tanpa nomor)')}</b><br>${esc(r.perihal)}<br><br>Bila ini nomor terakhir pada kode klasifikasinya, nomornya akan dipakai lagi oleh surat berikutnya. Bila bukan yang terakhir, nomornya menjadi celah. Kalau hanya batal, boleh juga ubah statusnya menjadi Batal.`,
+  });
+  if (!yakin) return;
   try {
     const d = await (await api('surat?id=' + r.id, { method: 'DELETE' })).json();
     if ($('#dlg').open) $('#dlg').close();
     load();
-    if (d.nomor_dipakai_lagi) alert(`Surat dihapus. Nomor ${r.nomor} akan dipakai lagi oleh surat berikutnya pada kode ${r.kode}.`);
-  } catch (err) { alert(err.message); }
+    toast(d.nomor_dipakai_lagi ? `Berhasil dihapus. Nomor ${r.nomor} akan dipakai lagi oleh surat berikutnya pada kode ${r.kode}.` : 'Berhasil dihapus', 'ok', d.nomor_dipakai_lagi ? 6000 : 3200);
+  } catch (err) { gagal(err); }
 }
 
 async function nomorBaru() {
@@ -364,7 +458,8 @@ async function nomorBaru() {
       $('#cp').onclick = () => navigator.clipboard.writeText(r.nomor);
       for (const n of ['perihal', 'kode']) f[n].value = '';
       $('#ur').textContent = ''; pratinjau(); page = 1; load();
-    } catch (err) { alert(err.message); }
+      toast('Berhasil tersimpan');
+    } catch (err) { gagal(err); }
     b.disabled = false;
   };
   $('#dlg').showModal();
@@ -398,22 +493,30 @@ function edit(r) {
       tgl_masuk: f.tgl_masuk.value, tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, link: f.link.value, ket: f.ket.value,
       arsip: f.arsip.value, status: f.status.value, pimti_madya: f.pimti_madya.value };
     for (const [k] of CHK) b[k] = f.elements[k].checked;
-    try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); } catch (err) { alert(err.message); }
+    try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); toast('Berhasil terupdate'); } catch (err) { gagal(err); }
   };
   $('#dlg').showModal();
 }
 
 /* ---------- Rapikan Word ---------- */
+// Dua versi dalam satu menu: "pimpinan" (tanpa nomor, tanggal surat, kode ${ttd_pengirim}) dan "srikandi" (lengkap).
 async function rapikan() {
   let rows = {};
+  const mode = () => document.querySelector('[name=rv]:checked').value;
   $('#v').innerHTML = `<div class="head"><div><h2>Rapikan Word</h2><div class="sub">Isi surat tidak diubah. Hasil diunduh sebagai .docx</div></div></div><div class="card">
-    <p class="sm" style="margin-top:0"><b>Diatur otomatis:</b> ukuran kertas (Nota Dinas &amp; Surat Dinas A4, Surat Keputusan 8,5 x 13 inci), margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 tanpa spasi sebelum/sesudah, blok tanda tangan, nomor, tanggal, dan kode <code>\${ttd_pengirim}</code>.
+    <label style="margin-top:0">Hasil yang diinginkan</label>
+    <div class="pilihan">
+      <label class="opsi"><input type="radio" name="rv" value="pimpinan" checked><span><b>Untuk pimpinan</b><small>Tanpa nomor surat, tanggal surat, dan kode <code>\${ttd_pengirim}</code>. Dipakai saat draf diajukan sebelum surat bernomor.</small></span></label>
+      <label class="opsi"><input type="radio" name="rv" value="srikandi"><span><b>Siap Srikandi (lengkap)</b><small>Nomor, tanggal surat, dan kode <code>\${ttd_pengirim}</code> terisi otomatis.</small></span></label>
+    </div>
+    <p class="sm" style="margin-top:0"><b>Diatur otomatis (kedua versi):</b> ukuran kertas (Nota Dinas &amp; Surat Dinas A4, Surat Keputusan 8,5 x 13 inci), margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 tanpa spasi sebelum/sesudah, dan blok tanda tangan.
       Tembusan Sekretaris Jenderal ditambahkan hanya bila penandatangannya Hilda Mulyadin dan belum ada Tembusan (Tembusan yang sudah ada tidak diubah).<br>
+      <span id="rcatatan"></span><br>
       <b>Ditandai merah di Word, tidak diperbaiki:</b> spasi ganda, spasi/tanda baca janggal, kata ganda, salah ketik umum, dan kop surat yang tidak sesuai. Perbaiki manual.
       Untuk Surat Keputusan baru ukuran kertas yang diatur.</p>
     <div class="fg"><div><label>Jenis naskah</label><select id="rj"><option>Nota Dinas</option><option>Surat Dinas</option><option>Surat Keputusan</option></select></div>
-      <div><label>Cari nomor surat</label><input id="rq" placeholder="nomor / perihal"></div></div>
-    <label>Nomor surat</label><select id="rs" style="width:100%"></select>
+      <div id="rcari" hidden><label>Cari nomor surat</label><input id="rq" placeholder="nomor / perihal"></div></div>
+    <div id="rnomor" hidden><label>Nomor surat</label><select id="rs" style="width:100%"></select></div>
     <label>File Word (.docx, maks. 3 MB)</label><input type="file" id="rf" accept=".docx" style="width:100%">
     <p><button class="p" id="rgo">Rapikan &amp; unduh</button></p><div id="rout"></div></div>`;
   let t;
@@ -422,27 +525,40 @@ async function rapikan() {
     rows = Object.fromEntries(d.rows.map((r) => [r.id, r]));
     $('#rs').innerHTML = d.rows.map((r) => `<option value="${r.id}">${esc(r.nomor)} · ${esc(r.perihal)} (${esc(r.status || 'Proses')})</option>`).join('') || '<option value="">Tidak ada surat</option>';
   };
-  $('#rj').onchange = muat;
-  $('#rq').oninput = () => { clearTimeout(t); t = setTimeout(muat, 300); };
+  const atur = () => {
+    const lengkap = mode() === 'srikandi';
+    $('#rcari').hidden = $('#rnomor').hidden = !lengkap;
+    $('#rcatatan').innerHTML = lengkap
+      ? '<b>Versi Srikandi:</b> nomor, tanggal surat (dari Arsip), dan kode <code>${ttd_pengirim}</code> ditambahkan otomatis.'
+      : '<b>Versi pimpinan:</b> nomor, tanggal surat, dan kode <code>${ttd_pengirim}</code> tidak diisi. Ruang tanda tangan tetap disediakan, jadi tata letaknya sama dengan versi Srikandi.';
+    if (lengkap) muat().catch(gagal);
+  };
+  document.querySelectorAll('[name=rv]').forEach((x) => (x.onchange = atur));
+  $('#rj').onchange = () => mode() === 'srikandi' && muat().catch(gagal);
+  $('#rq').oninput = () => { clearTimeout(t); t = setTimeout(() => muat().catch(gagal), 300); };
   $('#rgo').onclick = async (e) => {
-    const r = rows[$('#rs').value], f = $('#rf').files[0];
-    if (!r || !f) return alert('Pilih nomor surat dan file Word dulu');
-    if (!r.tgl_surat) return alert('Surat ini belum punya tanggal surat, isi dulu lewat Arsip');
-    if (f.size > 3e6) return alert('File terlalu besar (maksimal 3 MB)');
+    const lengkap = mode() === 'srikandi', f = $('#rf').files[0], r = lengkap ? rows[$('#rs').value] : null;
+    if (!f) return toast('Pilih file Word dulu', 'err');
+    if (lengkap && !r) return toast('Pilih nomor surat dulu', 'err');
+    if (lengkap && !r.tgl_surat) return toast('Surat ini belum punya tanggal surat, isi dulu lewat Arsip', 'err');
+    if (f.size > 3e6) return toast('File terlalu besar (maksimal 3 MB)', 'err');
     e.target.disabled = true;
     try {
-      const res = await (await api('rapikan', { method: 'POST', body: JSON.stringify({ file: await baca64(f), jenis: r.jenis, nomor: r.nomor, tgl_surat: r.tgl_surat }) })).json();
+      const body = lengkap ? { file: await baca64(f), jenis: r.jenis, nomor: r.nomor, tgl_surat: r.tgl_surat, lengkap: true }
+                           : { file: await baca64(f), jenis: $('#rj').value, lengkap: false };
+      const res = await (await api('rapikan', { method: 'POST', body: JSON.stringify(body) })).json();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(res.file), (c) => c.charCodeAt(0))], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-      a.download = namaRapi(r);
+      a.download = lengkap ? namaRapi(r) : `${bersihNama(f.name.replace(/\.docx$/i, ''))}_untuk-pimpinan.docx`;
       a.click();
-      terakhirRapi = { nama: a.download, b64: res.file };
+      if (lengkap) terakhirRapi = { nama: a.download, b64: res.file }; // hanya versi lengkap yang dipakai menu Isi Srikandi
       const kelas = (x) => (x.startsWith('PERIKSA') ? 'p' : /ditandai merah/i.test(x) ? 'm' : '');
       $('#rout').innerHTML = `<h3 style="margin-bottom:4px">Yang dilakukan</h3><ul class="lap">${res.laporan.map((x) => `<li class="${kelas(x)}">${esc(x)}</li>`).join('')}</ul>`;
-    } catch (err) { alert(err.message); }
+      toast('Berhasil dirapikan, file sudah diunduh');
+    } catch (err) { gagal(err); }
     e.target.disabled = false;
   };
-  muat();
+  atur();
 }
 
 /* ---------- Isi Srikandi ---------- */
@@ -504,7 +620,7 @@ async function srikandi() {
           tujuan: baris('s_tujuan'), tembusan: baris('s_tembusan'), file: { nama: namaAman(nama), b64 } };
       };
       $('#ssalin').onclick = async () => {
-        try { await navigator.clipboard.writeText(JSON.stringify(buat())); $('#sinfo').textContent = 'Data disalin. Buka Srikandi, lalu tempel di kotak MODIG.'; } catch { alert('Browser menolak menyalin. Izinkan akses clipboard lalu coba lagi.'); }
+        try { await navigator.clipboard.writeText(JSON.stringify(buat())); $('#sinfo').textContent = 'Data disalin. Buka Srikandi, lalu tempel di kotak MODIG.'; } catch { toast('Browser menolak menyalin. Izinkan akses clipboard lalu coba lagi.', 'err'); }
       };
       $('#skirim').onclick = () => {
         const w = window.open('about:blank', '_blank'); // dibuka sekarang supaya tidak diblokir browser
@@ -518,12 +634,12 @@ async function srikandi() {
           if (!ok) $('#sinfo').textContent = 'Ekstensi belum terhubung ke halaman ini, jadi data belum terkirim otomatis. Klik "Salin data", lalu tempel di kotak MODIG di Srikandi.';
         }, 1200);
       };
-    } catch (err) { alert(err.message); }
+    } catch (err) { gagal(err); }
   };
   $('#sf').onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    if (f.size > 3e6) return alert('File terlalu besar (maksimal 3 MB)');
+    if (f.size > 3e6) return toast('File terlalu besar (maksimal 3 MB)', 'err');
     baca(f.name, await baca64(f));
   };
   if (terakhirRapi) $('#pakai').onclick = () => baca(terakhirRapi.nama, terakhirRapi.b64);
@@ -548,7 +664,7 @@ function go(name) {
   charts.forEach((c) => c.destroy()); charts = [];
   $('#v').onclick = null;
   document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
-  views[name]().catch((e) => alert(e.message));
+  views[name]().catch(gagal);
 }
 document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => go(b.dataset.v)));
 $('#th').onclick = () => {
@@ -557,6 +673,23 @@ $('#th').onclick = () => {
   localStorage.theme = t;
   go(cur); // gambar ulang grafik dengan warna tema baru
 };
-go('dashboard');
+$('#l_lihat').onclick = () => { const i = $('#l_pw'); i.type = i.type === 'password' ? 'text' : 'password'; };
+$('#lf').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $('#l_go'); b.disabled = true; $('#l_msg').textContent = '';
+  try {
+    const r = await fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#l_pw').value }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Gagal masuk');
+    $('#l_pw').value = ''; cur = 'dashboard'; keAplikasi();
+  } catch (err) { $('#l_msg').textContent = err.message; $('#l_msg').className = 'l-msg'; $('#l_pw').select(); }
+  b.disabled = false;
+};
+$('#keluar').onclick = async () => {
+  try { await fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ aksi: 'keluar' }) }); } catch { /* tetap keluar dari tampilan */ }
+  keLogin('Anda sudah keluar.', false);
+};
+// Mulai: tanyakan ke server apakah sesi masih berlaku, lalu tampilkan aplikasi atau layar login.
+fetch('/api/auth', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => (d.masuk ? keAplikasi() : keLogin('', false)))
+  .catch(() => keLogin('Tidak dapat terhubung ke server.'));
 </script>
 </html>

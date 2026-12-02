@@ -253,5 +253,84 @@ class Baca(unittest.TestCase):
         self.assertTrue(R.baca(simpan(d))['peringatan'])
 
 
+class VersiPimpinan(unittest.TestCase):
+    """Versi untuk diajukan ke pimpinan: tanpa nomor, tanggal surat, dan kode ${ttd_pengirim}; format lain sama dengan versi lengkap."""
+    def pimpinan(self, data, jenis):
+        hasil, lap = R.rapikan(data, jenis, lengkap=False); return buka(hasil), lap
+
+    def test_nota_dinas_tanpa_nomor_tanggal_dan_kode(self):
+        d, lap = self.pimpinan(nota_dinas(), 'Nota Dinas')
+        t = teks(d)
+        self.assertIn('Nomor : ', t)                                                 # baris Nomor dibiarkan apa adanya (kosong)
+        self.assertEqual(d.tables[0].rows[-1].cells[2].text, '')                     # Tanggal tetap kosong
+        self.assertFalse(any('${' in x for x in t))                                  # tidak ada kode ttd
+        self.assertFalse(any('Nomor diisi' in x or 'Tanggal diisi' in x for x in lap))
+        self.assertTrue(any('Versi untuk pimpinan' in x for x in lap))
+
+    def test_ruang_tanda_tangan_sama_dengan_versi_lengkap(self):
+        lengkap, _ = jalan(nota_dinas(), 'Nota Dinas')
+        pimp, _ = self.pimpinan(nota_dinas(), 'Nota Dinas')
+        a, b = teks(lengkap), teks(pimp)
+        self.assertEqual(len(a), len(b))                                             # jumlah baris sama, hanya baris kode yang kosong
+        self.assertEqual(b[b.index(PENUTUP) + 1:b.index(NAMA)], [''] * 6)
+        self.assertEqual(b[b.index(NAMA) + 1:b.index(NAMA) + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
+
+    def test_kode_lama_di_draf_ikut_dibuang(self):
+        data = nota_dinas()
+        d0 = buka(data); n = next(p for p in d0.paragraphs if p.text == NAMA); n.insert_paragraph_before('${ttd_pengirim}')
+        d, _ = self.pimpinan(simpan(d0), 'Nota Dinas')
+        self.assertFalse(any('${' in x for x in teks(d)))
+
+    def test_surat_dinas_tanpa_nomor_tanggal_kode_tapi_jabatan_tetap(self):
+        d, _ = self.pimpinan(surat_dinas(), 'Surat Dinas')
+        t = teks(d)
+        self.assertIn('Nomor\t: SEK.3-BM.01.02-64\t18 November 2026', t)            # isi lama tidak disentuh
+        self.assertFalse(any('${' in x for x in t))
+        j = t.index(JAB); self.assertEqual(t[j + 1:t.index(NAMA)], [''] * 5)
+
+    def test_kertas_font_margin_tetap_dirapikan(self):
+        d, _ = self.pimpinan(nota_dinas(), 'Nota Dinas')
+        self.assertEqual(round(d.sections[0].page_width.cm, 1), 21.0)
+        self.assertAlmostEqual(d.sections[0].left_margin.cm, 2, places=1)
+
+    def test_versi_lengkap_wajib_nomor_dan_tanggal(self):
+        with self.assertRaises(R.Galat):
+            R.rapikan(nota_dinas(), 'Nota Dinas', None, None)
+        with self.assertRaises(R.Galat):
+            R.rapikan(nota_dinas(), 'Nota Dinas', NOMOR_ND, '')
+
+    def test_surat_keputusan_sama_di_kedua_versi(self):
+        hasil, _ = R.rapikan(nota_dinas(), 'Surat Keputusan', lengkap=False)
+        self.assertEqual(round(buka(hasil).sections[0].page_width.inches, 1), 8.5)   # hanya ukuran kertas, tanpa memerlukan nomor
+
+class Sesi(unittest.TestCase):
+    # Vektor dari lib/auth.js (test/auth.test.js): password "rahasia-uji", exp 1000604800.
+    TOKEN = '1000604800.82c0809381e163a8b2b5700b6596d7f77e2c231f78b8dcdca5ffe17d212af67c'
+
+    def setUp(self):
+        import os
+        self.env = {k: os.environ.pop(k, None) for k in ('APP_PASSWORD', 'SESSION_SECRET')}
+        os.environ['APP_PASSWORD'] = 'rahasia-uji'
+
+    def tearDown(self):
+        import os
+        for k, v in self.env.items():
+            os.environ.pop(k, None)
+            if v is not None: os.environ[k] = v
+
+    def test_token_dari_node_diterima_python(self):
+        self.assertTrue(R.sesi_valid('a=1; modig_sesi=' + self.TOKEN + '; b=2', sekarang=1000600000))
+
+    def test_kedaluwarsa_dipalsukan_dan_kosong_ditolak(self):
+        self.assertFalse(R.sesi_valid('modig_sesi=' + self.TOKEN, sekarang=1000700000))             # lewat masa berlaku
+        self.assertFalse(R.sesi_valid('modig_sesi=' + self.TOKEN.replace('1000604800', '2000604800'), sekarang=1000600000))
+        self.assertFalse(R.sesi_valid('modig_sesi=abc') or R.sesi_valid('') or R.sesi_valid(None))
+
+    def test_ganti_password_mencabut_sesi(self):
+        import os
+        os.environ['APP_PASSWORD'] = 'lain'
+        self.assertFalse(R.sesi_valid('modig_sesi=' + self.TOKEN, sekarang=1000600000))
+
+
 if __name__ == '__main__':
     unittest.main()
