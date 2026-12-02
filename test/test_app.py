@@ -156,6 +156,25 @@ class Aplikasi(unittest.TestCase):
             self.assertTrue(any(x[0] == 'PATCH' for x in self.log))
             br.close()
 
+    def test_nomor_baru_pengirim_terisi_dari_akun_login_dan_tata_letak(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=arsip]'); pg.wait_for_selector('#nb')
+            pg.click('#nb'); pg.wait_for_selector('#f')
+            self.assertEqual(pg.eval_on_selector('[name=pengirim_s]', 'e => e.value'), '__lain')    # akun "budi" tidak ada di daftar -> Lainnya, nama login terisi
+            self.assertEqual(pg.input_value('[name=pengirim_t]'), 'budi')
+            self.assertGreater(pg.eval_on_selector('[name=pengirim_s]', 'e => e.options.length'), 3)   # dropdown tetap ada
+            pg.click('[data-tutup]')
+            pg.evaluate("namaLogin = 'herma'"); pg.click('#nb'); pg.wait_for_selector('#f')
+            self.assertEqual(pg.eval_on_selector('[name=pengirim_s]', 'e => e.value'), 'Herma Yunita')   # cocok dengan pilihan
+            # pasangan yang harus sejajar (satu baris = y sama)
+            y = lambda sel: round(pg.eval_on_selector(sel, 'e => e.closest("#f .fg > div").getBoundingClientRect().top'))
+            for a, b in (('[name=tgl_masuk]', '[name=tgl_surat]'), ('[name=jenis]', '[name=asal_s]'), ('[name=kode]', '#nm'),
+                         ('[name=ttd_s]', '[name=tujuan_s]'), ('[name=pengirim_s]', '[name=penerima]'), ('[name=tgl_kirim]', '[name=tgl_terima]')):
+                self.assertEqual(y(a), y(b), (a, b))
+            self.assertLess(y('[name=tgl_surat]'), y('[name=perihal]')); self.assertLess(y('[name=perihal]'), y('[name=ttd_s]'))
+            br.close()
+
     def test_login_halaman_bukan_popup_dan_logout(self):
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)

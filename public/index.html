@@ -288,7 +288,7 @@ const namaRapi = (r) => {
   return `${bersihNama(r.nomor)}_${hal}.docx`;
 };
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
-let meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
+let namaLogin = '', meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
 
 class SesiHabis extends Error {}
 // Cookie sesi (HttpOnly) dikirim browser otomatis; 401 berarti belum masuk atau sesi sudah habis -> kembali ke layar login.
@@ -316,6 +316,7 @@ const ingatUser = () => bacaLS('modig_user');
 function setTema(t) { document.documentElement.dataset.theme = t; document.documentElement.dataset.bsTheme = t; simpanLS('theme', t); }
 function setProfil(nama) {
   nama = (nama || ingatUser() || 'Pengguna').trim();
+  namaLogin = nama === 'Pengguna' ? '' : nama;
   $('#pn').textContent = $('#pn2').textContent = nama;
   $('#av').textContent = $('#av2').textContent = nama.slice(0, 1);
 }
@@ -392,6 +393,15 @@ $('#dlg').addEventListener('click', (e) => {
   if (tambah) { const i = e.target.closest('div').parentElement.querySelector('[name=penerima]'); if (!i.value.split(',').map((x) => x.trim()).includes(tambah)) i.value = i.value.trim() ? `${i.value.trim()}, ${tambah}` : tambah; }
   if (e.target.dataset.tutup !== undefined) $('#dlg').close();
 });
+
+// Pengirim otomatis = akun yang login. Bila namanya cocok dengan salah satu pilihan (semua kata username ada di nama pilihan, mis. "herma" -> "Herma Yunita"),
+// pilihan itu dipilih; kalau tidak, nama login dipakai lewat "Lainnya". Dropdown tetap bisa diganti.
+const pengirimLogin = () => {
+  const kata = (x) => String(x || '').toLowerCase().split(/[\s._@-]+/).filter(Boolean), u = kata(namaLogin);
+  if (!u.length) return '';
+  const cocok = OPSI.pengirim.find(([, v]) => u.every((k) => kata(v).includes(k)));
+  return cocok ? cocok[1] : namaLogin;
+};
 
 /* ---------- Dashboard ---------- */
 async function dashboard() {
@@ -532,16 +542,17 @@ async function nomorBaru() {
     <div class="fg">
       ${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}
       <div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
+      ${pil('asal', 'Asal surat', OPSI.asal)}
       <div><label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01"><datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="sm"></div></div>
-      <div class="full" id="b_auto"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
-      <div class="full" id="b_luar" style="display:none"><label>Nomor surat dari pihak lain (diketik sendiri)</label><input name="nomor_manual" placeholder="mis. B-123/SJ/2026">
+      <div id="b_auto"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
+      <div id="b_luar" style="display:none"><label>Nomor surat dari pihak lain (diketik sendiri)</label><input name="nomor_manual" placeholder="mis. B-123/SJ/2026">
         <div class="sm">Tidak memakai urutan nomor Biro, jadi tidak akan bentrok. Nomor berawalan SEK.3- tidak boleh diketik di sini.</div></div>
       <div class="full"><label>Perihal</label><textarea name="perihal" rows="2" required></textarea></div>
-      ${pil('asal', 'Asal surat', OPSI.asal)}${pil('ttd', 'Penandatangan', OPSI.ttd)}
-      ${pil('tujuan', 'Tujuan surat', meta.tujuan.map((x) => [x, x]))}${pil('pengirim', 'Pengirim', OPSI.pengirim)}
-      ${D('tgl_kirim', 'Tanggal kirim', today)}${penerima()}${D('tgl_terima', 'Tanggal terima', today)}
+      ${pil('ttd', 'Penandatangan', OPSI.ttd)}${pil('tujuan', 'Tujuan surat', meta.tujuan.map((x) => [x, x]))}
+      ${pil('pengirim', 'Pengirim', OPSI.pengirim, pengirimLogin())}${penerima()}
+      ${D('tgl_kirim', 'Tanggal kirim', today)}${D('tgl_terima', 'Tanggal terima', today)}
     </div>
-    <p class="sm">Tanggal kirim dan terima terisi hari ini, silakan ubah bila berbeda. Link surat dan status diisi lewat Ubah setelah surat ditandatangani.</p>
+    <p class="sm">Pengirim terisi sesuai akun yang sedang masuk (bisa diganti lewat dropdown). Tanggal kirim dan terima terisi hari ini, silakan ubah bila berbeda. Link surat dan status diisi lewat Ubah setelah surat ditandatangani.</p>
     <p style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Tutup</button><button class="p" id="simpan">Ambil nomor</button></p>
     <div id="out"></div></form>`;
   const f = $('#f');
