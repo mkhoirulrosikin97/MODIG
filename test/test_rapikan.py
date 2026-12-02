@@ -371,28 +371,6 @@ class SuratMasukBaca(unittest.TestCase):
             R.teks_surat(b'GIF89a....')
 
 
-class DisposisiXlsx(unittest.TestCase):
-    D = dict(indeks='1466/SEK.3/XI/2026', tgl_diterima='2026-12-01', sifat=['Biasa', 'Segera'], nomor_surat='SEK.5-KU.01.02-33/XII/2026',
-             tgl_surat='2026-12-02', asal='Plt Sekretaris Inspektorat Jenderal', perihal='Rapat Sosialisasi Anti Korupsi')
-
-    def test_isi_lembar(self):
-        from openpyxl import load_workbook
-        ws = load_workbook(io.BytesIO(R.buat_disposisi(self.D))).active
-        self.assertEqual(ws['E3'].value, '1466/SEK.3/XI/2026')
-        self.assertEqual(ws['A5'].value, '01 Desember 2026')
-        self.assertEqual((ws['B4'].value, ws['C4'].value, ws['B5'].value, ws['C5'].value), ('☑ Biasa', '☐ Penting', '☐ Rahasia', '☑ Segera'))
-        self.assertEqual((ws['B6'].value, ws['B7'].value, ws['B8'].value), ('SEK.5-KU.01.02-33/XII/2026', '02 Desember 2026', 'Plt Sekretaris Inspektorat Jenderal'))
-        self.assertEqual(ws['A10'].value, 'Rapat Sosialisasi Anti Korupsi')
-        semua = [c.value for r in ws.iter_rows() for c in r if c.value]
-        for t in R.DISPO_PILIHAN + R.DISPO_TUJUAN[:-1]:
-            self.assertIn('☐ ' + t, semua)
-
-    def test_tanggal_kosong_tidak_error(self):
-        from openpyxl import load_workbook
-        ws = load_workbook(io.BytesIO(R.buat_disposisi(dict(self.D, tgl_surat=None, asal=None)))).active
-        self.assertIn(ws['B7'].value, (None, ''))
-
-
 class Sesi(unittest.TestCase):
     # Vektor dari lib/auth.js (test/auth.test.js): password "rahasia-uji", exp 1000604800.
     TOKEN = '1000604800.82c0809381e163a8b2b5700b6596d7f77e2c231f78b8dcdca5ffe17d212af67c'

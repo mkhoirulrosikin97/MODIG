@@ -38,12 +38,13 @@ class Aplikasi(unittest.TestCase):
                     b = json.loads(r.post_data); tgl = b['tgl_diterima']; self.mk_post = b
                     romawi = 'I II III IV V VI VII VIII IX X XI XII'.split()[int(tgl[5:7]) - 1]
                     body = dict(b, id=2, tahun=int(tgl[:4]), no_indeks=int(b['no_indeks']), indeks=f"{b['no_indeks']}/SEK.3/{romawi}/{tgl[:4]}")
-                else: body = dict(tahun=2026, rows=[], saran=1467, ada_nomor=True, tahun_ada=[2026])
+                elif r.method == 'PUT': self.mk_put = json.loads(r.post_data); body = dict(tujuan=self.mk_put['tujuan'])
+                else: body = dict(tahun=2026, rows=[], saran=1467, ada_nomor=True, tahun_ada=[2026], judul=['LEMBAR DISPOSISI', 'KEPALA BIRO KEUANGAN DAN BMN'],
+                                  pilihan=['Siapkan Bahan / Telaah / Jawaban', 'Jadwalkan'], tujuan=['Kabag Keuangan', 'Estorina Lambok D'], tujuan_bawaan=['Kabag Keuangan', 'Taufiq Hidayat'])
             elif u.path == '/api/rapikan':
                 b = json.loads(r.post_data)
                 if b.get('aksi') == 'baca': body = R.baca(base64.b64decode(b['file']))
                 elif b.get('aksi') == 'baca_masuk': body = R.ekstrak_masuk(R.teks_surat(base64.b64decode(b['file'])))
-                elif b.get('aksi') == 'disposisi': body = dict(file=base64.b64encode(R.buat_disposisi(b)).decode())
                 else:
                     hasil, lap = R.rapikan(base64.b64decode(b['file']), b['jenis'], b.get('nomor'), b.get('tgl_surat'), b.get('lengkap') is not False)
                     body = dict(file=base64.b64encode(hasil).decode(), laporan=lap)
@@ -266,9 +267,8 @@ class Aplikasi(unittest.TestCase):
             self.assertGreater(pg.eval_on_selector('#dlg', 'e => e.getBoundingClientRect().width'), 900)    # sebelumnya maksimal 640
             br.close()
 
-    def test_surat_masuk_baca_buat_dan_unduh_disposisi(self):
-        import io, tempfile
-        from openpyxl import load_workbook
+    def test_surat_masuk_baca_buat_dan_pratinjau_disposisi(self):
+        import tempfile
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)
             pg.click('[data-v=suratmasuk]'); pg.wait_for_selector('#smf')
@@ -284,13 +284,50 @@ class Aplikasi(unittest.TestCase):
             self.assertEqual(pg.input_value('[name=tgl_surat]'), '2026-12-02')
             self.assertEqual(pg.input_value('[name=asal]'), 'Plt. Sekretaris Inspektorat Jenderal')
             self.assertEqual(pg.input_value('[name=perihal]'), 'Rapat Sosialisasi Anti Korupsi di Lingkungan Kementerian')
-            with pg.expect_download() as dl:
-                pg.click('#sm_go')
-            self.assertEqual(dl.value.suggested_filename, 'Disposisi 1467-SEK.3-XI-2026.xlsx')
-            hasil = pathlib.Path(tempfile.mkdtemp()) / 'd.xlsx'; dl.value.save_as(hasil)
-            ws = load_workbook(hasil).active
-            self.assertEqual((ws['E3'].value, ws['A5'].value, ws['C5'].value), ('1467/SEK.3/XI/2026', '20 November 2026', '☑ Segera'))
+            pg.click('#sm_go'); pg.wait_for_selector('#dispo[open] #dp_fr')              # tidak ada unduhan, langsung pratinjau
             self.assertEqual(self.mk_post['sifat'], ['Segera'])
+            fr = pg.frame_locator('#dp_fr')
+            fr.locator('.hal').wait_for()
+            teks = fr.locator('body').inner_text()
+            for x in ('1467/SEK.3/XI/2026', '20 November 2026', '02 Desember 2026', 'SEK.5-KU.01.02-33/XII/2026', 'Plt. Sekretaris Inspektorat Jenderal',
+                      'Rapat Sosialisasi Anti Korupsi di Lingkungan Kementerian', 'Kabag Keuangan', 'Estorina Lambok D', 'Jadwalkan', 'KEPALA BIRO KEUANGAN DAN BMN'):
+                self.assertIn(x, teks)
+            self.assertEqual(fr.locator('.kt:has-text("\u2713")').count(), 1)              # hanya "Segera" yang tercentang
+            self.assertEqual(fr.locator('[contenteditable]').count(), 3)                  # dua nama + baris bertitik bisa diketik ulang
+            br.close()
+
+    def test_lembar_disposisi_3_per_4_a4_di_kiri_atas_satu_halaman(self):
+        import tempfile
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=suratmasuk]'); pg.wait_for_selector('#smf')
+            html = pg.evaluate("""() => lembarDisposisi({indeks: '1/SEK.3/XII/2026', tgl_diterima: '2026-12-01', sifat: ['Biasa'], nomor_surat: 'X', tgl_surat: '2026-12-02', asal: 'Y', perihal: 'Z'},
+              {judul: ['LEMBAR DISPOSISI', 'KEPALA BIRO'], pilihan: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'], tujuan: Array.from({length: 12}, (_, i) => 'Nama ' + i)})""")
+            h = ctx.new_page(); h.set_content(html)
+            kotak = h.evaluate('''() => { const r = document.querySelector('.lb').getBoundingClientRect(), k = document.querySelector('.hal').getBoundingClientRect(); return [r.left - k.left, r.top - k.top, r.width, r.height]; }''')
+            mm = 96 / 25.4
+            self.assertAlmostEqual(kotak[0] / mm, 6.35, delta=.1)      # margin kiri 0,25"
+            self.assertAlmostEqual(kotak[1] / mm, 10.4, delta=.1)       # margin atas 0,41"
+            self.assertAlmostEqual(kotak[2] / mm, 157.5, delta=.2)     # 3/4 lebar A4
+            self.assertLess(kotak[3] / mm + 10.4, 297)                 # tinggi muat di kertas, bahkan dengan 12 nama
+            pdf = pathlib.Path(tempfile.mkdtemp()) / 'd.pdf'; h.pdf(path=str(pdf), prefer_css_page_size=True)
+            from pypdf import PdfReader
+            r = PdfReader(str(pdf)); self.assertEqual(len(r.pages), 1)                       # selalu satu lembar
+            self.assertAlmostEqual(float(r.pages[0].mediabox.width) / 72 * 25.4, 210, delta=1)
+            br.close()
+
+    def test_atur_daftar_tujuan_disposisi(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=suratmasuk]'); pg.wait_for_selector('#smf')
+            pg.click('#sm_tj'); pg.wait_for_selector('#tj_rows input')
+            self.assertEqual(pg.eval_on_selector_all('#tj_rows input', 'e => e.map(i => i.value)'), ['Kabag Keuangan', 'Estorina Lambok D'])
+            pg.fill('#tj_rows .tj-row:nth-child(2) input', '  Nama   Baru ')                # ganti nama (pergantian pegawai)
+            pg.click('#tj_add'); pg.fill('#tj_rows .tj-row:nth-child(3) input', 'Tambahan')
+            pg.click('#tj_rows .tj-row:nth-child(3) [data-g="-1"]')                         # naikkan ke atas Nama Baru
+            pg.click('#tj_rows .tj-row:nth-child(1) [data-g="0"]')                          # hapus Kabag Keuangan
+            pg.click('#tj_ok'); pg.wait_for_function("!document.querySelector('#dlg').open")
+            self.assertEqual(self.mk_put['tujuan'], ['Tambahan', 'Nama Baru'])
             br.close()
 
     def test_rapikan_nama_file_nomor_surat_hal(self):

@@ -1,13 +1,13 @@
 import { sql, handler, hariIni } from '../lib/db.js';
-import { SIFAT, kodeIndeks } from '../lib/disposisi.js';
+import { SIFAT, kodeIndeks, DISPO_JUDUL, DISPO_PILIHAN, DISPO_TUJUAN, MAKS_TUJUAN, bersihTujuan } from '../lib/disposisi.js';
 
 // Surat masuk + Lembar Disposisi. Tabel dibuat otomatis sekali per cold start, jadi database yang sudah ada tidak perlu dimigrasi.
 let siap;
-const tabel = () => (siap ||= sql.query(`create table if not exists surat_masuk (
+const tabel = () => (siap ||= Promise.all([sql.query('create table if not exists pengaturan (kunci text primary key, nilai jsonb not null)'), sql.query(`create table if not exists surat_masuk (
   id serial primary key, tahun int not null, no_indeks int not null,
   tgl_diterima date not null, sifat text not null default 'Biasa',
   nomor_surat text, tgl_surat date, asal text, perihal text,
-  created_at timestamptz not null default now(), unique (tahun, no_indeks))`));
+  created_at timestamptz not null default now(), unique (tahun, no_indeks))`)]));
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const bersih = (v) => (typeof v === 'string' ? v.trim() || null : null);
@@ -26,7 +26,17 @@ export default handler(async (req, res) => {
       sql.query('select coalesce(max(no_indeks), 0) m from surat_masuk where tahun = $1', [tahun]),
       sql.query('select distinct tahun from surat_masuk order by tahun desc'),
     ]);
-    return res.json({ tahun, rows: rows.map(rapi), saran: maks.m + 1, ada_nomor: maks.m > 0, tahun_ada: tahunAda.map((t) => t.tahun) });
+    const [simpan] = await sql.query("select nilai from pengaturan where kunci = 'disposisi_tujuan'");
+    return res.json({ tahun, rows: rows.map(rapi), saran: maks.m + 1, ada_nomor: maks.m > 0, tahun_ada: tahunAda.map((t) => t.tahun),
+      judul: DISPO_JUDUL, pilihan: DISPO_PILIHAN, tujuan: bersihTujuan(simpan?.nilai) ?? DISPO_TUJUAN, tujuan_bawaan: DISPO_TUJUAN });
+  }
+
+  // Daftar "Diteruskan Kepada" di Lembar Disposisi: disimpan di database supaya berlaku untuk semua pemakai dan tidak hilang saat ganti pegawai.
+  if (req.method === 'PUT') {
+    const tujuan = bersihTujuan(b.tujuan);
+    if (!tujuan) return gagal(res, `Daftar tujuan tidak valid (maksimal ${MAKS_TUJUAN} nama, tiap nama maksimal 60 huruf)`);
+    await sql.query(`insert into pengaturan (kunci, nilai) values ('disposisi_tujuan', $1::jsonb) on conflict (kunci) do update set nilai = excluded.nilai`, [JSON.stringify(tujuan)]);
+    return res.json({ tujuan });
   }
 
   if (req.method === 'POST') {

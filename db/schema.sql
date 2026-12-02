@@ -28,3 +28,6 @@ create table if not exists surat_masuk (
   nomor_surat text, tgl_surat date, asal text, perihal text,
   created_at timestamptz not null default now(), unique (tahun, no_indeks)
 );
+
+-- pengaturan kecil (mis. daftar "Diteruskan Kepada" di Lembar Disposisi); juga dibuat otomatis oleh api/suratmasuk.js
+create table if not exists pengaturan (kunci text primary key, nilai jsonb not null);

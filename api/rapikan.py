@@ -644,94 +644,6 @@ def ekstrak_masuk(teks):
     return dict(sifat=sifat, nomor_surat=nomor, tgl_surat=tgl, asal=asal, perihal=hal, catatan=catatan)
 
 
-# Isi tetap Lembar Disposisi. Ubah daftar ini bila ada pergantian pegawai atau pilihan disposisi.
-DISPO_JUDUL = ('LEMBAR DISPOSISI', 'KEPALA BIRO KEUANGAN DAN BMN')
-DISPO_PILIHAN = ['Siapkan Bahan / Telaah / Jawaban', 'Untuk perhatian / Diketahui', 'Pelajari dan Koordinasikan', 'Diproses / Ditindaklanjuti',
-                 'Difasilitasi', 'Wakili', 'Dampingi Saya', 'Jadwalkan', 'Arsipkan / File']
-DISPO_TUJUAN = ['Kabag Keuangan', 'Kabag Barang Milik Negara', 'Kepala Subbagian Tata Usaha', 'Estorina Lambok D', 'Lianfi Ratna Pury',
-                'Taufiq Hidayat', 'Efran Siswanto', 'Suganda Parmanto Tanjung', '...................................']
-
-
-def tgl_indo_iso(iso):
-    return f'{iso[8:10]} {BULAN[int(iso[5:7]) - 1]} {iso[:4]}' if re.fullmatch(r'\d{4}-\d{2}-\d{2}', iso or '') else ''
-
-
-def buat_disposisi(d):
-    """Lembar Disposisi (.xlsx) dari d = {indeks, tgl_diterima, sifat[], nomor_surat, tgl_surat, asal, perihal}."""
-    from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-    from openpyxl.utils import range_boundaries
-    wb = Workbook(); ws = wb.active; ws.title = 'Disposisi'
-    for kol, w in zip('ABCDEF', (18, 17, 16, 17, 17, 14)):
-        ws.column_dimensions[kol].width = w
-    tipis = Side(style='thin', color='000000')
-    sifat = set(d.get('sifat') or [])
-
-    def blok(rng, teks='', bold=False, italic=False, size=10, h='left', v='center', indent=0, putih=False, hitam=False, gabung=True):
-        k1, b1, k2, b2 = range_boundaries(rng if ':' in rng else f'{rng}:{rng}')
-        if gabung and (k1, b1) != (k2, b2):
-            ws.merge_cells(start_row=b1, start_column=k1, end_row=b2, end_column=k2)
-        c = ws.cell(b1, k1); c.value = teks
-        c.font = Font(name='Arial', size=size, bold=bold, italic=italic, color='FFFFFF' if putih else '000000')
-        c.alignment = Alignment(horizontal=h, vertical=v, wrap_text=True, indent=indent)
-        for r in range(b1, b2 + 1):
-            for k in range(k1, k2 + 1):
-                t = ws.cell(r, k)
-                if hitam:
-                    t.fill = PatternFill('solid', fgColor='000000')
-                t.border = Border(top=tipis if r == b1 else None, bottom=tipis if r == b2 else None, left=tipis if k == k1 else None, right=tipis if k == k2 else None)
-
-    def tinggi(baris, h):
-        for r in baris if isinstance(baris, range) else (baris,):
-            ws.row_dimensions[r].height = h
-
-    blok('A1:F1', 'KEMENTERIAN HAK ASASI MANUSIA REPUBLIK INDONESIA', bold=True, size=12, h='center'); tinggi(1, 28)
-    blok('A2:D3', f'{DISPO_JUDUL[0]}\n{DISPO_JUDUL[1]}', bold=True, size=11, h='center')
-    blok('E2:F2', 'Indeks Kode/Agenda', bold=True, putih=True, hitam=True, h='center')
-    blok('E3:F3', d.get('indeks') or '', bold=True, putih=True, hitam=True, h='center'); tinggi(range(2, 4), 22)
-
-    cek = lambda n: f"{'☑' if n in sifat else '☐'} {n}"
-    blok('A4', 'Tgl. Diterima :', h='center'); blok('A5', tgl_indo_iso(d.get('tgl_diterima')), h='center')
-    blok('B4', cek('Biasa'), indent=1); blok('C4', cek('Penting'), indent=1)
-    blok('B5', cek('Rahasia'), indent=1); blok('C5', cek('Segera'), indent=1)
-    blok('D4:F4', 'Tgl. Penyelesaian :', h='center'); blok('D5:F5'); tinggi(range(4, 6), 20)
-
-    blok('A6', 'No. Surat', indent=1); blok('B6:F6', d.get('nomor_surat') or '', indent=1)
-    blok('A7', 'Tgl. Surat', indent=1); blok('B7:F7', tgl_indo_iso(d.get('tgl_surat')), indent=1)
-    blok('A8', 'Asal', indent=1); blok('B8:F8', d.get('asal') or '', indent=1)
-    tinggi(range(6, 8), 22); tinggi(8, 32)
-    blok('A9:F9', 'Isi Ringkas :', bold=True, indent=1); tinggi(9, 20)
-    blok('A10:F12', d.get('perihal') or '', size=11, h='center'); tinggi(range(10, 13), 26)
-
-    blok('A13:C13', 'DISPOSISI :', bold=True, indent=1); blok('D13:F13', 'DITERUSKAN KEPADA :', bold=True, indent=1); tinggi(13, 20)
-    mulai, akhir = 14, 14 + len(DISPO_TUJUAN) * 2 - 1   # daftar tujuan dua baris per butir
-    blok(f'A{mulai}:C{akhir}', gabung=False); blok(f'D{mulai}:F{akhir}', gabung=False); tinggi(range(mulai, akhir + 1), 17)
-    for i, t in enumerate(DISPO_PILIHAN):
-        r = mulai + i + 1
-        ws.merge_cells(f'A{r}:C{r}'); c = ws[f'A{r}']; c.value = f'☐ {t}'; c.font = Font(name='Arial', size=10); c.alignment = Alignment(vertical='center', indent=2)
-    for i, t in enumerate(DISPO_TUJUAN):
-        r = mulai + i * 2 + 1
-        ws.merge_cells(f'D{r}:F{r}'); c = ws[f'D{r}']; c.value = f'☐ {t}'; c.font = Font(name='Arial', size=10); c.alignment = Alignment(vertical='center', indent=2)
-
-    n1 = akhir + 1
-    blok(f'A{n1}:F{n1}', 'INSTRUKSI / INFORMASI :', bold=True, indent=1); tinggi(n1, 20)
-    blok(f'A{n1 + 1}:F{n1 + 4}'); tinggi(range(n1 + 1, n1 + 5), 20)
-    n2 = n1 + 5
-    blok(f'A{n2}:D{n2}', 'Sesudah digunakan harap segera dikembalikan', h='center')
-    blok(f'E{n2}:F{n2 + 2}', 'Paraf', bold=True, italic=True, h='center', v='top')
-    blok(f'A{n2 + 1}', 'Kepada', indent=1); blok(f'B{n2 + 1}:D{n2 + 1}')
-    blok(f'A{n2 + 2}', 'Tanggal', indent=1); blok(f'B{n2 + 2}:D{n2 + 2}'); tinggi(range(n2, n2 + 3), 20)
-
-    ws.sheet_view.showGridLines = False
-    ws.print_area = f'A1:F{n2 + 2}'
-    ws.page_setup.paperSize = 9; ws.page_setup.orientation = 'portrait'
-    ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 1; ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_options.horizontalCentered = True
-    ws.page_margins.left = ws.page_margins.right = 0.5; ws.page_margins.top = ws.page_margins.bottom = 0.6
-    buf = io.BytesIO(); wb.save(buf)
-    return buf.getvalue()
-
-
 # ---------- endpoint Vercel ----------
 class handler(BaseHTTPRequestHandler):
     def _kirim(self, kode, data):
@@ -747,8 +659,6 @@ class handler(BaseHTTPRequestHandler):
             return self._kirim(401, {'error': 'Sesi habis, silakan masuk lagi'})
         try:
             b = json.loads(self.rfile.read(int(self.headers.get('content-length') or 0)))
-            if b.get('aksi') == 'disposisi':
-                return self._kirim(200, {'file': base64.b64encode(buat_disposisi(b)).decode()})
             if b.get('aksi') == 'baca_masuk':
                 return self._kirim(200, ekstrak_masuk(teks_surat(base64.b64decode(b['file']))))
             if b.get('aksi') == 'baca':

@@ -21,12 +21,14 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
 5. Buka URL Vercel, masukkan username dan password di halaman login.
 
 ## Surat Masuk & Lembar Disposisi
-Menu **Surat Masuk**: unggah surat masuk (PDF atau Word, maks. 3 MB), data dibaca otomatis (sifat, nomor surat, tanggal surat, asal = jabatan penandatangan, perihal), diperiksa, lalu aplikasi membuat **Lembar Disposisi (.xlsx)**.
+Menu **Surat Masuk**: unggah surat masuk (PDF atau Word, maks. 3 MB), data dibaca otomatis (sifat, nomor surat, tanggal surat, asal = jabatan penandatangan, perihal), diperiksa, lalu aplikasi menampilkan **pratinjau Lembar Disposisi** yang langsung dicetak dari browser (tombol **Cetak**), tanpa file untuk diunduh.
 - Tanggal diterima otomatis hari ini. **Nomor indeks** otomatis = terbesar di tahun itu + 1; bila tahun itu masih kosong, isi nomor pertamanya sendiri (mis. 1467), berikutnya otomatis.
 - Indeks Kode/Agenda = `<urut>/SEK.3/<bulan romawi>/<tahun>` dari tanggal diterima, mis. `1467/SEK.3/XII/2026`.
 - PDF hasil scan (tanpa teks) tidak bisa dibaca otomatis; isi manual saja.
-- Daftar pilihan disposisi dan nama tujuan di lembar ada di `api/rapikan.py` (`DISPO_PILIHAN`, `DISPO_TUJUAN`); judul di `DISPO_JUDUL`.
-- Tabel `surat_masuk` dibuat otomatis saat menu dipakai. Library Python `pypdf` dan `openpyxl` ada di `requirements.txt`.
+- Ukuran cetak: 3/4 lebar A4, menempel di kiri-atas kertas A4 (margin kiri 0,25", atas 0,41"), selalu satu lembar. Di dialog cetak browser pilih kertas **A4**; margin dan skala tidak perlu diatur (sudah ditentukan lembar).
+- **Diteruskan Kepada**: klik **✎ Atur daftar tujuan** untuk mengganti, menambah, menghapus, atau mengurutkan nama (maksimal 12). Tersimpan di database dan berlaku untuk semua pemakai. Di pratinjau, nama juga bisa diklik dan diketik ulang untuk lembar itu saja. Baris bertitik untuk tulisan tangan selalu ada di bawah.
+- Daftar bawaan, pilihan disposisi, dan judul ada di `lib/disposisi.js` (`DISPO_TUJUAN`, `DISPO_PILIHAN`, `DISPO_JUDUL`); tampilan lembar di fungsi `lembarDisposisi` pada `public/index.html`.
+- Tabel `surat_masuk` dan `pengaturan` dibuat otomatis saat menu dipakai. Library Python `pypdf` ada di `requirements.txt`.
 
 ## Google Drive (upload surat)
 Di form **Ubah** ada tombol **Upload**: file surat (nama dan jenis file bebas, tanpa batas ukuran dari aplikasi) disimpan ke Drive Anda dan kolom **Link surat** terisi otomatis. Susunan folder dibuat sendiri bila belum ada:
