@@ -611,7 +611,7 @@ function edit(r) {
       ${D('tgl_masuk', 'Tanggal masuk', r.tgl_masuk)}${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}
       ${penerima(r.penerima || '')}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
       <div class="full">${T('link', 'Link surat (Google Drive)', r.link)}</div>
-      <div class="full"><label>Upload surat ke Google Drive (PDF, Word, JPG, PNG; maks 4 MB)</label>
+      <div class="full"><label>Upload surat ke Google Drive (PDF, Word, JPG, PNG)</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="up_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><button type="button" id="up_btn">⬆ Upload</button></div>
         <div class="sm" id="up_info">Disimpan otomatis ke folder bulan, lalu jenis naskah. Link terisi sendiri.</div></div>
       ${T('ket', 'Keterangan', r.ket)}${T('arsip', 'Arsip', r.arsip)}
@@ -626,16 +626,22 @@ function edit(r) {
   $('#up_btn').onclick = async () => {
     const file = $('#up_file').files[0], info = $('#up_info'), btn = $('#up_btn');
     if (!file) return toast('Pilih file dulu', 'err');
-    if (file.size > 4 * 1024 * 1024) return toast('File terlalu besar, maksimal 4 MB', 'err');
-    btn.disabled = true; info.textContent = 'Mengunggah ke Google Drive…';
+    btn.disabled = true; info.textContent = 'Menyiapkan folder di Google Drive…';
     try {
-      const resp = await fetch('/api/upload?id=' + r.id, { method: 'POST', credentials: 'same-origin',
-        headers: { 'content-type': 'application/octet-stream', 'x-nama-file': encodeURIComponent(file.name) }, body: file });
-      if (resp.status === 401) { keLogin('Sesi habis, silakan masuk lagi.'); return; }
-      const d = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(d.error || resp.statusText);
-      f.link.value = d.link; r.link = d.link; $('#up_file').value = '';
-      info.textContent = 'Tersimpan di Drive: ' + d.folder; toast('Berhasil terunggah'); load();
+      // 1) server menyiapkan folder bulan/jenis dan alamat sesi unggah; 2) browser mengirim file langsung ke Google; 3) link disimpan ke surat
+      const sesi = await (await api('upload?id=' + r.id, { method: 'POST', body: JSON.stringify({ nama: file.name }) })).json();
+      const hasil = await new Promise((ok, no) => {
+        const x = new XMLHttpRequest();
+        x.open('PUT', sesi.url);
+        x.upload.onprogress = (e) => { if (e.lengthComputable) info.textContent = `Mengunggah… ${Math.round((e.loaded / e.total) * 100)}%`; };
+        x.onload = () => { try { const d = JSON.parse(x.responseText); (x.status < 300 && d.id) ? ok(d) : no(new Error(d.error?.message || 'Unggahan ditolak Google Drive')); } catch { no(new Error('Balasan Google Drive tidak terbaca')); } };
+        x.onerror = () => no(new Error('Koneksi terputus saat mengunggah, coba lagi'));
+        x.send(file);
+      });
+      const link = hasil.webViewLink || `https://drive.google.com/file/d/${hasil.id}/view`;
+      await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ link }) });
+      f.link.value = link; r.link = link; $('#up_file').value = '';
+      info.textContent = 'Tersimpan di Drive: ' + sesi.folder; toast('Berhasil terunggah'); load();
     } catch (err) { info.textContent = ''; gagal(err); }
     btn.disabled = false;
   };
