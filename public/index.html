@@ -266,6 +266,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
+// Pilihan status di form Ubah. STATUS (lengkap) tetap dipakai filter & validasi agar data lama (Ditandatangani/Selesai) tetap terbaca.
+const STATUS_EDIT = ['Menunggu TTD', 'Terkirim', 'Ditolak', 'Batal'];
 const JENIS = ['Nota Dinas', 'Surat Dinas', 'Surat Perintah', 'Surat Keputusan'];
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const BULANP = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -503,7 +505,7 @@ async function load() {
       <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${esc(r.tujuan)}</td>
       <td><div>${esc(r.pengirim) || '-'} <span class="sm" style="white-space:nowrap">${fmtP(r.tgl_kirim)}</span></div><div class="sm">→ ${esc(r.penerima) || '-'} <span style="white-space:nowrap">${fmtP(r.tgl_terima)}</span></div></td>
       <td>${arsipBtn(r)}</td><td>${badge(r.status)}</td>
-      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah">✎</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus">🗑</button></td></tr>`).join('')}
+      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:700">✎ Ubah</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:700">🗑 Hapus</button></td></tr>`).join('')}
   </tbody></table></div>
   <div class="pg"><ul class="pagination pagination-sm mb-0">
     <li class="page-item ${page <= 1 ? 'disabled' : ''}"><button class="page-link" id="prev" ${page <= 1 ? 'disabled' : ''}>‹</button></li>
@@ -610,7 +612,7 @@ function edit(r) {
       ${penerima(r.penerima || '')}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
       <div class="full">${T('link', 'Link surat (Google Drive)', r.link)}</div>
       ${T('ket', 'Keterangan', r.ket)}${T('arsip', 'Arsip', r.arsip)}
-      <div><label>Status</label><select name="status"><option value=""></option>${STATUS.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       ${T('pimti_madya', 'Pengirim Pimti Madya', r.pimti_madya)}
     </div>
     <div style="margin-top:8px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;margin-right:12px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
@@ -618,8 +620,6 @@ function edit(r) {
       <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
   $('#hps').onclick = () => hapus(r);
-  // Link surat diisi = softfile sudah ada: status "Menunggu TTD"/"Ditandatangani" otomatis jadi "Selesai" (masih bisa diubah).
-  f.link.oninput = (e) => { if (e.target.value.trim() && ['Menunggu TTD', 'Ditandatangani'].includes(f.status.value)) f.status.value = 'Selesai'; };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const b = { perihal: f.perihal.value, asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilPil(f, 'tujuan'), pengirim: ambilPil(f, 'pengirim'),
