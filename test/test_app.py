@@ -244,9 +244,18 @@ class Aplikasi(unittest.TestCase):
     def test_referensi_satu_menu_dengan_tombol_unduh(self):
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)
-            pg.click('[data-v=referensi]'); pg.wait_for_selector('.rt')
-            self.assertEqual(pg.locator('.rt a.unduh').count(), 2 + 17)      # 2 referensi + 17 template, masing-masing punya tombol
-            self.assertIn('Template Nota Dinas', pg.inner_text('#v'))
+            pg.click('[data-v=referensi]'); pg.wait_for_selector('.rf-grid')
+            self.assertEqual(pg.locator('.rf-card a.unduh').count(), 2 + 17)      # 2 referensi + 17 template, masing-masing satu kartu dengan tombol
+            self.assertIn('Nota Dinas', pg.inner_text('#v'))
+            ys = pg.eval_on_selector_all('.rf-grid:not(.besar) .rf-card', 'e => [...new Set(e.map(c => Math.round(c.getBoundingClientRect().top)))].length')
+            self.assertLess(ys, 9)                                    # kartu tersusun berdampingan (banyak kolom), bukan memanjang ke bawah
+            br.close()
+
+    def test_popup_nomor_baru_dan_ubah_lebar(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=arsip]'); pg.wait_for_selector('#tbl table'); pg.click('#nb'); pg.wait_for_selector('#f')
+            self.assertGreater(pg.eval_on_selector('#dlg', 'e => e.getBoundingClientRect().width'), 900)    # sebelumnya maksimal 640
             br.close()
 
     def test_rapikan_nama_file_nomor_surat_hal(self):
