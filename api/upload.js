@@ -1,5 +1,6 @@
 import { sql, handler, hariIni } from '../lib/db.js';
-import { mulaiUnggahan, idFolder, namaFileAman } from '../lib/drive.js';
+import { mulaiUnggahan, idFolder, ekstensi, namaFileAman } from '../lib/drive.js';
+import { namaBerkas } from '../lib/nama.js';
 
 // POST /api/upload?id=<id surat>  body JSON { nama: "<nama file asli>" }
 // Membuat folder bulan/jenis di Drive bila belum ada, lalu memberi alamat sesi unggah. Browser mengirim isi file langsung ke alamat itu
@@ -10,12 +11,14 @@ export default handler(async (req, res) => {
   if (!induk) return res.status(500).json({ error: 'DRIVE_FOLDER_ID belum diatur di server' });
   const asli = String(req.body?.nama || '').trim() || 'surat'; // nama bebas, tanpa pengecekan
 
-  const [s] = await sql.query('select id, nomor, jenis, to_char(tgl_surat,\'YYYY-MM-DD\') tgl_surat, to_char(tgl_masuk,\'YYYY-MM-DD\') tgl_masuk from surat where id = $1', [+req.query.id]);
+  const [s] = await sql.query('select id, nomor, perihal, jenis, to_char(tgl_surat,\'YYYY-MM-DD\') tgl_surat, to_char(tgl_masuk,\'YYYY-MM-DD\') tgl_masuk from surat where id = $1', [+req.query.id]);
   if (!s) return res.status(404).json({ error: 'Surat tidak ditemukan' });
 
   const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0];
   const origin = req.headers.origin || `${proto}://${req.headers.host}`;
-  const nama = namaFileAman(s.nomor ? `${s.nomor} - ${asli}` : asli);
+  // Nama di Drive mengikuti aturan penamaan surat (lib/nama.js) tanpa imbuhan apa pun; ekstensi tetap dari file yang diunggah.
+  const e = ekstensi(asli);
+  const nama = s.nomor ? namaBerkas(s, e ? '.' + e : '') : namaFileAman(asli);
   try {
     res.json(await mulaiUnggahan({ nama, jenis: s.jenis, tglSurat: s.tgl_surat || s.tgl_masuk || hariIni(), induk, origin }));
   } catch (e) { res.status(502).json({ error: e.message }); }

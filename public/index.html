@@ -131,7 +131,8 @@ label{display:block;margin:8px 0 2px;font-weight:600;font-size:12px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.fg .full{grid-column:1/-1}
 form input:not([type=checkbox]):not([type=radio]),form select,form textarea{width:100%}
 .nomor{font-size:17px;font-weight:700;background:rgba(80,200,120,.15);padding:10px 14px;border-radius:10px;margin-top:10px}
-.chips{margin-top:4px;display:flex;gap:6px}.chips span{cursor:pointer;font-size:11px;border:1px dashed var(--ib);border-radius:20px;padding:1px 9px;color:var(--mute)}
+.chips{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}.chips span.on{background:var(--a);border-color:transparent;color:#fff}
+.tj-list{margin-top:6px;max-height:220px;overflow:auto;border:1px solid var(--ib);border-radius:8px;padding:4px 8px}.tj-list label{display:flex;gap:8px;align-items:flex-start;margin:0;padding:3px 0;font-weight:400;cursor:pointer}.tj-list input{width:auto;margin-top:3px;flex:none}.tj-list label[hidden]{display:none}.tj textarea{margin-top:6px}.chips span{cursor:pointer;font-size:11px;border:1px dashed var(--ib);border-radius:20px;padding:1px 9px;color:var(--mute)}
 dialog{max-width:640px;width:96%;border-radius:16px;background:var(--s);color:var(--t);border:1px solid var(--bd);padding:18px 20px}
 dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16px}
 .ck{display:flex!important;gap:6px;align-items:center;font-weight:500!important;margin:3px 0!important}
@@ -282,13 +283,17 @@ const OPSI = {
 };
 const F = { q: '', unit: '', status: '', jenis: '', link: '' };
 const SRIKANDI = 'https://srikandi.arsip.go.id/pembuatan-naskah-keluar/registrasi-naskah-keluar';
-// Nama file hasil Rapikan: "<nomor surat>_<hal>.docx". Tanda yang tidak boleh di nama file (/ \ : * ? " < > |) diganti "-", hal dipotong bila terlalu panjang.
+// Penamaan file surat (download Rapikan; upload Drive di server memakai aturan yang sama, lihat lib/nama.js):
+// SD "SEK.3-KU.04.01-61_<hal>", ND "SEK.3-RT.01.01-134XI2026_<hal>" (tanpa garis miring), SK "<nomor>_SK_<hal>", SP "<nomor>_SP_<hal>".
 const bersihNama = (s) => String(s || '').replace(/[\\/:*?"<>|\r\n\t]+/g, '-').replace(/\s+/g, ' ').trim();
-const namaRapi = (r) => {
-  let hal = bersihNama(r.perihal);
-  if (hal.length > 90) hal = hal.slice(0, 90).replace(/\s+\S*$/, '');
-  return `${bersihNama(r.nomor)}_${hal}.docx`;
+const namaBerkas = (r, ext = '') => {
+  const nomor = r.jenis === 'Nota Dinas' ? String(r.nomor || '').replaceAll('/', '') : r.nomor;
+  const hal = bersihNama(r.perihal);
+  let nama = bersihNama(nomor) + (hal ? '_' + ({ 'Surat Keputusan': 'SK_', 'Surat Perintah': 'SP_' }[r.jenis] || '') + hal : '');
+  if (nama.length > 200) nama = nama.slice(0, 200).replace(/\s+\S*$/, '').trimEnd();
+  return nama + ext;
 };
+const namaRapi = (r) => namaBerkas(r, '.docx');
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
 let namaLogin = '', meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
 
@@ -381,6 +386,50 @@ const pil = (nama, label, opsi, nilai = '') => {
     <input name="${nama}_t" placeholder="Ketik manual" value="${lain ? esc(nilai) : ''}" style="margin-top:4px;${lain ? '' : 'display:none'}"></div>`;
 };
 const ambilPil = (f, nama) => { const s = f.elements[nama + '_s'].value; return s === '__lain' ? f.elements[nama + '_t'].value.trim() : s; };
+// Tujuan surat: bisa banyak (disimpan satu per baris di kolom tujuan). Tombol grup mencentang semua anggotanya.
+const tujuanWidget = (nilai = '') => {
+  const dipilih = new Set(String(nilai || '').split('\n').map((x) => x.trim()).filter(Boolean));
+  const lain = [...dipilih].filter((x) => !meta.tujuan.includes(x));
+  return `<div class="full tj"><label>Tujuan surat</label>
+    <div class="chips">${Object.entries(meta.grup_tujuan).map(([g, a]) => `<span data-grup="${esc(g)}">${esc(g)} (${a.length})</span>`).join('')}<span data-tj-kosong>Kosongkan</span></div>
+    <input type="search" class="tj-cari" placeholder="Cari nama atau jabatan…" style="margin-top:6px">
+    <div class="tj-list">${meta.tujuan.map((t) => `<label><input type="checkbox" value="${esc(t)}" ${dipilih.has(t) ? 'checked' : ''}> <span>${esc(t)}</span></label>`).join('')}</div>
+    <div class="sm tj-info"></div>
+    <textarea name="tujuan_lain" rows="2" placeholder="Tujuan lain di luar daftar (satu per baris)">${esc(lain.join('\n'))}</textarea></div>`;
+};
+const ambilTujuan = (f) => [...f.querySelectorAll('.tj-list input:checked')].map((c) => c.value)
+  .concat(f.elements.tujuan_lain.value.split('\n').map((x) => x.trim()).filter(Boolean)).join('\n');
+const segarTj = () => document.querySelectorAll('.tj').forEach((tj) => {
+  const dip = new Set([...tj.querySelectorAll('.tj-list input:checked')].map((c) => c.value));
+  tj.querySelector('.tj-info').textContent = dip.size ? `${dip.size} tujuan dipilih dari daftar` : 'Belum ada tujuan dipilih dari daftar';
+  tj.querySelectorAll('[data-grup]').forEach((c) => c.classList.toggle('on', meta.grup_tujuan[c.dataset.grup].every((x) => dip.has(x))));
+});
+document.addEventListener('click', (e) => {
+  const tj = e.target.closest?.('.tj');
+  if (!tj) return;
+  const kotak = [...tj.querySelectorAll('.tj-list input')];
+  if (e.target.dataset.grup) {
+    const anggota = new Set(meta.grup_tujuan[e.target.dataset.grup]), sub = kotak.filter((c) => anggota.has(c.value));
+    const semua = sub.every((c) => c.checked); // sudah terpilih semua -> klik lagi = batalkan grup
+    sub.forEach((c) => { c.checked = !semua; });
+    segarTj();
+  } else if ('tjKosong' in e.target.dataset) { kotak.forEach((c) => { c.checked = false; }); segarTj(); }
+});
+document.addEventListener('change', (e) => { if (e.target.closest?.('.tj-list')) segarTj(); });
+document.addEventListener('input', (e) => {
+  if (!e.target.classList?.contains('tj-cari')) return;
+  const k = e.target.value.trim().toLowerCase();
+  e.target.closest('.tj').querySelectorAll('.tj-list label').forEach((l) => { l.hidden = !!k && !l.textContent.toLowerCase().includes(k); });
+});
+// Sel tabel: satu tujuan tampil apa adanya; banyak tujuan diringkas (nama grup bila persis satu grup, selain itu tujuan pertama + jumlah sisanya).
+const selTujuan = (v) => {
+  const b = String(v || '').split('\n').filter(Boolean);
+  if (b.length < 2) return esc(v);
+  const grup = Object.entries(meta?.grup_tujuan || {}).find(([, a]) => a.length === b.length && a.every((x) => b.includes(x)));
+  const judul = esc(b.join('\n'));
+  return grup ? `<span title="${judul}"><b>${esc(grup[0])}</b><div class="sm">${b.length} tujuan</div></span>`
+    : `<span title="${judul}">${esc(b[0])}<div class="sm">+ ${b.length - 1} tujuan lainnya</div></span>`;
+};
 const T = (n, l, v = '', x = '') => `<div><label>${l}</label><input name="${n}" value="${esc(v)}" ${x}></div>`;
 const D = (n, l, v = '', x = '') => `<div><label>${l}</label><input type="date" name="${n}" value="${v || ''}" ${x}></div>`;
 const penerima = (v = '') => `<div><label>Penerima (boleh banyak, pisahkan koma)</label><input name="penerima" value="${esc(v)}">
@@ -502,7 +551,7 @@ async function load() {
     ${rows.map((r) => `<tr>
       <td><button class="lnk" data-id="${r.id}" title="Lihat / ubah">${esc(r.nomor || '(tanpa nomor)')}</button> ${r.nomor_luar ? '<span class="luar">NOMOR LUAR</span>' : ''}
         <div class="sm">${fmt(r.tgl_surat)}</div><span class="chip">${esc(r.unit)}</span> <b class="sm">${esc(r.jenis)}</b></td>
-      <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${esc(r.tujuan)}</td>
+      <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${selTujuan(r.tujuan)}</td>
       <td><div>${esc(r.pengirim) || '-'} <span class="sm" style="white-space:nowrap">${fmtP(r.tgl_kirim)}</span></div><div class="sm">→ ${esc(r.penerima) || '-'} <span style="white-space:nowrap">${fmtP(r.tgl_terima)}</span></div></td>
       <td>${arsipBtn(r)}</td><td>${badge(r.status)}</td>
       <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:900;font-size:15px">✎</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900;font-size:15px">🗑</button></td></tr>`).join('')}
@@ -550,14 +599,16 @@ async function nomorBaru() {
       <div id="b_luar" style="display:none"><label>Nomor surat dari pihak lain (diketik sendiri)</label><input name="nomor_manual" placeholder="mis. B-123/SJ/2026">
         <div class="sm">Tidak memakai urutan nomor Biro, jadi tidak akan bentrok. Nomor berawalan SEK.3- tidak boleh diketik di sini.</div></div>
       <div class="full"><label>Perihal</label><textarea name="perihal" rows="2" required></textarea></div>
-      ${pil('ttd', 'Penandatangan', OPSI.ttd)}${pil('tujuan', 'Tujuan surat', meta.tujuan.map((x) => [x, x]))}
-      ${pil('pengirim', 'Pengirim', OPSI.pengirim, pengirimLogin())}${penerima()}
+      ${pil('ttd', 'Penandatangan', OPSI.ttd)}${pil('pengirim', 'Pengirim', OPSI.pengirim, pengirimLogin())}
+      ${tujuanWidget()}
+      <div class="full">${penerima()}</div>
       ${D('tgl_kirim', 'Tanggal kirim', today)}${D('tgl_terima', 'Tanggal terima', today)}
     </div>
     <p class="sm">Pengirim terisi sesuai akun yang sedang masuk (bisa diganti lewat dropdown). Tanggal kirim dan terima terisi hari ini, silakan ubah bila berbeda. Link surat dan status diisi lewat Ubah setelah surat ditandatangani.</p>
     <p style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Tutup</button><button class="p" id="simpan">Ambil nomor</button></p>
     <div id="out"></div></form>`;
   const f = $('#f');
+  segarTj();
   let tm;
   const pratinjau = () => {
     clearTimeout(tm);
@@ -586,7 +637,7 @@ async function nomorBaru() {
     b.disabled = true; // cegah klik ganda = dua nomor
     try {
       const body = { tgl_masuk: f.tgl_masuk.value, tgl_surat: f.tgl_surat.value, jenis: f.jenis.value, kode: f.kode.value, perihal: f.perihal.value,
-        asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilPil(f, 'tujuan'), pengirim: ambilPil(f, 'pengirim'),
+        asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'),
         tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, nomor_manual: luar ? f.nomor_manual.value : '' };
       const r = await (await api('surat', { method: 'POST', body: JSON.stringify(body) })).json();
       $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div><p class="sm">Status: ${esc(r.status)}.</p>`;
@@ -607,9 +658,10 @@ function edit(r) {
     <div class="fg">
       <div class="full">${T('perihal', 'Perihal', r.perihal, 'required')}</div>
       ${pil('asal', 'Asal surat', OPSI.asal, r.asal || '')}${pil('ttd', 'Penandatangan', OPSI.ttd, r.penandatangan || '')}
-      ${pil('tujuan', 'Tujuan surat', meta.tujuan.map((x) => [x, x]), r.tujuan || '')}${pil('pengirim', 'Pengirim', OPSI.pengirim, r.pengirim || '')}
-      ${D('tgl_masuk', 'Tanggal masuk', r.tgl_masuk)}${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}
-      ${penerima(r.penerima || '')}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
+      ${tujuanWidget(r.tujuan)}
+      ${pil('pengirim', 'Pengirim', OPSI.pengirim, r.pengirim || '')}${D('tgl_masuk', 'Tanggal masuk', r.tgl_masuk)}
+      ${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
+      <div class="full">${penerima(r.penerima || '')}</div>
       <div class="full">${T('link', 'Link surat (Google Drive)', r.link)}</div>
       <div class="full"><label>Upload surat ke Google Drive</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="up_file"><button type="button" id="up_btn">⬆ Upload</button></div>
@@ -622,6 +674,7 @@ function edit(r) {
     <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><button type="button" class="x" id="hps">🗑 Hapus</button>
       <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
+  segarTj();
   $('#hps').onclick = () => hapus(r);
   $('#up_btn').onclick = async () => {
     const file = $('#up_file').files[0], info = $('#up_info'), btn = $('#up_btn');
@@ -647,7 +700,7 @@ function edit(r) {
   };
   f.onsubmit = async (e) => {
     e.preventDefault();
-    const b = { perihal: f.perihal.value, asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilPil(f, 'tujuan'), pengirim: ambilPil(f, 'pengirim'),
+    const b = { perihal: f.perihal.value, asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'),
       tgl_masuk: f.tgl_masuk.value, tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, link: f.link.value, ket: f.ket.value,
       arsip: f.arsip.value, status: f.status.value, pimti_madya: f.pimti_madya.value };
     for (const [k] of CHK) b[k] = f.elements[k].checked;
