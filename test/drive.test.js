@@ -60,9 +60,15 @@ test('mulaiUnggahan membuat bulan lalu jenis, memakai ulang folder, dan memberi 
   assert.equal(folder.length, 3);
 });
 
-test('mulaiUnggahan menolak jenis file, jenis naskah, dan tanggal yang salah', async () => {
+test('nama file bebas, tanpa ekstensi pun diterima', async () => {
+  const { f, log } = googlePalsu();
+  const p = { nama: 'surat tanpa ekstensi', jenis: 'Surat Keputusan', tglSurat: '2026-05-01', induk: 'ROOT', origin: 'x' };
+  await mulaiUnggahan(p, f);
+  assert.equal(log.find((x) => x.origin).mime, 'application/octet-stream');
+});
+
+test('mulaiUnggahan menolak jenis naskah dan tanggal yang salah', async () => {
   const p = { nama: 'a.pdf', jenis: 'Nota Dinas', tglSurat: '2026-03-10', induk: 'ROOT', origin: 'x' };
-  await assert.rejects(mulaiUnggahan({ ...p, nama: 'a.exe' }, () => {}), /tidak didukung/);
   await assert.rejects(mulaiUnggahan({ ...p, jenis: 'X' }, () => {}), /tidak dikenal/);
   await assert.rejects(mulaiUnggahan({ ...p, tglSurat: '' }, () => {}), /Tanggal surat/);
 });

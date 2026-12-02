@@ -21,7 +21,7 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
 5. Buka URL Vercel, masukkan username dan password di halaman login.
 
 ## Google Drive (upload surat)
-Di form **Ubah** ada tombol **Upload**: file surat (PDF, Word, JPG, PNG, tanpa batas ukuran dari aplikasi) disimpan ke Drive Anda dan kolom **Link surat** terisi otomatis. Susunan folder dibuat sendiri bila belum ada:
+Di form **Ubah** ada tombol **Upload**: file surat (nama dan jenis file bebas, tanpa batas ukuran dari aplikasi) disimpan ke Drive Anda dan kolom **Link surat** terisi otomatis. Susunan folder dibuat sendiri bila belum ada:
 
 ```
 <folder induk>/01 Januari .. 12 Desember/Nota Dinas & Surat Dinas | Surat Keputusan | Surat Perintah/<nomor surat> - <nama file>
