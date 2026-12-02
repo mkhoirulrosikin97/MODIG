@@ -313,6 +313,86 @@ class VersiPimpinan(unittest.TestCase):
         hasil, _ = R.rapikan(nota_dinas(), 'Surat Keputusan', lengkap=False)
         self.assertEqual(round(buka(hasil).sections[0].page_width.inches, 1), 8.5)   # hanya ukuran kertas, tanpa memerlukan nomor
 
+SURAT_MASUK = [
+    'KEMENTERIAN HAK ASASI MANUSIA', 'INSPEKTORAT JENDERAL', 'Jakarta, 2 Desember 2026', 'Nomor : SEK.5-KU.01.02-33/XII/2026', 'Sifat : Segera',
+    'Lampiran : -', 'Hal : Rapat Sosialisasi Anti', 'Korupsi di Lingkungan Kementerian', 'Yth. Kepala Biro Keuangan dan BMN', 'di Jakarta',
+    'Dengan hormat, sesuai Peraturan Nomor 1 Tahun 2024 kami mengundang Saudara.', 'Jakarta, 2 Desember 2026', 'Plt. Sekretaris Inspektorat Jenderal,',
+    'Nama Pejabat', 'Tembusan:']
+
+
+def surat_masuk_docx(baris=SURAT_MASUK):
+    d = Document()
+    for b in baris:
+        d.add_paragraph(b)
+    o = io.BytesIO(); d.save(o)
+    return o.getvalue()
+
+
+class SuratMasukBaca(unittest.TestCase):
+    def cek(self, h):
+        self.assertEqual(h['sifat'], ['Segera'])
+        self.assertEqual(h['nomor_surat'], 'SEK.5-KU.01.02-33/XII/2026')
+        self.assertEqual(h['tgl_surat'], '2026-12-02')
+        self.assertEqual(h['asal'], 'Plt. Sekretaris Inspektorat Jenderal')
+        self.assertEqual(h['perihal'], 'Rapat Sosialisasi Anti Korupsi di Lingkungan Kementerian')
+        self.assertEqual(h['catatan'], [])
+
+    def test_dari_word(self):
+        self.cek(R.ekstrak_masuk(R.teks_surat(surat_masuk_docx())))
+
+    def test_dari_pdf(self):
+        try:
+            from reportlab.pdfgen import canvas
+        except ImportError:
+            self.skipTest('reportlab tidak terpasang')
+        o = io.BytesIO(); c = canvas.Canvas(o)
+        for i, b in enumerate(SURAT_MASUK):
+            c.drawString(60, 800 - i * 18, b)
+        c.save()
+        self.cek(R.ekstrak_masuk(R.teks_surat(o.getvalue())))
+
+    def test_label_terpisah_dan_sifat_ganda(self):
+        h = R.ekstrak_masuk('Nomor\n: B-12/SJ/2026\nSifat : Penting dan Rahasia\nHal\n: Undangan\nJakarta, 5 Januari 2027\nKepala Biro Umum,\nBudi')
+        self.assertEqual((h['nomor_surat'], h['sifat'], h['perihal'], h['tgl_surat'], h['asal']),
+                         ('B-12/SJ/2026', ['Penting', 'Rahasia'], 'Undangan', '2027-01-05', 'Kepala Biro Umum'))
+
+    def test_atas_nama_dan_sangat_segera(self):
+        h = R.ekstrak_masuk('Nomor : 1/2\nSifat : Sangat Segera\nJakarta, 1 Maret 2026\na.n. Menteri Hak Asasi Manusia\nSekretaris Jenderal,\nNama')
+        self.assertEqual((h['sifat'], h['asal']), (['Segera'], 'a.n. Menteri Hak Asasi Manusia Sekretaris Jenderal'))
+
+    def test_tanpa_sifat_dianggap_biasa_dan_dicatat(self):
+        h = R.ekstrak_masuk('Nomor : 1/2\nHal : Uji\nJakarta, 1 Maret 2026')
+        self.assertEqual(h['sifat'], ['Biasa'])
+        self.assertTrue(any('Sifat' in x for x in h['catatan']))
+
+    def test_scan_tanpa_teks_dan_format_tak_didukung(self):
+        self.assertTrue(R.ekstrak_masuk('')['catatan'])
+        with self.assertRaises(R.Galat):
+            R.teks_surat(b'GIF89a....')
+
+
+class DisposisiXlsx(unittest.TestCase):
+    D = dict(indeks='1466/SEK.3/XI/2026', tgl_diterima='2026-12-01', sifat=['Biasa', 'Segera'], nomor_surat='SEK.5-KU.01.02-33/XII/2026',
+             tgl_surat='2026-12-02', asal='Plt Sekretaris Inspektorat Jenderal', perihal='Rapat Sosialisasi Anti Korupsi')
+
+    def test_isi_lembar(self):
+        from openpyxl import load_workbook
+        ws = load_workbook(io.BytesIO(R.buat_disposisi(self.D))).active
+        self.assertEqual(ws['E3'].value, '1466/SEK.3/XI/2026')
+        self.assertEqual(ws['A5'].value, '01 Desember 2026')
+        self.assertEqual((ws['B4'].value, ws['C4'].value, ws['B5'].value, ws['C5'].value), ('☑ Biasa', '☐ Penting', '☐ Rahasia', '☑ Segera'))
+        self.assertEqual((ws['B6'].value, ws['B7'].value, ws['B8'].value), ('SEK.5-KU.01.02-33/XII/2026', '02 Desember 2026', 'Plt Sekretaris Inspektorat Jenderal'))
+        self.assertEqual(ws['A10'].value, 'Rapat Sosialisasi Anti Korupsi')
+        semua = [c.value for r in ws.iter_rows() for c in r if c.value]
+        for t in R.DISPO_PILIHAN + R.DISPO_TUJUAN[:-1]:
+            self.assertIn('☐ ' + t, semua)
+
+    def test_tanggal_kosong_tidak_error(self):
+        from openpyxl import load_workbook
+        ws = load_workbook(io.BytesIO(R.buat_disposisi(dict(self.D, tgl_surat=None, asal=None)))).active
+        self.assertIn(ws['B7'].value, (None, ''))
+
+
 class Sesi(unittest.TestCase):
     # Vektor dari lib/auth.js (test/auth.test.js): password "rahasia-uji", exp 1000604800.
     TOKEN = '1000604800.82c0809381e163a8b2b5700b6596d7f77e2c231f78b8dcdca5ffe17d212af67c'

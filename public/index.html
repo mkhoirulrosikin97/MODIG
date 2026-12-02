@@ -138,6 +138,11 @@ dialog{max-width:640px;width:96%;border-radius:16px;background:var(--s);color:va
 dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16px}
 .ck{display:flex!important;gap:6px;align-items:center;font-weight:500!important;margin:3px 0!important}
 .mode{display:flex;gap:16px;margin:6px 0}.mode label{font-weight:500;display:flex;gap:6px;align-items:center;margin:0}
+/* Surat Masuk */
+.sm-sifat{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 10px}.sm-sifat label{display:flex;gap:6px;align-items:center;font-weight:500;margin:0;cursor:pointer}.sm-sifat input{width:auto}
+.sm-cat{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 14%,transparent);font-size:12px;line-height:1.5}.sm-cat:empty{display:none}
+.sm-idx{display:inline-block;margin-top:4px;padding:5px 12px;border-radius:8px;background:#0b0b0b;color:#fff;font-weight:700;font-size:13px;letter-spacing:.02em}
+.sm-aksi{display:flex;gap:6px}
 /* Referensi & Template: kartu berkotak, bukan daftar memanjang */
 .rf-sec{margin:0 0 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
 .rf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:26px}
@@ -251,6 +256,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
     <nav>
       <button data-v="dashboard">▦ Dashboard</button>
       <button data-v="arsip">🗄 Arsip</button>
+      <button data-v="suratmasuk">📥 Surat Masuk</button>
       <button data-v="rapikan">📝 Rapikan Word</button>
       <button data-v="srikandi">📤 Isi Srikandi</button>
       <button data-v="referensi">📚 Referensi &amp; Template</button>
@@ -722,6 +728,103 @@ function edit(r) {
   $('#dlg').showModal();
 }
 
+/* ---------- Surat Masuk: Lembar Disposisi ---------- */
+const SIFAT_MASUK = ['Biasa', 'Penting', 'Rahasia', 'Segera'];
+const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+// Nomor indeks/agenda = <urut>/SEK.3/<bulan romawi>/<tahun>, bulan dan tahun dari tanggal diterima (sama dengan lib/disposisi.js).
+const kodeIndeks = (urut, tgl) => `${urut}/SEK.3/${ROMAWI[+tgl.slice(5, 7) - 1]}/${tgl.slice(0, 4)}`;
+async function unduhDisposisi(d) {
+  const res = await (await api('rapikan', { method: 'POST', body: JSON.stringify({ aksi: 'disposisi', indeks: d.indeks, tgl_diterima: d.tgl_diterima, sifat: d.sifat,
+    nomor_surat: d.nomor_surat, tgl_surat: d.tgl_surat, asal: d.asal, perihal: d.perihal }) })).json();
+  const bin = atob(res.file), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = `Disposisi ${d.indeks.replaceAll('/', '-')}.xlsx`;
+  a.click();
+}
+async function suratmasuk() {
+  let tahun = +hariIni().slice(0, 4), data = await get('suratmasuk?tahun=' + tahun);
+  $('#v').innerHTML = `<div class="head"><div><h2>Surat Masuk</h2><div class="sub">Unggah surat masuk, data terbaca otomatis, lalu unduh Lembar Disposisi (.xlsx)</div></div></div>
+    <div class="card"><h3>Buat lembar disposisi</h3>
+      <label>File surat masuk (PDF atau Word, maks. 3 MB) <span class="sm">· boleh dikosongkan dan isi manual</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="sm_f" accept=".pdf,.docx"><button type="button" id="sm_baca">🔍 Baca surat</button></div>
+      <div class="sm-cat" id="sm_cat"></div>
+      <form id="smf" style="margin-top:14px"><div class="fg">
+        ${D('tgl_diterima', 'Tanggal diterima', hariIni(), 'required')}
+        <div><label>Nomor indeks (urutan)</label><input type="number" name="no_indeks" min="1" step="1" required><div class="sm" id="sm_hint"></div></div>
+        <div class="full"><label>Sifat surat</label><div class="sm-sifat">${SIFAT_MASUK.map((x) => `<label><input type="checkbox" name="sifat" value="${x}" ${x === 'Biasa' ? 'checked' : ''}> ${x}</label>`).join('')}</div></div>
+        ${T('nomor_surat', 'Nomor surat')}${D('tgl_surat', 'Tanggal surat')}
+        <div class="full">${T('asal', 'Asal (jabatan penandatangan)')}</div>
+        <div class="full"><label>Isi ringkas (perihal)</label><textarea name="perihal" rows="2"></textarea></div>
+      </div>
+      <div>Indeks Kode/Agenda: <span class="sm-idx" id="sm_idx"></span></div>
+      <p><button class="p" id="sm_go">Buat &amp; unduh disposisi</button></p></form></div>
+    <div class="card tb"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3><div id="sm_tbl"></div></div>`;
+  const f = $('#smf');
+  const segarIndeks = () => {
+    const n = f.no_indeks.value, t = f.tgl_diterima.value;
+    $('#sm_idx').textContent = n && /^\d{4}-\d{2}-\d{2}$/.test(t) ? kodeIndeks(n, t) : '-';
+  };
+  const siapNomor = () => {   // nomor berikutnya = terbesar di tahun itu + 1; bila tahun ini belum ada, isi nomor pertamanya sendiri
+    f.no_indeks.value = data.saran;
+    $('#sm_hint').textContent = data.ada_nomor ? `Otomatis nomor berikutnya (terakhir ${data.saran - 1}). Boleh diubah.` : `Belum ada nomor indeks di tahun ${data.tahun}. Isi nomor pertama sesuai buku agenda; berikutnya otomatis.`;
+    segarIndeks();
+  };
+  const tabel = () => {
+    $('#sm_th').innerHTML = [...new Set([data.tahun, +hariIni().slice(0, 4), ...data.tahun_ada])].sort((a, b) => b - a).map((y) => `<option ${y === data.tahun ? 'selected' : ''}>${y}</option>`).join('');
+    $('#sm_tbl').innerHTML = data.rows.length ? `<div class="wrap table-responsive"><table class="table table-hover table-striped"><thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th></th></tr></thead>
+      ${data.rows.map((r) => `<tr><td><b>${esc(r.indeks)}</b></td><td>${fmt(r.tgl_diterima)}</td><td>${esc(r.nomor_surat) || '-'}<div class="sm">${esc(r.asal)}</div></td><td>${esc(r.perihal)}</td><td>${esc(r.sifat.join(', '))}</td>
+        <td><span class="sm-aksi"><button class="ic" data-unduh="${r.id}" title="Unduh disposisi">⬇</button><button class="ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900">🗑</button></span></td></tr>`).join('')}</table></div>`
+      : `<p class="sm">Belum ada surat masuk di tahun ${data.tahun}.</p>`;
+  };
+  const muat = async () => { data = await get('suratmasuk?tahun=' + tahun); siapNomor(); tabel(); };
+  siapNomor(); tabel();
+  f.no_indeks.oninput = segarIndeks; f.tgl_diterima.oninput = segarIndeks;
+  $('#sm_th').onchange = async (e) => { tahun = +e.target.value; await muat().catch(gagal); };
+
+  $('#sm_baca').onclick = async (e) => {
+    const file = $('#sm_f').files[0];
+    if (!file) return toast('Pilih file surat dulu', 'err');
+    if (file.size > 3e6) return toast('File terlalu besar (maksimal 3 MB), isi data manual', 'err');
+    e.target.disabled = true; $('#sm_cat').textContent = 'Membaca surat…';
+    try {
+      const d = await (await api('rapikan', { method: 'POST', body: JSON.stringify({ aksi: 'baca_masuk', file: await baca64(file) }) })).json();
+      f.querySelectorAll('[name=sifat]').forEach((c) => { c.checked = d.sifat.includes(c.value); });
+      f.nomor_surat.value = d.nomor_surat; f.tgl_surat.value = d.tgl_surat; f.asal.value = d.asal; f.perihal.value = d.perihal;
+      $('#sm_cat').innerHTML = d.catatan.length ? '<b>Periksa:</b> ' + d.catatan.map(esc).join(' · ') : '';
+      toast('Surat dibaca, periksa isiannya sebelum dibuat');
+    } catch (err) { $('#sm_cat').textContent = ''; gagal(err); }
+    e.target.disabled = false;
+  };
+
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const b = { tgl_diterima: f.tgl_diterima.value, no_indeks: f.no_indeks.value, sifat: [...f.querySelectorAll('[name=sifat]:checked')].map((c) => c.value),
+      nomor_surat: f.nomor_surat.value, tgl_surat: f.tgl_surat.value, asal: f.asal.value, perihal: f.perihal.value };
+    if (!b.sifat.length) return toast('Pilih sifat surat', 'err');
+    $('#sm_go').disabled = true;
+    try {
+      const r = await (await api('suratmasuk', { method: 'POST', body: JSON.stringify(b) })).json();
+      await unduhDisposisi(r);
+      toast(`Disposisi ${r.indeks} dibuat dan diunduh`);
+      f.reset(); $('#sm_f').value = ''; $('#sm_cat').textContent = ''; f.tgl_diterima.value = hariIni();
+      tahun = +r.tgl_diterima.slice(0, 4); await muat();
+    } catch (err) { gagal(err); }
+    $('#sm_go').disabled = false;
+  };
+
+  $('#sm_tbl').onclick = async (e) => {
+    const t = e.target.closest('button'), r = t && data.rows.find((x) => x.id === +(t.dataset.unduh || t.dataset.hapus));
+    if (!r) return;
+    try {
+      if (t.dataset.unduh) { await unduhDisposisi(r); return; }
+      if (!(await tanya({ judul: 'Hapus surat masuk?', isi: `Indeks ${r.indeks} akan dihapus dari riwayat. Nomor indeks yang paling akhir akan dipakai lagi oleh surat berikutnya.`, ya: 'Ya, hapus', bahaya: true }))) return;
+      await api('suratmasuk?id=' + r.id, { method: 'DELETE' }); toast('Berhasil dihapus'); await muat();
+    } catch (err) { gagal(err); }
+  };
+}
+
 /* ---------- Rapikan Word ---------- */
 // Dua versi dalam satu menu: "pimpinan" (tanpa nomor, tanggal surat, kode ${ttd_pengirim}) dan "srikandi" (lengkap).
 async function rapikan() {
@@ -888,7 +991,7 @@ async function referensi() {
 }
 
 /* ---------- Navigasi & tema ---------- */
-const views = { dashboard, arsip, rapikan, srikandi, referensi };
+const views = { dashboard, arsip, suratmasuk, rapikan, srikandi, referensi };
 function go(name) {
   cur = name;
   charts.forEach((c) => c.destroy()); charts = [];

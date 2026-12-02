@@ -33,9 +33,17 @@ class Aplikasi(unittest.TestCase):
             self.log.append((r.method, u.path, q, r.post_data))
             if u.path == '/api/auth': body = dict(masuk=self.masuk, nama='budi')
             elif u.path == '/api/info': body = INFO
+            elif u.path == '/api/suratmasuk':
+                if r.method == 'POST':
+                    b = json.loads(r.post_data); tgl = b['tgl_diterima']; self.mk_post = b
+                    romawi = 'I II III IV V VI VII VIII IX X XI XII'.split()[int(tgl[5:7]) - 1]
+                    body = dict(b, id=2, tahun=int(tgl[:4]), no_indeks=int(b['no_indeks']), indeks=f"{b['no_indeks']}/SEK.3/{romawi}/{tgl[:4]}")
+                else: body = dict(tahun=2026, rows=[], saran=1467, ada_nomor=True, tahun_ada=[2026])
             elif u.path == '/api/rapikan':
                 b = json.loads(r.post_data)
                 if b.get('aksi') == 'baca': body = R.baca(base64.b64decode(b['file']))
+                elif b.get('aksi') == 'baca_masuk': body = R.ekstrak_masuk(R.teks_surat(base64.b64decode(b['file'])))
+                elif b.get('aksi') == 'disposisi': body = dict(file=base64.b64encode(R.buat_disposisi(b)).decode())
                 else:
                     hasil, lap = R.rapikan(base64.b64decode(b['file']), b['jenis'], b.get('nomor'), b.get('tgl_surat'), b.get('lengkap') is not False)
                     body = dict(file=base64.b64encode(hasil).decode(), laporan=lap)
@@ -61,7 +69,7 @@ class Aplikasi(unittest.TestCase):
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)
             pg.wait_for_selector('.pantau')
-            self.assertEqual(pg.locator('[data-v]').all_inner_texts(), ['▦ Dashboard', '🗄 Arsip', '📝 Rapikan Word', '📤 Isi Srikandi', '📚 Referensi & Template'])
+            self.assertEqual(pg.locator('[data-v]').all_inner_texts(), ['▦ Dashboard', '🗄 Arsip', '📥 Surat Masuk', '📝 Rapikan Word', '📤 Isi Srikandi', '📚 Referensi & Template'])
             self.assertIn('Belum diunggah suratnya', pg.inner_text('#v'))
             pg.click('[data-lihat], .pantau .lnk')          # klik nomor di daftar pantauan -> Arsip tersaring
             pg.wait_for_selector('#tbl table')
@@ -256,6 +264,33 @@ class Aplikasi(unittest.TestCase):
             br, ctx, pg = self.buka(p)
             pg.click('[data-v=arsip]'); pg.wait_for_selector('#tbl table'); pg.click('#nb'); pg.wait_for_selector('#f')
             self.assertGreater(pg.eval_on_selector('#dlg', 'e => e.getBoundingClientRect().width'), 900)    # sebelumnya maksimal 640
+            br.close()
+
+    def test_surat_masuk_baca_buat_dan_unduh_disposisi(self):
+        import io, tempfile
+        from openpyxl import load_workbook
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=suratmasuk]'); pg.wait_for_selector('#smf')
+            hari = pg.evaluate("new Date().toLocaleDateString('en-CA')")
+            self.assertEqual(pg.input_value('[name=tgl_diterima]'), hari)                # tanggal diterima otomatis hari ini
+            self.assertEqual(pg.input_value('[name=no_indeks]'), '1467')                 # nomor indeks otomatis berikutnya
+            pg.fill('[name=tgl_diterima]', '2026-11-20')
+            self.assertEqual(pg.inner_text('#sm_idx'), '1467/SEK.3/XI/2026')             # bulan romawi, tahun sesuai tanggal diterima
+            f = pathlib.Path(tempfile.mkdtemp()) / 'surat.docx'; f.write_bytes(TR.surat_masuk_docx())
+            pg.set_input_files('#sm_f', str(f)); pg.click('#sm_baca'); pg.wait_for_function("document.querySelector('[name=perihal]').value !== ''")
+            self.assertEqual(pg.eval_on_selector_all('[name=sifat]:checked', 'e => e.map(c => c.value)'), ['Segera'])
+            self.assertEqual(pg.input_value('[name=nomor_surat]'), 'SEK.5-KU.01.02-33/XII/2026')
+            self.assertEqual(pg.input_value('[name=tgl_surat]'), '2026-12-02')
+            self.assertEqual(pg.input_value('[name=asal]'), 'Plt. Sekretaris Inspektorat Jenderal')
+            self.assertEqual(pg.input_value('[name=perihal]'), 'Rapat Sosialisasi Anti Korupsi di Lingkungan Kementerian')
+            with pg.expect_download() as dl:
+                pg.click('#sm_go')
+            self.assertEqual(dl.value.suggested_filename, 'Disposisi 1467-SEK.3-XI-2026.xlsx')
+            hasil = pathlib.Path(tempfile.mkdtemp()) / 'd.xlsx'; dl.value.save_as(hasil)
+            ws = load_workbook(hasil).active
+            self.assertEqual((ws['E3'].value, ws['A5'].value, ws['C5'].value), ('1467/SEK.3/XI/2026', '20 November 2026', '☑ Segera'))
+            self.assertEqual(self.mk_post['sifat'], ['Segera'])
             br.close()
 
     def test_rapikan_nama_file_nomor_surat_hal(self):

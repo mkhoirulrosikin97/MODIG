@@ -535,6 +535,203 @@ def baca(data):
     return hasil
 
 
+# ---------- Surat masuk: baca isi surat untuk Lembar Disposisi ----------
+SIFAT = ['Biasa', 'Penting', 'Rahasia', 'Segera']
+_BLN_RE = 'Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember'
+TGL_RE = re.compile(rf'(\d{{1,2}})\s+({_BLN_RE})\s+(\d{{4}})', re.I)
+JABATAN_RE = re.compile(r'\b(a\.?n\.?|u\.?b\.?|plt|plh|pj|kepala|direktur|sekretaris|inspektur|menteri|wakil|ketua|koordinator|jenderal|kepala biro|kantor|biro|pusat|bagian|subbagian|pelaksana)\b', re.I)
+LABEL_SAJA = re.compile(r'^(Nomor|Sifat|Lampiran|Hal|Perihal)\s*[:：]?$', re.I)
+BERHENTI_HAL = re.compile(r'^(Yth|Kepada|Lampiran|Sifat|Nomor|Dengan|Sehubungan|di\s|Jakarta)', re.I)
+
+
+def teks_surat(data):
+    """Teks dari PDF (lapisan teks) atau Word. PDF hasil scan tidak punya teks, jadi hasilnya kosong."""
+    if data[:4] == b'%PDF':
+        try:
+            from pypdf import PdfReader
+            baris = [(p.extract_text() or '') for p in PdfReader(io.BytesIO(data)).pages[:6]]
+        except Exception as e:
+            raise Galat('PDF tidak bisa dibaca (rusak atau terkunci sandi). Isi data manual.') from e
+        return '\n'.join(baris)
+    if zipfile.is_zipfile(io.BytesIO(data)):
+        doc = buka(data)
+        baris = [p.text for p in doc.paragraphs]
+        for t in doc.tables:
+            for r in t.rows:
+                baris.extend(c.text for c in r.cells)
+        return '\n'.join(baris)
+    raise Galat('Format file belum bisa dibaca otomatis (pakai PDF atau Word). Isi data manual.')
+
+
+def _baris_bersih(teks):
+    ls = [re.sub(r'\s+', ' ', l.replace('\xa0', ' ')).strip() for l in teks.splitlines()]
+    ls = [l for l in ls if l]
+    hasil, i = [], 0
+    while i < len(ls):   # PDF kadang memecah "Nomor : X" jadi beberapa baris
+        l = ls[i]
+        if LABEL_SAJA.match(l) and i + 1 < len(ls) and (ls[i + 1].startswith((':', '：')) or l.endswith((':', '：'))) and not LABEL_SAJA.match(ls[i + 1]):
+            l = l.rstrip(':：').strip() + ' : ' + ls[i + 1].lstrip(':：').strip(); i += 1
+        hasil.append(l); i += 1
+    return hasil
+
+
+def _iso(m):
+    return f'{int(m.group(3)):04d}-{[b.lower() for b in _BLN_RE.split("|")].index(m.group(2).lower()) + 1:02d}-{int(m.group(1)):02d}'
+
+
+def ekstrak_masuk(teks):
+    """Tebak isian Lembar Disposisi dari teks surat: sifat, nomor, tanggal surat, asal (jabatan penandatangan), perihal. Selalu diperiksa pengguna."""
+    ls, catatan = _baris_bersih(teks), []
+    if not ls:
+        return dict(sifat=[], nomor_surat='', tgl_surat='', asal='', perihal='',
+                    catatan=['Tidak ada teks yang bisa dibaca (kemungkinan hasil scan). Isi data manual.'])
+
+    def nilai(label):
+        for i, l in enumerate(ls):
+            m = re.match(rf'^(?:{label})\s*[:：]\s*(.*)$', l, re.I)
+            if m:
+                return i, m.group(1).strip()
+        return None, ''
+
+    _, sf = nilai('Sifat')
+    sifat = [x for x in SIFAT if re.search(rf'\b{x}\b', sf, re.I)]
+    if not sifat:
+        catatan.append('Sifat surat tidak terbaca' + (f' ("{sf}")' if sf else '') + ', diisi Biasa. Periksa.')
+        sifat = ['Biasa']
+
+    _, nomor = nilai('Nomor|No\\.?')
+    nomor = re.split(r'\s+(?=[A-Z][a-z]+,\s*\d)', nomor)[0].strip()
+    if not nomor:
+        catatan.append('Nomor surat tidak terbaca.')
+
+    i, hal = nilai('Hal|Perihal')
+    if i is not None:
+        for l in ls[i + 1:i + 4]:
+            if BERHENTI_HAL.match(l) or LABEL_SAJA.match(l):
+                break
+            hal += ' ' + l
+    hal = hal.strip()
+    if not hal:
+        catatan.append('Perihal tidak terbaca.')
+
+    tgl, asal = '', ''
+    for i, l in enumerate(ls):
+        m = re.match(r'^[A-Za-z .]+,\s*' + TGL_RE.pattern + r'$', l, re.I)
+        if not m:
+            continue
+        mt = TGL_RE.search(l)
+        tgl = tgl or _iso(mt)
+        jab = []
+        for nxt in ls[i + 1:i + 5]:
+            if JABATAN_RE.search(nxt) and not nxt.lower().startswith(('tembusan', 'dokumen')):
+                jab.append(nxt.rstrip(',').strip())
+            else:
+                break
+        if jab:
+            asal = ' '.join(jab)
+            break
+    if not tgl:
+        m = TGL_RE.search(teks)
+        tgl = _iso(m) if m else ''
+    if not tgl:
+        catatan.append('Tanggal surat tidak terbaca.')
+    if not asal:
+        for l in reversed(ls):
+            if l.endswith(',') and JABATAN_RE.search(l):
+                asal = l.rstrip(',').strip(); break
+    if not asal:
+        catatan.append('Asal (jabatan penandatangan) tidak terbaca.')
+    return dict(sifat=sifat, nomor_surat=nomor, tgl_surat=tgl, asal=asal, perihal=hal, catatan=catatan)
+
+
+# Isi tetap Lembar Disposisi. Ubah daftar ini bila ada pergantian pegawai atau pilihan disposisi.
+DISPO_JUDUL = ('LEMBAR DISPOSISI', 'KEPALA BIRO KEUANGAN DAN BMN')
+DISPO_PILIHAN = ['Siapkan Bahan / Telaah / Jawaban', 'Untuk perhatian / Diketahui', 'Pelajari dan Koordinasikan', 'Diproses / Ditindaklanjuti',
+                 'Difasilitasi', 'Wakili', 'Dampingi Saya', 'Jadwalkan', 'Arsipkan / File']
+DISPO_TUJUAN = ['Kabag Keuangan', 'Kabag Barang Milik Negara', 'Kepala Subbagian Tata Usaha', 'Estorina Lambok D', 'Lianfi Ratna Pury',
+                'Taufiq Hidayat', 'Efran Siswanto', 'Suganda Parmanto Tanjung', '...................................']
+
+
+def tgl_indo_iso(iso):
+    return f'{iso[8:10]} {BULAN[int(iso[5:7]) - 1]} {iso[:4]}' if re.fullmatch(r'\d{4}-\d{2}-\d{2}', iso or '') else ''
+
+
+def buat_disposisi(d):
+    """Lembar Disposisi (.xlsx) dari d = {indeks, tgl_diterima, sifat[], nomor_surat, tgl_surat, asal, perihal}."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import range_boundaries
+    wb = Workbook(); ws = wb.active; ws.title = 'Disposisi'
+    for kol, w in zip('ABCDEF', (18, 17, 16, 17, 17, 14)):
+        ws.column_dimensions[kol].width = w
+    tipis = Side(style='thin', color='000000')
+    sifat = set(d.get('sifat') or [])
+
+    def blok(rng, teks='', bold=False, italic=False, size=10, h='left', v='center', indent=0, putih=False, hitam=False, gabung=True):
+        k1, b1, k2, b2 = range_boundaries(rng if ':' in rng else f'{rng}:{rng}')
+        if gabung and (k1, b1) != (k2, b2):
+            ws.merge_cells(start_row=b1, start_column=k1, end_row=b2, end_column=k2)
+        c = ws.cell(b1, k1); c.value = teks
+        c.font = Font(name='Arial', size=size, bold=bold, italic=italic, color='FFFFFF' if putih else '000000')
+        c.alignment = Alignment(horizontal=h, vertical=v, wrap_text=True, indent=indent)
+        for r in range(b1, b2 + 1):
+            for k in range(k1, k2 + 1):
+                t = ws.cell(r, k)
+                if hitam:
+                    t.fill = PatternFill('solid', fgColor='000000')
+                t.border = Border(top=tipis if r == b1 else None, bottom=tipis if r == b2 else None, left=tipis if k == k1 else None, right=tipis if k == k2 else None)
+
+    def tinggi(baris, h):
+        for r in baris if isinstance(baris, range) else (baris,):
+            ws.row_dimensions[r].height = h
+
+    blok('A1:F1', 'KEMENTERIAN HAK ASASI MANUSIA REPUBLIK INDONESIA', bold=True, size=12, h='center'); tinggi(1, 28)
+    blok('A2:D3', f'{DISPO_JUDUL[0]}\n{DISPO_JUDUL[1]}', bold=True, size=11, h='center')
+    blok('E2:F2', 'Indeks Kode/Agenda', bold=True, putih=True, hitam=True, h='center')
+    blok('E3:F3', d.get('indeks') or '', bold=True, putih=True, hitam=True, h='center'); tinggi(range(2, 4), 22)
+
+    cek = lambda n: f"{'☑' if n in sifat else '☐'} {n}"
+    blok('A4', 'Tgl. Diterima :', h='center'); blok('A5', tgl_indo_iso(d.get('tgl_diterima')), h='center')
+    blok('B4', cek('Biasa'), indent=1); blok('C4', cek('Penting'), indent=1)
+    blok('B5', cek('Rahasia'), indent=1); blok('C5', cek('Segera'), indent=1)
+    blok('D4:F4', 'Tgl. Penyelesaian :', h='center'); blok('D5:F5'); tinggi(range(4, 6), 20)
+
+    blok('A6', 'No. Surat', indent=1); blok('B6:F6', d.get('nomor_surat') or '', indent=1)
+    blok('A7', 'Tgl. Surat', indent=1); blok('B7:F7', tgl_indo_iso(d.get('tgl_surat')), indent=1)
+    blok('A8', 'Asal', indent=1); blok('B8:F8', d.get('asal') or '', indent=1)
+    tinggi(range(6, 8), 22); tinggi(8, 32)
+    blok('A9:F9', 'Isi Ringkas :', bold=True, indent=1); tinggi(9, 20)
+    blok('A10:F12', d.get('perihal') or '', size=11, h='center'); tinggi(range(10, 13), 26)
+
+    blok('A13:C13', 'DISPOSISI :', bold=True, indent=1); blok('D13:F13', 'DITERUSKAN KEPADA :', bold=True, indent=1); tinggi(13, 20)
+    mulai, akhir = 14, 14 + len(DISPO_TUJUAN) * 2 - 1   # daftar tujuan dua baris per butir
+    blok(f'A{mulai}:C{akhir}', gabung=False); blok(f'D{mulai}:F{akhir}', gabung=False); tinggi(range(mulai, akhir + 1), 17)
+    for i, t in enumerate(DISPO_PILIHAN):
+        r = mulai + i + 1
+        ws.merge_cells(f'A{r}:C{r}'); c = ws[f'A{r}']; c.value = f'☐ {t}'; c.font = Font(name='Arial', size=10); c.alignment = Alignment(vertical='center', indent=2)
+    for i, t in enumerate(DISPO_TUJUAN):
+        r = mulai + i * 2 + 1
+        ws.merge_cells(f'D{r}:F{r}'); c = ws[f'D{r}']; c.value = f'☐ {t}'; c.font = Font(name='Arial', size=10); c.alignment = Alignment(vertical='center', indent=2)
+
+    n1 = akhir + 1
+    blok(f'A{n1}:F{n1}', 'INSTRUKSI / INFORMASI :', bold=True, indent=1); tinggi(n1, 20)
+    blok(f'A{n1 + 1}:F{n1 + 4}'); tinggi(range(n1 + 1, n1 + 5), 20)
+    n2 = n1 + 5
+    blok(f'A{n2}:D{n2}', 'Sesudah digunakan harap segera dikembalikan', h='center')
+    blok(f'E{n2}:F{n2 + 2}', 'Paraf', bold=True, italic=True, h='center', v='top')
+    blok(f'A{n2 + 1}', 'Kepada', indent=1); blok(f'B{n2 + 1}:D{n2 + 1}')
+    blok(f'A{n2 + 2}', 'Tanggal', indent=1); blok(f'B{n2 + 2}:D{n2 + 2}'); tinggi(range(n2, n2 + 3), 20)
+
+    ws.sheet_view.showGridLines = False
+    ws.print_area = f'A1:F{n2 + 2}'
+    ws.page_setup.paperSize = 9; ws.page_setup.orientation = 'portrait'
+    ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 1; ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+    ws.page_margins.left = ws.page_margins.right = 0.5; ws.page_margins.top = ws.page_margins.bottom = 0.6
+    buf = io.BytesIO(); wb.save(buf)
+    return buf.getvalue()
+
+
 # ---------- endpoint Vercel ----------
 class handler(BaseHTTPRequestHandler):
     def _kirim(self, kode, data):
@@ -550,6 +747,10 @@ class handler(BaseHTTPRequestHandler):
             return self._kirim(401, {'error': 'Sesi habis, silakan masuk lagi'})
         try:
             b = json.loads(self.rfile.read(int(self.headers.get('content-length') or 0)))
+            if b.get('aksi') == 'disposisi':
+                return self._kirim(200, {'file': base64.b64encode(buat_disposisi(b)).decode()})
+            if b.get('aksi') == 'baca_masuk':
+                return self._kirim(200, ekstrak_masuk(teks_surat(base64.b64decode(b['file']))))
             if b.get('aksi') == 'baca':
                 return self._kirim(200, baca(base64.b64decode(b['file'])))
             hasil, laporan = rapikan(base64.b64decode(b['file']), b.get('jenis'), b.get('nomor'), b.get('tgl_surat'), b.get('lengkap') is not False)

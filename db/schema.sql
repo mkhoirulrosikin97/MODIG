@@ -21,3 +21,10 @@ create table if not exists counter (
   primary key (grup, kode, tahun)
 );
 create table if not exists klasifikasi (kode text primary key, uraian text not null);
+-- surat masuk + Lembar Disposisi (tabel ini juga dibuat otomatis oleh api/suratmasuk.js)
+create table if not exists surat_masuk (
+  id serial primary key, tahun int not null, no_indeks int not null,
+  tgl_diterima date not null, sifat text not null default 'Biasa',
+  nomor_surat text, tgl_surat date, asal text, perihal text,
+  created_at timestamptz not null default now(), unique (tahun, no_indeks)
+);

@@ -20,6 +20,14 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
    - `DRIVE_FOLDER_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` = untuk upload surat ke Google Drive (opsional, langkahnya di bagian *Google Drive* di bawah)
 5. Buka URL Vercel, masukkan username dan password di halaman login.
 
+## Surat Masuk & Lembar Disposisi
+Menu **Surat Masuk**: unggah surat masuk (PDF atau Word, maks. 3 MB), data dibaca otomatis (sifat, nomor surat, tanggal surat, asal = jabatan penandatangan, perihal), diperiksa, lalu aplikasi membuat **Lembar Disposisi (.xlsx)**.
+- Tanggal diterima otomatis hari ini. **Nomor indeks** otomatis = terbesar di tahun itu + 1; bila tahun itu masih kosong, isi nomor pertamanya sendiri (mis. 1467), berikutnya otomatis.
+- Indeks Kode/Agenda = `<urut>/SEK.3/<bulan romawi>/<tahun>` dari tanggal diterima, mis. `1467/SEK.3/XII/2026`.
+- PDF hasil scan (tanpa teks) tidak bisa dibaca otomatis; isi manual saja.
+- Daftar pilihan disposisi dan nama tujuan di lembar ada di `api/rapikan.py` (`DISPO_PILIHAN`, `DISPO_TUJUAN`); judul di `DISPO_JUDUL`.
+- Tabel `surat_masuk` dibuat otomatis saat menu dipakai. Library Python `pypdf` dan `openpyxl` ada di `requirements.txt`.
+
 ## Google Drive (upload surat)
 Di form **Ubah** ada tombol **Upload**: file surat (nama dan jenis file bebas, tanpa batas ukuran dari aplikasi) disimpan ke Drive Anda dan kolom **Link surat** terisi otomatis. Susunan folder dibuat sendiri bila belum ada:
 
