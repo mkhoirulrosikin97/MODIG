@@ -57,6 +57,8 @@ class Aplikasi(unittest.TestCase):
         pg.route('https://modig.test/', lambda r: r.fulfill(body=(ROOT / 'public/index.html').read_text(), content_type='text/html'))
         pg.route('https://modig.test/templates.json', lambda r: r.fulfill(body=(ROOT / 'public/templates.json').read_text(), content_type='application/json'))
         pg.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(body='window.Chart=class{constructor(){}destroy(){}};Chart.defaults={font:{}}', content_type='text/javascript'))
+        pg.route('https://cdn.jsdelivr.net/npm/docx-preview@**', lambda r: r.fulfill(body="window.docx={renderAsync:async(b,el)=>{window.__pv=b.size;el.innerHTML='<section class=\"docx\">PRATINJAU</section>'}}", content_type='text/javascript'))
+        pg.route('https://cdn.jsdelivr.net/npm/jszip@**', lambda r: r.fulfill(body='window.JSZip=function(){}', content_type='text/javascript'))
         pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
         ctx.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body='<p>srikandi</p>', content_type='text/html'))
         pg.add_init_script("window.__paket=null;window.chrome={storage:{local:{set:(o,cb)=>{window.__paket=o.paket;cb&&cb()}}}}")
@@ -336,8 +338,10 @@ class Aplikasi(unittest.TestCase):
             br, ctx, pg = self.buka(p)
             pg.click('[data-v=rapikan]'); pg.check('[name=rv][value=srikandi]'); pg.wait_for_selector('#rs option', state='attached')
             pg.set_input_files('#rf', str(tmp))
+            pg.click('#rgo'); pg.wait_for_selector('#prev[open] #pv_isi section.docx')               # pratinjau dulu, belum ada unduhan
+            self.assertGreater(pg.evaluate('window.__pv'), 1000)
             with pg.expect_download() as dl:
-                pg.click('#rgo')
+                pg.click('#pv_unduh')
             self.assertEqual(dl.value.suggested_filename, 'SEK.3-BM.01.02-09XI2026_Uji.docx')   # Nota Dinas: garis miring pada nomor dihilangkan
             pg.wait_for_selector('.lap li')
             self.assertIn('Nomor diisi', pg.inner_text('.lap'))
@@ -351,13 +355,15 @@ class Aplikasi(unittest.TestCase):
             self.assertTrue(pg.is_checked('[name=rv][value=pimpinan]'))                 # satu menu, dua pilihan; bawaan: untuk pimpinan
             self.assertFalse(pg.is_visible('#rs'))                                      # tidak perlu memilih nomor surat
             pg.set_input_files('#rf', str(tmp))
+            pg.click('#rgo'); pg.wait_for_selector('#prev[open] #pv_isi section.docx')
+            self.assertIn('Berhasil dirapikan', pg.inner_text('.notif'))
             with pg.expect_download() as dl:
-                pg.click('#rgo')
+                pg.click('#pv_unduh')
             self.assertEqual(dl.value.suggested_filename, 'uji-pimpinan_untuk-pimpinan.docx')
+            pg.click('#pv_tutup')
             body = [json.loads(x[3]) for x in self.log if x[1] == '/api/rapikan'][-1]
             self.assertEqual((body['lengkap'], 'nomor' in body, 'tgl_surat' in body), (False, False, False))
             pg.wait_for_selector('.lap li'); self.assertIn('tidak diisi', pg.inner_text('.lap'))
-            pg.wait_for_selector('.notif'); self.assertIn('Berhasil dirapikan', pg.inner_text('.notif'))
             pg.click('[data-v=srikandi]'); self.assertEqual(pg.locator('#pakai').count(), 0)   # versi pimpinan tidak dipakai Isi Srikandi
             br.close()
 

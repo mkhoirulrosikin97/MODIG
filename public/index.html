@@ -28,18 +28,23 @@ button.p{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:50
 button.x{color:#b91c1c;border-color:#e7b4b4}
 button.bahaya{background:#b91c1c;color:#fff;border-color:#b91c1c;font-weight:500}
 [hidden]{display:none!important}
-.app{display:flex;gap:18px;padding:14px;align-items:flex-start}
-.side{position:sticky;top:14px;width:220px;flex:none;background:linear-gradient(180deg,#0b2a52,#08203f);color:#e7eef8;border-radius:22px;padding:18px 12px;box-shadow:0 10px 28px rgba(8,32,63,.25);min-height:calc(100vh - 28px);display:flex;flex-direction:column}
+.app{display:flex;gap:0;padding:0;align-items:flex-start}
+.side{position:sticky;top:0;width:220px;flex:none;background:linear-gradient(180deg,#0b2a52,#08203f);color:#e7eef8;border-radius:0;padding:18px 12px;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
 .brand{text-align:center;padding:2px 6px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
 .brand h1{margin:0;font-size:18px;font-weight:700;color:#fff;letter-spacing:.04em}.brand small{font-size:10px;color:#9fb6d4;line-height:1.3;display:block}
 .side nav{flex:1}
 .side nav button{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;color:#cfdcf0;border-radius:12px;padding:10px 12px;margin:3px 0;font-size:13px}
 .side nav button:hover{background:rgba(255,255,255,.08)}
 .side nav button.on{background:linear-gradient(135deg,#2c5a8a,#1d4577);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28),inset 3px 0 0 #ffd60a}
-.col{flex:1;min-width:0}
+.col{flex:1;min-width:0;padding-bottom:14px}
+main{padding:0 18px}
 .brand-logo{display:block;width:68px;height:68px;object-fit:contain;margin:0 auto 6px;background:#fff;border-radius:18px;padding:6px}
 /* ---------- navbar atas (profil + ganti tema) ---------- */
-.topbar{position:sticky;top:14px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#0b2a52,#08203f);color:#fff;border-radius:16px;padding:7px 10px 7px 18px;box-shadow:0 8px 22px rgba(8,32,63,.22);margin-bottom:14px}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#0b2a52,#08203f);color:#fff;border-radius:0;padding:7px 18px;margin-bottom:14px}
+/* Sudut melengkung di area main: sidebar dan navbar tetap penuh sampai tepi, lengkungnya "dipotong" dari warna navbar. */
+.topbar::before,.topbar::after{content:"";position:absolute;top:100%;width:22px;height:22px;pointer-events:none;display:none}
+.topbar::after{display:block;left:0;background:radial-gradient(circle at 100% 100%,transparent 21.5px,#0b2a52 22px)}
+.topbar::before{right:0;background:radial-gradient(circle at 0 100%,transparent 21.5px,#08203f 22px)}
 .topbar .ibtn,.topbar .pbtn{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)}
 .topbar .ibtn:hover,.topbar .pbtn:hover{background:rgba(255,255,255,.2)}
 .topbar .av{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
@@ -139,7 +144,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 .ck{display:flex!important;gap:6px;align-items:center;font-weight:500!important;margin:3px 0!important}
 .mode{display:flex;gap:16px;margin:6px 0}.mode label{font-weight:500;display:flex;gap:6px;align-items:center;margin:0}
 /* Surat Masuk */
-#dispo{max-width:880px;padding:14px 16px}
+#dispo,#prev{max-width:880px;padding:14px 16px}
+#prev{max-width:980px}#pv_isi .docx-wrapper{padding:16px 10px 0}
 .dp-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.dp-bar b{font-size:15px}.dp-bar .sm{flex:1;min-width:200px}.dp-aksi{display:flex;gap:8px}
 .dp-wrap{overflow:auto;max-height:76vh;border:1px solid var(--bd);border-radius:10px;background:#d9dce1}
 #dp_fr{display:block;width:210mm;height:calc(297mm + 24px);border:0;margin:0 auto}
@@ -208,10 +214,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 .opsi:has(input:checked){border-color:var(--a);background:var(--hover);box-shadow:0 0 0 1px var(--a) inset}
 .opsi input{margin-top:3px}.opsi b{display:block;font-size:13px}.opsi small{display:block;color:var(--mute);font-size:11.5px;line-height:1.4;margin-top:2px}
 @media(max-width:1000px){
-  .app{display:block;padding:10px}
-  .side{position:static;width:auto;min-height:0;margin-bottom:12px;padding:10px;border-radius:14px}
+  .app{display:block;padding:0}
+  .side{position:static;width:auto;height:auto;overflow:visible;margin-bottom:0;padding:10px;border-radius:0}
+  main{padding:0 10px}
   .brand{padding:0 4px 8px;margin-bottom:6px}.brand small{display:none}.brand-logo{width:44px;height:44px;margin-bottom:0;padding:4px;border-radius:12px}
-  .topbar{top:10px;margin-bottom:12px}
+  .topbar{top:0;margin-bottom:12px;padding:7px 10px}
+  .topbar::before{display:block}
   .side nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px}
   .side nav button{margin:0;padding:9px 10px}
   .lg-card{grid-template-columns:minmax(0,1fr);min-height:0}.lg-art{display:none}.lg-form{padding:14px 10px 10px}
@@ -287,6 +295,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 </div>
 <dialog id="dlg"></dialog>
 <dialog id="dispo"></dialog>
+<dialog id="prev"></dialog>
 <dialog id="konfirm"><h3 id="k_judul"></h3><div class="sm" id="k_isi"></div><p class="k-aksi"><button id="k_batal">Batal</button><button id="k_ya"></button></p></dialog>
 <div id="toasts" aria-live="polite"></div>
 <script>
@@ -914,11 +923,31 @@ async function suratmasuk() {
 }
 
 /* ---------- Rapikan Word ---------- */
+// Pratinjau hasil .docx di browser (pustaka docx-preview + JSZip dimuat sekali, saat pertama dipakai). File baru diunduh bila tombol Unduh ditekan.
+let pustakaDocx;
+const muatPustakaDocx = () => (pustakaDocx ||= [['jszip', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'], ['docx', 'https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js']]
+  .reduce((p, [, u]) => p.then(() => new Promise((ok, no) => { const e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = () => no(new Error('Pustaka pratinjau gagal dimuat')); document.head.append(e); })), Promise.resolve())
+  .catch((e) => { pustakaDocx = null; throw e; }));
+async function pratinjauWord(blob, nama) {
+  const d = $('#prev');
+  d.innerHTML = `<div class="dp-bar"><b>Pratinjau hasil rapikan</b><span class="sm">Periksa dulu, lalu unduh. Tulisan merah di dokumen = perlu diperbaiki manual. Tampilan bisa sedikit berbeda dari Word.</span>
+    <span class="dp-aksi"><button class="p" id="pv_unduh">⬇ Unduh .docx</button><button id="pv_tutup">Tutup</button></span></div>
+    <div class="dp-wrap"><div id="pv_isi"><p class="sm" style="padding:20px;margin:0">Memuat pratinjau…</p></div></div>`;
+  $('#pv_tutup').onclick = () => d.close();
+  $('#pv_unduh').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('File diunduh'); };
+  d.showModal();
+  try {
+    await muatPustakaDocx();
+    $('#pv_isi').replaceChildren();
+    await window.docx.renderAsync(blob, $('#pv_isi'), null, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true });
+  } catch (e) { $('#pv_isi').innerHTML = '<p class="sm" style="padding:20px;margin:0">Pratinjau tidak bisa ditampilkan di sini, tetapi hasilnya sudah siap dan tetap bisa diunduh dengan tombol di atas.</p>'; }
+}
+
 // Dua versi dalam satu menu: "pimpinan" (tanpa nomor, tanggal surat, kode ${ttd_pengirim}) dan "srikandi" (lengkap).
 async function rapikan() {
   let rows = {};
   const mode = () => document.querySelector('[name=rv]:checked').value;
-  $('#v').innerHTML = `<div class="head"><div><h2>Rapikan Word</h2><div class="sub">Isi surat tidak diubah. Hasil diunduh sebagai .docx</div></div></div><div class="card">
+  $('#v').innerHTML = `<div class="head"><div><h2>Rapikan Word</h2><div class="sub">Isi surat tidak diubah. Hasil dilihat dulu di pratinjau, lalu diunduh sebagai .docx</div></div></div><div class="card">
     <label style="margin-top:0">Hasil yang diinginkan</label>
     <div class="pilihan">
       <label class="opsi"><input type="radio" name="rv" value="pimpinan" checked><span><b>Untuk pimpinan</b><small>Tanpa nomor surat, tanggal surat, dan kode <code>\${ttd_pengirim}</code>. Dipakai saat draf diajukan sebelum surat bernomor.</small></span></label>
@@ -933,7 +962,7 @@ async function rapikan() {
       <div id="rcari" hidden><label>Cari nomor surat</label><input id="rq" placeholder="nomor / perihal"></div></div>
     <div id="rnomor" hidden><label>Nomor surat</label><select id="rs" style="width:100%"></select></div>
     <label>File Word (.docx, maks. 3 MB)</label><input type="file" id="rf" accept=".docx" style="width:100%">
-    <p><button class="p" id="rgo">Rapikan &amp; unduh</button></p><div id="rout"></div></div>`;
+    <p><button class="p" id="rgo">Rapikan &amp; pratinjau</button></p><div id="rout"></div></div>`;
   let t;
   const muat = async () => {
     const d = await get('surat?' + new URLSearchParams({ jenis: $('#rj').value, q: $('#rq').value }));
@@ -962,14 +991,13 @@ async function rapikan() {
       const body = lengkap ? { file: await baca64(f), jenis: r.jenis, nomor: r.nomor, tgl_surat: r.tgl_surat, lengkap: true }
                            : { file: await baca64(f), jenis: $('#rj').value, lengkap: false };
       const res = await (await api('rapikan', { method: 'POST', body: JSON.stringify(body) })).json();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(res.file), (c) => c.charCodeAt(0))], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
-      a.download = lengkap ? namaRapi(r) : `${bersihNama(f.name.replace(/\.docx$/i, ''))}_untuk-pimpinan.docx`;
-      a.click();
-      if (lengkap) terakhirRapi = { nama: a.download, b64: res.file }; // hanya versi lengkap yang dipakai menu Isi Srikandi
+      const nama = lengkap ? namaRapi(r) : `${bersihNama(f.name.replace(/\.docx$/i, ''))}_untuk-pimpinan.docx`;
+      const blob = new Blob([Uint8Array.from(atob(res.file), (c) => c.charCodeAt(0))], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      if (lengkap) terakhirRapi = { nama, b64: res.file }; // hanya versi lengkap yang dipakai menu Isi Srikandi
       const kelas = (x) => (x.startsWith('PERIKSA') ? 'p' : /ditandai merah/i.test(x) ? 'm' : '');
       $('#rout').innerHTML = `<h3 style="margin-bottom:4px">Yang dilakukan</h3><ul class="lap">${res.laporan.map((x) => `<li class="${kelas(x)}">${esc(x)}</li>`).join('')}</ul>`;
-      toast('Berhasil dirapikan, file sudah diunduh');
+      toast('Berhasil dirapikan, periksa pratinjau lalu unduh');
+      pratinjauWord(blob, nama);
     } catch (err) { gagal(err); }
     e.target.disabled = false;
   };
