@@ -26,11 +26,11 @@ DASAR = dict(atas=1.8, bawah=1.8, kiri=2, kanan=2, font='Arial', ukuran=11, spas
              ttd_kode='${ttd_pengirim}', ttd_sesudah=2)  # baris kosong antara kode dan nama
 # Aturan per jenis naskah. Surat Keputusan dan Surat Perintah baru ukuran kertas (8,5 x 13 inci); aturan lain menunggu dari pengguna.
 ATURAN = {
-    # Contoh acuan pengguna: Nota Dinas = nama dan kode ttd di 9 tab (11,43 cm), satu baris kosong sebelum Tembusan;
-    # Surat Dinas = indent 10 cm, Tembusan langsung di bawah nama, jarak 6 pt sebelum butir/paragraf penutup/jabatan.
-    'Nota Dinas': dict(DASAR, kertas=A4, ttd_jabatan=False, ttd_sebelum=3, kop=KOP_BAKU[:3], ttd_indent=Cm(1.27 * 9), tembusan_kosong=1),
+    # Contoh acuan pengguna: Nota Dinas = satu baris kosong sebelum Tembusan;
+    # Surat Dinas = Tembusan langsung di bawah nama, jarak 6 pt sebelum butir/paragraf penutup/jabatan.
+    'Nota Dinas': dict(DASAR, kertas=A4, ttd_jabatan=False, ttd_sebelum=3, kop=KOP_BAKU[:3], tembusan_kosong=1),
     'Surat Dinas': dict(DASAR, kertas=A4, ttd_jabatan=True, ttd_sebelum=2, kop=KOP_BAKU, tanggal_di_nomor=True, lewati_kop=True,
-                        jabatan_baku='Kepala Biro Keuangan dan BMN,', ttd_indent=Cm(10), sebelum_6pt=True, tembusan_kosong=0),
+                        jabatan_baku='Kepala Biro Keuangan dan BMN,', sebelum_6pt=True, tembusan_kosong=0),
     'Surat Keputusan': dict(kertas=FOLIO, hanya_kertas=True),
     'Surat Perintah': dict(kertas=FOLIO, hanya_kertas=True),  # sama dengan Surat Keputusan
 }

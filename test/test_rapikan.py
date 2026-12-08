@@ -88,7 +88,7 @@ class NotaDinas(unittest.TestCase):
         self.assertEqual(t[i + 1:n], ['', '', '', ' ' * 7 + '${ttd_pengirim}', '', ''])   # 3 kosong, kode (7 spasi), 2 kosong
         self.assertNotIn(R.ATURAN['Surat Dinas']['jabatan_baku'], t)                       # Nota Dinas tidak punya baris jabatan
         for p in d.paragraphs[i + 1:n + 1]:
-            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 11.43, places=2)
+            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 10.16, places=2)
             self.assertEqual(p.alignment, AL.LEFT)
         self.assertEqual(PENUTUP, t[i])                                                    # kalimat penutup tidak ikut tergeser
         self.assertNotEqual(d.paragraphs[i].paragraph_format.left_indent and round(d.paragraphs[i].paragraph_format.left_indent.cm, 1), 10.2)
@@ -156,7 +156,7 @@ class SuratDinas(unittest.TestCase):
         self.assertEqual(t[j + 1:n], ['', '', ' ' * 7 + '${ttd_pengirim}', '', ''])
         self.assertEqual(t[n + 1:n + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
         for p in d.paragraphs[j:n + 1]:
-            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 10.0, places=2)
+            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 10.16, places=2)
 
     def test_jabatan_hilang_ditambahkan_untuk_hilda(self):
         d, lap = self.jalan(jabatan=None)
