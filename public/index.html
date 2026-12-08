@@ -565,7 +565,7 @@ async function dashboard() {
   const daftar = (x, kunci) => `<ul class="pantau">${x.rows.map((t) => `<li><button class="lnk" data-n="${esc(t.nomor)}">${esc(t.nomor)}</button><span>${esc(t.perihal)}</span><em>${t.umur ?? '-'} hr</em></li>`).join('') || '<li><span>Tidak ada. Semua beres 🎉</span></li>'}</ul>
     ${x.total > 10 ? `<p><button data-lihat="${kunci}">Lihat semua ${x.total} surat</button></p>` : ''}`;
   $('#v').innerHTML = `
-  <div class="head"><div><h2>Dashboard</h2><div class="sub">Pantau penomoran dan arsip surat keluar tahun ${d.tahun}</div></div></div>
+  <div class="head"><div><h2>Dashboard</h2></div></div>
   <div class="kpi">
     <div class="kc"><div class="kt"><span class="ki">✉</span>Total surat keluar</div><div class="kv">${r.total}</div><div class="kf">Tahun ${d.tahun}</div>${spark(mo(null, 'n'), '#fff')}</div>
     <div class="kc"><div class="kt"><span class="ki">✔</span>Status terarsip</div><div class="kv">${r.selesai}</div><div class="kf"><b>${pct}%</b> selesai</div>${spark(mo(null, 'selesai'), '#fff')}</div>
