@@ -565,7 +565,7 @@ async function dashboard() {
   const daftar = (x, kunci) => `<ul class="pantau">${x.rows.map((t) => `<li><button class="lnk" data-n="${esc(t.nomor)}">${esc(t.nomor)}</button><span>${esc(t.perihal)}</span><em>${t.umur ?? '-'} hr</em></li>`).join('') || '<li><span>Tidak ada. Semua beres 🎉</span></li>'}</ul>
     ${x.total > 10 ? `<p><button data-lihat="${kunci}">Lihat semua ${x.total} surat</button></p>` : ''}`;
   $('#v').innerHTML = `
-  <div class="head"><div><h2>Dashboard</h2><div class="sub">Pantau penomoran dan arsip surat keluar tahun ${d.tahun}</div></div><select id="u">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua unit')}</select></div>
+  <div class="head"><div><h2>Dashboard</h2><div class="sub">Pantau penomoran dan arsip surat keluar tahun ${d.tahun}</div></div></div>
   <div class="kpi">
     <div class="kc"><div class="kt"><span class="ki">✉</span>Total surat keluar</div><div class="kv">${r.total}</div><div class="kf">Tahun ${d.tahun}</div>${spark(mo(null, 'n'), '#fff')}</div>
     <div class="kc"><div class="kt"><span class="ki">✔</span>Status terarsip</div><div class="kv">${r.selesai}</div><div class="kf"><b>${pct}%</b> selesai</div>${spark(mo(null, 'selesai'), '#fff')}</div>
@@ -577,7 +577,6 @@ async function dashboard() {
     <div class="card"><h3>Komposisi naskah</h3><div class="donut"><div class="cb"><canvas id="c2"></canvas><div class="dc"><b>${totJ}</b><small>Total</small></div></div>
       <ul class="lg2">${JC.map((j, i) => `<li><i style="background:var(${j[2]})"></i>${j[0]}<b>${totJ ? Math.round((sum(j[0], 'n') / totJ) * 100) : 0}%</b></li>`).join('')}</ul></div></div>
   </div>
-  <h2 style="margin:6px 0 10px">Monitoring &amp; Kalender</h2>
   <div class="g2k">
     <div class="mon">
       <div class="card"><h3>Belum TTD (status Menunggu TTD) <span class="cnt w">${d.belum_ttd.total}</span></h3>${daftar(d.belum_ttd, 'ttd')}</div>
@@ -589,8 +588,6 @@ async function dashboard() {
       <div class="kl-ket"><s></s>ada agenda <span style="flex:1"></span><button type="button" data-kn="0" style="padding:2px 8px;font-size:11px">Hari ini</button><button type="button" class="p" id="ag_tambah" style="padding:2px 8px;font-size:11px">＋ Agenda</button></div>
     </div>
   </div>`;
-  $('#u').value = U;
-  $('#u').onchange = (e) => { U = e.target.value; dashboard().catch(gagal); };
   kalender().catch(gagal);
   $('#v').onclick = (e) => {
     const ke = (o) => { Object.assign(F, { q: '', unit: U, status: '', jenis: '', link: '', ...o }); page = 1; go('arsip'); };

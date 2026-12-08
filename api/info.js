@@ -4,7 +4,7 @@ import { TUJUAN, GRUP_TUJUAN } from '../lib/tujuan.js';
 // ?unit=KU membatasi ke satu unit (awalan kode); kosong = semua.
 // Tanggal acuan = tanggal masuk (cadangan: tanggal surat), sama seperti dashboard MODIG lama.
 export default handler(async (req, res) => {
-  const tahun = +req.query.tahun || +hariIni().slice(0, 4);
+  const tahun = +req.query.tahun || 2027;
   const unit = req.query.unit || '';
   const D = 'coalesce(tgl_masuk, tgl_surat)';
   const W = `nomor is not null and ${D} between $1::date and $2::date and ($3 = '' or unit = $3)`;
