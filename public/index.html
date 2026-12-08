@@ -239,29 +239,26 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
   .g2,.g2e,.fg,.pilihan{grid-template-columns:minmax(0,1fr);gap:12px}
   input,select,textarea{font-size:16px} /* kurang dari 16px membuat iPhone memperbesar halaman sendiri saat kolom disentuh */
 }
-/* Kalender & agenda pimpinan (Dashboard) */
-.g2k{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-bottom:6px}.g2k>*{min-width:0}
-.kl-nav{display:flex;align-items:center;gap:6px}.kl-nav b{min-width:120px;text-align:center;font-size:13px;color:var(--t);text-transform:none;letter-spacing:0}
-.kl-nav button{padding:3px 9px;font-size:12px;border-radius:8px}
-.kl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.kl-hr{font-size:10.5px;font-weight:600;color:var(--mute);text-align:center;padding:2px 0 4px;text-transform:uppercase}
-.kl-hr:nth-child(7){color:#b91c1c}
-.kl-d{position:relative;aspect-ratio:1/.82;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;border:1px solid transparent;background:none;padding:2px;font-size:13px}
-.kl-d:hover{background:var(--hover)}
-.kl-d.lain{color:var(--mute);opacity:.45}.kl-d.mgg{color:#b91c1c}
+/* Monitoring + kalender kecil (Dashboard) */
+.g2k{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start;margin-bottom:6px}.g2k>*{min-width:0}
+.g2k .mon{display:grid;gap:0}
+.kal-card{padding:12px 14px}
+.kl-nav{display:flex;align-items:center;gap:4px}.kl-nav b{min-width:96px;text-align:center;font-size:12px;color:var(--t);text-transform:none;letter-spacing:0}
+.kl-nav button{padding:1px 8px;font-size:12px;border-radius:7px}
+.kl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.kl-hr{font-size:9.5px;font-weight:600;color:var(--mute);text-align:center;padding:2px 0;text-transform:uppercase}.kl-hr:nth-child(7){color:#b91c1c}
+.kl-d{position:relative;height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:8px;border:1px solid transparent;background:none;padding:0;font-size:12px;line-height:1.1}
+.kl-d:hover{background:var(--hover)}.kl-d.mgg{color:#b91c1c}
 .kl-d.ini{border-color:var(--btn);font-weight:700}
 .kl-d.on{background:var(--btn);color:#fff;border-color:var(--btn)}
-.kl-d i{display:flex;gap:2px;height:5px}.kl-d i s{width:5px;height:5px;border-radius:50%;background:var(--c4);display:block}.kl-d.on i s{background:#fff}
-.kl-d em{position:absolute;top:2px;right:5px;font-style:normal;font-size:9px;font-weight:700;color:var(--a)}.kl-d.on em{color:#fff}
-.ag-sub{font-size:12px;color:var(--mute);margin:0 0 8px}
-.ag-list{list-style:none;margin:0;padding:0}
+.kl-d i{display:block;width:5px;height:5px;border-radius:50%;background:transparent}.kl-d.ada i{background:var(--c4)}.kl-d.on.ada i{background:#fff}
+.kl-ket{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11px;color:var(--mute)}.kl-ket s{width:7px;height:7px;border-radius:50%;background:var(--c4);display:inline-block}
+.ag-list{list-style:none;margin:10px 0 0;padding:0}
 .ag-it{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--bd)}.ag-it:last-child{border-bottom:0}
-.ag-jam{flex:none;min-width:84px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--c4) 28%,transparent);font-size:11.5px;font-weight:700;text-align:center;line-height:1.35}
-.ag-isi{flex:1;min-width:0}.ag-isi b{display:block;font-size:13px;word-break:break-word}.ag-isi small{display:block;color:var(--mute);font-size:11.5px;line-height:1.4;word-break:break-word}
+.ag-jam{flex:none;min-width:74px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--c4) 28%,transparent);font-size:11.5px;font-weight:700;text-align:center}
+.ag-isi{flex:1;min-width:0}.ag-isi b{display:block;font-size:13px;word-break:break-word}.ag-isi small{display:block;color:var(--mute);font-size:11.5px;line-height:1.4;word-break:break-word;white-space:pre-line}
 .ag-aksi{display:flex;gap:4px;flex:none}
-.ag-kosong{color:var(--mute);font-size:12px;padding:10px 0}
-.ag-tgl{flex:none;min-width:84px;font-size:11.5px;font-weight:600;color:var(--a);padding-top:5px}
-.ag-h4{margin:14px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.ag-kosong{color:var(--mute);font-size:12px;padding:12px 0}
 @media(max-width:900px){.g2k{grid-template-columns:minmax(0,1fr)}}
 /* Layar HP: baris Arsip menjadi kartu, jadi tidak perlu digeser ke samping. */
 @media(max-width:720px){
@@ -580,20 +577,17 @@ async function dashboard() {
     <div class="card"><h3>Komposisi naskah</h3><div class="donut"><div class="cb"><canvas id="c2"></canvas><div class="dc"><b>${totJ}</b><small>Total</small></div></div>
       <ul class="lg2">${JC.map((j, i) => `<li><i style="background:var(${j[2]})"></i>${j[0]}<b>${totJ ? Math.round((sum(j[0], 'n') / totJ) * 100) : 0}%</b></li>`).join('')}</ul></div></div>
   </div>
-  <h2 style="margin:6px 0 10px">Kalender &amp; Agenda Pimpinan</h2>
-  <div class="g2k" id="kal">
-    <div class="card"><h3><span>Kalender</span><span class="kl-nav"><button type="button" data-kn="-1" aria-label="Bulan sebelumnya">‹</button><b id="kl_judul"></b><button type="button" data-kn="1" aria-label="Bulan berikutnya">›</button><button type="button" data-kn="0">Hari ini</button></span></h3><div id="kl_grid"></div></div>
-    <div class="card"><h3><span>Agenda pimpinan</span><button type="button" class="p" id="ag_tambah">＋ Tambah agenda</button></h3><div id="ag_isi"><div class="ag-kosong">Memuat agenda…</div></div></div>
-  </div>
-  <h2 style="margin:6px 0 10px">Monitoring</h2>
-  <div class="mini">
-    <div><small>Belum diunggah suratnya</small><b>${d.belum_link.total}</b></div>
-    <div><small>Belum diarsip</small><b>${d.belum_arsip.total}</b></div>
-    <div><small>Centang Pengawas/Admin/Pimti belum lengkap</small><b>${r.belum_cek}</b></div>
-  </div>
-  <div class="g2e">
-    <div class="card"><h3>Belum diunggah suratnya <span class="cnt">${d.belum_link.total}</span></h3>${daftar(d.belum_link, 'link')}</div>
-    <div class="card"><h3>Belum diarsip (status belum Selesai) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
+  <h2 style="margin:6px 0 10px">Monitoring &amp; Kalender</h2>
+  <div class="g2k">
+    <div class="mon">
+      <div class="card"><h3>Belum TTD (status Menunggu TTD) <span class="cnt w">${d.belum_ttd.total}</span></h3>${daftar(d.belum_ttd, 'ttd')}</div>
+      <div class="card"><h3>Belum diarsip (status belum Selesai) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
+    </div>
+    <div class="card kal-card" id="kal">
+      <h3><span>Kalender</span><span class="kl-nav"><button type="button" data-kn="-1" aria-label="Bulan sebelumnya">‹</button><b id="kl_judul"></b><button type="button" data-kn="1" aria-label="Bulan berikutnya">›</button></span></h3>
+      <div id="kl_grid"></div>
+      <div class="kl-ket"><s></s>ada agenda <span style="flex:1"></span><button type="button" data-kn="0" style="padding:2px 8px;font-size:11px">Hari ini</button><button type="button" class="p" id="ag_tambah" style="padding:2px 8px;font-size:11px">＋ Agenda</button></div>
+    </div>
   </div>`;
   $('#u').value = U;
   $('#u').onchange = (e) => { U = e.target.value; dashboard().catch(gagal); };
@@ -603,6 +597,7 @@ async function dashboard() {
     if (e.target.dataset.n !== undefined) ke({ q: e.target.dataset.n, unit: '' });
     if (e.target.dataset.lihat === 'link') ke({ link: '-' });
     if (e.target.dataset.lihat === 'arsip') ke({ status: '!arsip' });
+    if (e.target.dataset.lihat === 'ttd') ke({ status: 'Menunggu TTD' });
   };
 
   Chart.defaults.color = css('--mute'); Chart.defaults.borderColor = css('--bd'); Chart.defaults.font.family = 'Poppins, system-ui, sans-serif'; Chart.defaults.font.size = 11;
@@ -616,90 +611,98 @@ async function dashboard() {
 }
 
 /* ---------- Kalender & agenda pimpinan ---------- */
-const kal = { bln: '', tgl: '', hari: '', rows: [], mendatang: [] };
-const jamAg = (a) => `${a.jam.replace(':', '.')}${a.jam_selesai ? '–' + a.jam_selesai.replace(':', '.') : ''} WIB`;
+// Kalender kecil; klik tanggal membuka popup agenda hari itu (lihat, tambah, ubah, hapus). Isian agenda: kegiatan, tanggal, jam, catatan.
+const kal = { bln: '', tgl: '', hari: '', rows: [] };
+const jamAg = (a) => `${a.jam.replace(':', '.')} WIB`;
 const HARI_P = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const hariTgl = (s) => HARI_P[new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay()];
 async function muatKalender(bln = kal.bln) {
   const d = await get('agenda?bulan=' + bln);
-  Object.assign(kal, { bln: d.bulan, rows: d.rows, mendatang: d.mendatang, hari: d.hari });
+  Object.assign(kal, { bln: d.bulan, rows: d.rows, hari: d.hari });
   gambarKalender();
 }
 async function kalender() {
   kal.hari = hariIni(); kal.bln ||= kal.hari.slice(0, 7); kal.tgl ||= kal.hari;
-  $('#ag_tambah').onclick = () => formAgenda();
+  $('#ag_tambah').onclick = () => formAgenda(null, false);
   $('#kal').onclick = (e) => {
-    const t = e.target.closest('[data-kt],[data-kn],[data-eg],[data-hg],[data-ke]'); if (!t) return;
-    const d = t.dataset;
-    if (d.kt) { kal.tgl = d.kt; if (d.kt.slice(0, 7) !== kal.bln) return muatKalender(d.kt.slice(0, 7)).catch(gagal); return gambarKalender(); }
-    if (d.kn !== undefined) {
-      let [y, m] = kal.bln.split('-').map(Number);
-      if (d.kn === '0') { kal.tgl = hariIni(); return muatKalender(kal.tgl.slice(0, 7)).catch(gagal); }
-      m += +d.kn; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
-      kal.tgl = `${y}-${String(m).padStart(2, '0')}-01`; return muatKalender(kal.tgl.slice(0, 7)).catch(gagal);
-    }
-    if (d.ke) { kal.tgl = d.ke; return muatKalender(d.ke.slice(0, 7)).catch(gagal); }
-    const a = [...kal.rows, ...kal.mendatang].find((x) => x.id === +(d.eg || d.hg));
-    if (a) d.eg ? formAgenda(a) : hapusAgenda(a);
+    const t = e.target.closest('[data-kt],[data-kn]'); if (!t) return;
+    if (t.dataset.kt) return popupHari(t.dataset.kt);
+    let [y, m] = kal.bln.split('-').map(Number);
+    if (t.dataset.kn === '0') { kal.tgl = hariIni(); return muatKalender(kal.tgl.slice(0, 7)).catch(gagal); }
+    m += +t.dataset.kn; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    kal.tgl = `${y}-${String(m).padStart(2, '0')}-01`; muatKalender(kal.tgl.slice(0, 7)).catch(gagal);
   };
   await muatKalender();
 }
 function gambarKalender() {
   if (!$('#kl_grid')) return; // pindah menu saat data masih dimuat
   const [y, m] = kal.bln.split('-').map(Number), awal = (new Date(y, m - 1, 1).getDay() + 6) % 7, hari = new Date(y, m, 0).getDate();
-  const per = {}; kal.rows.forEach((a) => (per[a.tanggal] ||= []).push(a));
-  const sel = [];
+  const ada = new Set(kal.rows.map((a) => a.tanggal)), sel = [];
   for (let i = 0; i < awal + hari; i++) {
     if (i < awal) { sel.push('<span></span>'); continue; }
-    const n = i - awal + 1, t = `${kal.bln}-${String(n).padStart(2, '0')}`, c = (per[t] || []).length;
-    sel.push(`<button type="button" class="kl-d${i % 7 === 6 ? ' mgg' : ''}${t === kal.hari ? ' ini' : ''}${t === kal.tgl ? ' on' : ''}" data-kt="${t}" title="${c ? c + ' agenda' : 'Tidak ada agenda'}">${n}${c > 1 ? `<em>${c}</em>` : ''}<i>${c ? '<s></s>' : ''}</i></button>`);
+    const n = i - awal + 1, t = `${kal.bln}-${String(n).padStart(2, '0')}`;
+    sel.push(`<button type="button" class="kl-d${i % 7 === 6 ? ' mgg' : ''}${t === kal.hari ? ' ini' : ''}${t === kal.tgl ? ' on' : ''}${ada.has(t) ? ' ada' : ''}" data-kt="${t}">${n}<i></i></button>`);
   }
   $('#kl_judul').textContent = `${BULANP[m - 1]} ${y}`;
-  $('#kl_grid').innerHTML = `<div class="kl-grid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((h) => `<div class="kl-hr">${h}</div>`).join('')}${sel.join('')}</div>`;
-  const hariIniAg = per[kal.tgl] || [];
-  const lain = kal.mendatang.filter((x) => x.tanggal !== kal.tgl); // yang sedang dipilih sudah tampil di atas
-  const item = (a, tampilTgl) => `<li class="ag-it">${tampilTgl ? `<div class="ag-tgl" ><button type="button" class="lnk" data-ke="${a.tanggal}">${esc(fmtP(a.tanggal))}</button></div>` : ''}<div class="ag-jam">${esc(jamAg(a))}</div>
-    <div class="ag-isi"><b>${esc(a.judul)}</b>${a.pimpinan ? `<small>👤 ${esc(a.pimpinan)}</small>` : ''}${a.lokasi ? `<small>📍 ${esc(a.lokasi)}</small>` : ''}${a.catatan ? `<small>${esc(a.catatan)}</small>` : ''}</div>
-    <div class="ag-aksi"><button type="button" class="ic" data-eg="${a.id}" title="Ubah" style="font-weight:900">✎</button><button type="button" class="ic x" data-hg="${a.id}" title="Hapus" style="font-weight:900">🗑</button></div></li>`;
-  $('#ag_isi').innerHTML = `<p class="ag-sub"><b>${hariTgl(kal.tgl)}, ${esc(fmt(kal.tgl))}</b>${kal.tgl === kal.hari ? ' (hari ini)' : ''}</p>
-    ${hariIniAg.length ? `<ul class="ag-list">${hariIniAg.map((a) => item(a)).join('')}</ul>` : '<div class="ag-kosong">Belum ada agenda pada tanggal ini. Klik <b>＋ Tambah agenda</b> untuk menambah.</div>'}
-    <div class="ag-h4">Agenda mendatang</div>
-    ${lain.length ? `<ul class="ag-list">${lain.map((a) => item(a, true)).join('')}</ul>` : '<div class="ag-kosong">Tidak ada agenda mendatang.</div>'}`;
+  $('#kl_grid').innerHTML = `<div class="kl-grid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((x) => `<div class="kl-hr">${x}</div>`).join('')}${sel.join('')}</div>`;
 }
-function formAgenda(a = null) {
+// Popup kecil dipakai bersama (di #dlg); lebarnya dikembalikan saat ditutup.
+const bukaPopupKecil = () => {
   const dlg = $('#dlg');
-  dlg.style.maxWidth = '560px';
+  dlg.style.maxWidth = '500px';
   dlg.addEventListener('close', () => (dlg.style.maxWidth = ''), { once: true });
-  dlg.innerHTML = `<form id="f"><h3>${a ? 'Ubah agenda pimpinan' : 'Tambah agenda pimpinan'}</h3>
+  return dlg;
+};
+// Popup agenda satu hari: daftar + tombol tambah, ubah, hapus.
+function popupHari(t) {
+  kal.tgl = t; gambarKalender();
+  const dlg = bukaPopupKecil(), daftar = kal.rows.filter((a) => a.tanggal === t);
+  dlg.innerHTML = `<div id="ag_pop"><h3>${hariTgl(t)}, ${esc(fmt(t))}${t === kal.hari ? ' <span class="sm">(hari ini)</span>' : ''}</h3>
+    ${daftar.length ? `<ul class="ag-list">${daftar.map((a) => `<li class="ag-it"><div class="ag-jam">${esc(jamAg(a))}</div>
+      <div class="ag-isi"><b>${esc(a.judul)}</b>${a.catatan ? `<small>${esc(a.catatan)}</small>` : ''}</div>
+      <div class="ag-aksi"><button type="button" class="ic" data-eg="${a.id}" title="Ubah" style="font-weight:900">✎</button><button type="button" class="ic x" data-hg="${a.id}" title="Hapus" style="font-weight:900">🗑</button></div></li>`).join('')}</ul>`
+      : '<div class="ag-kosong">Belum ada agenda pada tanggal ini.</div>'}
+    <p style="display:flex;gap:8px;justify-content:space-between;margin:12px 0 0"><button type="button" class="p" data-tb>＋ Tambah agenda</button><button type="button" data-tutup>Tutup</button></p></div>`;
+  $('#ag_pop').onclick = (e) => {
+    const b = e.target.closest('[data-tb],[data-eg],[data-hg]'); if (!b) return;
+    if (b.dataset.tb !== undefined) return formAgenda(null, true, t);
+    const a = daftar.find((x) => x.id === +(b.dataset.eg || b.dataset.hg));
+    if (a) b.dataset.eg ? formAgenda(a, true) : hapusAgenda(a);
+  };
+  if (!dlg.open) dlg.showModal();
+}
+// balik = kembali ke popup hari setelah simpan / batal (bila dibuka dari popup hari); bila tidak, popup ditutup.
+function formAgenda(a = null, balik = false, tgl = '') {
+  const dlg = bukaPopupKecil();
+  dlg.innerHTML = `<form id="f"><h3>${a ? 'Ubah agenda' : 'Tambah agenda'}</h3>
     <div class="fg">
       <div class="full">${T('judul', 'Kegiatan', a?.judul || '', 'required maxlength="150" placeholder="mis. Rapat koordinasi anggaran"')}</div>
-      ${D('tanggal', 'Tanggal', a?.tanggal || kal.tgl, 'required')}
-      ${T('pimpinan', 'Pimpinan', a?.pimpinan || '', 'maxlength="80" placeholder="mis. Kepala Biro"')}
-      <div><label>Jam mulai</label><input type="time" name="jam" value="${a?.jam || '09:00'}" required></div>
-      <div><label>Jam selesai <span class="sm">(boleh kosong)</span></label><input type="time" name="jam_selesai" value="${a?.jam_selesai || ''}"></div>
-      <div class="full">${T('lokasi', 'Tempat', a?.lokasi || '', 'maxlength="120" placeholder="mis. Ruang Rapat Lantai 3 / Zoom"')}</div>
+      ${D('tanggal', 'Tanggal', a?.tanggal || tgl || kal.tgl, 'required')}
+      <div><label>Jam</label><input type="time" name="jam" value="${a?.jam || '09:00'}" required></div>
       <div class="full"><label>Catatan</label><textarea name="catatan" rows="3" maxlength="500" style="width:100%">${esc(a?.catatan || '')}</textarea></div>
     </div>
-    <p style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:0"><button type="button" data-tutup>Batal</button><button class="p" id="ag_simpan">Simpan</button></p></form>`;
+    <p style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:0"><button type="button" id="ag_batal">Batal</button><button class="p" id="ag_simpan">Simpan</button></p></form>`;
   const f = $('#f');
+  $('#ag_batal').onclick = () => (balik ? popupHari(a?.tanggal || tgl || kal.tgl) : dlg.close());
   f.onsubmit = async (e) => {
     e.preventDefault();
-    const b = { judul: f.judul.value, tanggal: f.tanggal.value, pimpinan: f.pimpinan.value, jam: f.jam.value, jam_selesai: f.jam_selesai.value, lokasi: f.lokasi.value, catatan: f.catatan.value };
+    const b = { judul: f.judul.value, tanggal: f.tanggal.value, jam: f.jam.value, catatan: f.catatan.value };
     $('#ag_simpan').disabled = true;
     try {
       await api('agenda' + (a ? '?id=' + a.id : ''), { method: a ? 'PUT' : 'POST', body: JSON.stringify(b) });
-      dlg.close(); kal.tgl = b.tanggal;
+      kal.tgl = b.tanggal;
       await muatKalender(b.tanggal.slice(0, 7));
+      if (balik) popupHari(b.tanggal); else dlg.close();
       toast(a ? 'Berhasil terupdate' : 'Berhasil tersimpan');
     } catch (err) { gagal(err); $('#ag_simpan').disabled = false; }
   };
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
 }
 async function hapusAgenda(a) {
   const yakin = await tanya({ judul: 'Hapus agenda ini?', ya: 'Ya, hapus', bahaya: true,
-    isi: `<b>${esc(a.judul)}</b><br>${esc(fmt(a.tanggal))} · ${esc(jamAg(a))}${a.pimpinan ? `<br>${esc(a.pimpinan)}` : ''}` });
+    isi: `<b>${esc(a.judul)}</b><br>${esc(fmt(a.tanggal))} · ${esc(jamAg(a))}` });
   if (!yakin) return;
-  try { await api('agenda?id=' + a.id, { method: 'DELETE' }); await muatKalender(); toast('Berhasil dihapus'); } catch (err) { gagal(err); }
+  try { await api('agenda?id=' + a.id, { method: 'DELETE' }); await muatKalender(); popupHari(a.tanggal); toast('Berhasil dihapus'); } catch (err) { gagal(err); }
 }
 
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */

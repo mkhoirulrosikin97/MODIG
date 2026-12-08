@@ -13,7 +13,7 @@ export default handler(async (req, res) => {
   const pantau = (kondisi) => sql.query(
     `select id, nomor, perihal, status, to_char(${D},'YYYY-MM-DD') tgl, ($2::date - ${D})::int umur, count(*) over ()::int total
      from surat where nomor is not null and ($1 = '' or unit = $1) and ${kondisi} order by ${D} desc nulls last, id desc limit 10`, [unit, hariIni()]);
-  const [klasifikasi, [ringkas], bulan, belumLink, belumArsip, [menunggu]] = await Promise.all([
+  const [klasifikasi, [ringkas], bulan, belumLink, belumArsip, [menunggu], belumTtd] = await Promise.all([
     sql.query('select kode, uraian from klasifikasi order by kode'),
     q(`select count(*)::int total,
          count(*) filter (where status = 'Selesai')::int selesai,
@@ -25,10 +25,12 @@ export default handler(async (req, res) => {
     pantau(`link is null and coalesce(status,'') not in ('Batal','Ditolak')`),
     pantau(`coalesce(status,'') not in ('Selesai','Batal','Ditolak')`),
     sql.query(`select count(*)::int n from surat where nomor is not null and ($1 = '' or unit = $1) and status = 'Menunggu TTD'`, [unit]),
+    pantau(`status = 'Menunggu TTD'`),
   ]);
   res.json({
     tahun, klasifikasi, ringkas: { ...ringkas, menunggu: menunggu.n }, bulan,
     belum_link: { total: belumLink[0]?.total ?? 0, rows: belumLink }, belum_arsip: { total: belumArsip[0]?.total ?? 0, rows: belumArsip },
+    belum_ttd: { total: belumTtd[0]?.total ?? 0, rows: belumTtd },
     tujuan: TUJUAN, grup_tujuan: GRUP_TUJUAN, // daftar & grup tujuan (lib/tujuan.js)
   });
 });

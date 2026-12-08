@@ -20,7 +20,7 @@ BARIS = dict(id=1, unit='BM', tgl_masuk='2026-11-20', tgl_surat='2026-11-20', je
 PANTAU = dict(total=1, rows=[dict(id=1, nomor=BARIS['nomor'], perihal='Uji', status='Menunggu TTD', tgl='2026-11-20', umur=8)])
 INFO = dict(tahun=2026, klasifikasi=[dict(kode='BM', uraian='X'), dict(kode='BM.01.02', uraian='Penetapan')],
             ringkas=dict(total=1, selesai=0, rata_hari=None, belum_cek=1, menunggu=1), bulan=[dict(bulan=11, jenis='Nota Dinas', n=1, selesai=0)],
-            belum_link=PANTAU, belum_arsip=PANTAU, tujuan=['Sekretaris Jenderal', 'Para Kabiro', 'Kabiro A', 'Kabiro B'],
+            belum_link=PANTAU, belum_arsip=PANTAU, belum_ttd=PANTAU, tujuan=['Sekretaris Jenderal', 'Para Kabiro', 'Kabiro A', 'Kabiro B'],
             grup_tujuan={'Para Kabiro': ['Para Kabiro', 'Kabiro A', 'Kabiro B']})
 
 
