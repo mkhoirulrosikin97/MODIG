@@ -239,6 +239,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
   .g2,.g2e,.fg,.pilihan{grid-template-columns:minmax(0,1fr);gap:12px}
   input,select,textarea{font-size:16px} /* kurang dari 16px membuat iPhone memperbesar halaman sendiri saat kolom disentuh */
 }
+/* Pemilih kode klasifikasi (cari lewat kata kunci) */
+.kp{position:relative}
+.kp-box{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 2px);max-height:320px;overflow:auto;background:var(--s);border:1px solid var(--ib);border-radius:10px;box-shadow:var(--shadow)}
+.kp-h{position:sticky;top:0;background:var(--field);padding:5px 10px;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:.2px}
+.kp-i{display:flex;gap:10px;align-items:baseline;padding:6px 10px;cursor:pointer;border-top:1px solid var(--bd)}
+.kp-i b{flex:none;min-width:72px;color:var(--a);font-size:12px}.kp-i span{flex:1;min-width:0;font-size:12.5px}
+.kp-i:hover,.kp-i.on{background:var(--hover)}.kp-i.on{outline:2px solid var(--a);outline-offset:-2px}
+.kp-0{padding:12px;color:var(--mute);font-size:12px}
+.kp-ref{border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--s)}.kp-ref .kp-box{position:static;max-height:460px;border:0;box-shadow:none;border-radius:0}
 /* Monitoring + kalender kecil (Dashboard) */
 .g2k{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start;margin-bottom:6px}.g2k>*{min-width:0}
 .g2k .mon{display:grid;gap:0}
@@ -550,6 +559,55 @@ const pengirimLogin = () => {
   return cocok ? cocok[1] : namaLogin;
 };
 
+/* ---------- Kode klasifikasi: daftar bersih + pemilih yang bisa dicari ---------- */
+// Hanya kode tingkat 3 (mis. KU.01.01) yang boleh dipakai menomori surat. Penulisan ganda titik di data lama (KU..02) dirapikan di sini.
+const klasData = async () => {
+  if (!meta?.klasifikasi) meta = await get('info');
+  const nama = new Map();
+  for (const k of meta.klasifikasi) { const c = k.kode.replace(/\.{2,}/g, '.').toUpperCase(); if (!nama.has(c)) nama.set(c, k.uraian); }
+  return [...nama].filter(([c]) => /^[A-Z]+\.\d+\.\d+$/.test(c)).map(([kode, uraian]) => {
+    const [b, g] = kode.split('.'), gk = `${b}.${g}`;
+    return { kode, uraian, gk, bidang: nama.get(b) || b, grup: nama.get(gk) || gk };
+  });
+};
+const klasCari = (data, q) => {
+  const t = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!t.length) return data;
+  const u = t.join(' ');
+  return data.filter((k) => { const h = `${k.kode} ${k.uraian} ${k.grup} ${k.bidang}`.toLowerCase(); return t.every((x) => h.includes(x)); })
+    .sort((a, b) => (b.kode.toLowerCase().startsWith(u) - a.kode.toLowerCase().startsWith(u)) || (b.uraian.toLowerCase().includes(u) - a.uraian.toLowerCase().includes(u)));
+};
+const klasHtml = (rows, ada = -1) => {
+  if (!rows.length) return '<div class="kp-0">Tidak ada yang cocok. Coba kata kunci lain, mis. "perjalanan", "gaji", "laporan", atau awalan kode seperti "KU".</div>';
+  let g = '';
+  return rows.map((k, n) => {
+    const h = g !== k.gk ? `<div class="kp-h">${esc(k.gk)} · ${esc(k.bidang)} › ${esc(k.grup)}</div>` : '';
+    g = k.gk;
+    return `${h}<div class="kp-i${n === ada ? ' on' : ''}" role="option" data-k="${k.kode}"><b>${k.kode}</b><span>${esc(k.uraian)}</span></div>`;
+  }).join('');
+};
+// Menempelkan pemilih ke kolom kode: ketik kode ATAU kata kunci (mis. "perjalanan dinas"), pilih dengan klik atau panah + Enter.
+const pasangPilihKode = (inp, data) => {
+  const box = inp.closest('.kp').querySelector('.kp-box');
+  let rows = [], ada = -1;
+  const buka = () => { rows = klasCari(data, inp.value); ada = -1; box.innerHTML = klasHtml(rows); box.hidden = false; };
+  const tutup = () => { box.hidden = true; ada = -1; };
+  const pilih = (kode) => { inp.value = kode; tutup(); inp.dispatchEvent(new Event('input', { bubbles: true })); };
+  const geser = (d) => { ada = (ada + d + rows.length) % rows.length; box.innerHTML = klasHtml(rows, ada); box.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); };
+  inp.addEventListener('focus', buka);
+  inp.addEventListener('input', () => { if (document.activeElement === inp) buka(); });
+  inp.addEventListener('blur', () => setTimeout(tutup, 120));
+  inp.addEventListener('keydown', (e) => {
+    if (box.hidden && e.key === 'ArrowDown') return buka();
+    if (box.hidden || !rows.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); geser(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); geser(-1); }
+    else if (e.key === 'Enter') { const k = rows[ada] || (rows.length === 1 ? rows[0] : null); if (k) { e.preventDefault(); pilih(k.kode); } }
+    else if (e.key === 'Escape') { e.stopPropagation(); tutup(); }
+  });
+  box.addEventListener('mousedown', (e) => { const i = e.target.closest('[data-k]'); if (i) { e.preventDefault(); pilih(i.dataset.k); } });
+};
+
 /* ---------- Dashboard ---------- */
 async function dashboard() {
   const d = (meta = await get('info?unit=' + encodeURIComponent(U)));
@@ -781,8 +839,8 @@ async function hapus(r) {
 
 async function nomorBaru() {
   meta = await get('info'); // segarkan daftar tujuan
-  const leaf = meta.klasifikasi.filter((k) => k.kode.split('.').length === 3);
-  const uraian = Object.fromEntries(leaf.map((k) => [k.kode, k.uraian]));
+  const leaf = await klasData();
+  const uraian = Object.fromEntries(leaf.map((k) => [k.kode, `${k.uraian}  (${k.bidang} › ${k.grup})`]));
   const today = hariIni();
   $('#dlg').innerHTML = `<form id="f"><h3>Nomor Baru</h3>
     <div class="mode"><label><input type="radio" name="mode" value="auto" checked> Ambil nomor otomatis (Biro)</label>
@@ -791,7 +849,8 @@ async function nomorBaru() {
       ${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}
       <div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
       ${pil('asal', 'Asal surat', OPSI.asal)}
-      <div><label>Kode klasifikasi</label><input name="kode" list="kl" required autocomplete="off" placeholder="mis. KU.01.01"><datalist id="kl">${leaf.map((k) => `<option value="${k.kode}">${esc(k.uraian)}</option>`).join('')}</datalist><div id="ur" class="sm"></div></div>
+      <div class="full"><label>Kode klasifikasi <span class="sm">· ketik kode (KU.01.01) atau kata kunci (mis. "perjalanan", "gaji", "laporan keuangan")</span></label>
+        <div class="kp"><input name="kode" required autocomplete="off" placeholder="Klik lalu cari: kode atau kata kunci" role="combobox"><div class="kp-box" role="listbox" hidden></div></div><div id="ur" class="sm"></div></div>
       <div id="b_auto"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
       <div id="b_luar" style="display:none"><label>Nomor surat dari pihak lain (diketik sendiri)</label><input name="nomor_manual" placeholder="mis. B-123/SJ/2026">
         <div class="sm">Tidak memakai urutan nomor Biro, jadi tidak akan bentrok. Nomor berawalan SEK.3- tidak boleh diketik di sini.</div></div>
@@ -805,13 +864,14 @@ async function nomorBaru() {
     <p style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Tutup</button><button class="p" id="simpan">Ambil nomor</button></p>
     <div id="out"></div></form>`;
   const f = $('#f');
+  pasangPilihKode(f.kode, leaf);
   segarTj();
   let tm;
   const pratinjau = () => {
     clearTimeout(tm);
     tm = setTimeout(async () => {
       const k = f.kode.value.toUpperCase();
-      $('#ur').textContent = uraian[k] || '';
+      $('#ur').textContent = uraian[k] ? '✔ ' + uraian[k] : (k && /^[A-Z]+\.\d+\.\d+$/.test(k) ? 'Kode ini tidak ada di daftar klasifikasi.' : '');
       if (f.mode.value === 'luar') return;
       if (!uraian[k]) { $('#nm').value = '(otomatis, pilih kode klasifikasi dulu)'; return; }
       try {
@@ -1321,11 +1381,16 @@ async function referensi() {
   const aksi = (u, teks) => (web(u) ? `<a class="unduh" href="${esc(u)}" target="_blank" rel="noopener">${teks}</a>` : '<span class="sm" title="Link belum diisi di public/templates.json">belum ada link</span>');
   const kartu = (n, ic, judul, ket, u, teks, besar = false) => `<div class="rf-card${besar ? ' besar' : ''}" style="--ac:var(${AKSEN[n % 4]})">
     <span class="rf-ic">${ic}</span><b>${esc(judul)}</b><small>${esc(ket)}</small>${aksi(u, teks)}</div>`;
-  $('#v').innerHTML = `<div class="head"><div><h2>Referensi &amp; Template</h2><div class="sub">Pedoman dan template naskah dinas</div></div></div>
-    <div class="rf"><h3 class="rf-sec">Referensi</h3>
+  const kl = await klasData();
+  $('#v').innerHTML = `<div class="head"><div><h2>Referensi &amp; Template</h2><div class="sub">Pedoman, kode klasifikasi, dan template naskah dinas</div></div></div>
+    <div class="rf"><h3 class="rf-sec">Daftar kode klasifikasi · ${kl.length}</h3>
+    <div class="kp-ref"><div style="padding:10px"><input id="kl_q" style="width:100%" placeholder="Cari kode atau kata kunci, mis. KU, perjalanan dinas, laporan" autocomplete="off"><div class="sm" style="margin-top:4px">Klik satu baris untuk menyalin kodenya.</div></div><div class="kp-box" id="kl_box">${klasHtml(kl)}</div></div>
+    <h3 class="rf-sec">Referensi</h3>
     <div class="rf-grid besar">${kartu(0, '📖', 'Tata Naskah Dinas', 'Pedoman penulisan dan format naskah dinas', t.tata_naskah, 'Buka ↗', true)}${kartu(1, '📘', 'Panduan Persuratan', 'Panduan alur dan tata cara persuratan', t.panduan, 'Buka ↗', true)}</div>
     <h3 class="rf-sec">Template naskah (Word) · ${t.template.length}</h3>
     <div class="rf-grid">${t.template.map((x, n) => kartu(n, ikon(x.nama), x.nama.replace(/^Template\s+/i, ''), 'Template Word siap pakai', x.url, 'Unduh')).join('')}</div></div>`;
+  $('#kl_q').oninput = (e) => { $('#kl_box').innerHTML = klasHtml(klasCari(kl, e.target.value)); };
+  $('#kl_box').onclick = async (e) => { const i = e.target.closest('[data-k]'); if (!i) return; try { await navigator.clipboard.writeText(i.dataset.k); toast('Disalin: ' + i.dataset.k); } catch { toast(i.dataset.k); } };
 }
 
 /* ---------- Hak Akses (khusus admin) ---------- */
