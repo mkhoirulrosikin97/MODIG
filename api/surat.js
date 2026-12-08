@@ -1,5 +1,6 @@
 import { sql, COLS, handler, hariIni } from '../lib/db.js';
 import { JENIS, grupOf, buatNomor, counterSetelahHapus } from '../lib/nomor.js';
+import { bersihLampiran, MAKS_LAMPIRAN } from '../lib/nama.js';
 
 const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
 const BOOL = ['pengawas', 'administrator', 'pimti_pratama'];
@@ -90,6 +91,11 @@ export default handler(async (req, res) => {
     for (const k of TEKS) if (k in b) set(k, bersih(b[k]));
     for (const k of TGL) if (k in b) { const v = bersih(b[k]); if (v && !DATE.test(v)) return gagal(res, `${k} tidak valid`); set(k, v); }
     for (const k of BOOL) if (k in b) set(k, b[k] === true);
+    if ('lampiran' in b) {
+      const l = bersihLampiran(b.lampiran);
+      if (!l) return gagal(res, `Daftar lampiran tidak valid (maksimal ${MAKS_LAMPIRAN})`);
+      p.push(JSON.stringify(l)); sets.push(`lampiran = $${p.length}::jsonb`);
+    }
     if ('perihal' in b && !bersih(b.perihal)) return gagal(res, 'Perihal wajib diisi');
     if (b.status && !STATUS.includes(b.status)) return gagal(res, 'Status tidak valid');
     if (!sets.length) return gagal(res, 'Tidak ada yang diubah');

@@ -63,6 +63,11 @@ class Aplikasi(unittest.TestCase):
                     hasil, lap = R.rapikan(base64.b64decode(b['file']), b['jenis'], b.get('nomor'), b.get('tgl_surat'), b.get('lengkap') is not False)
                     body = dict(file=base64.b64encode(hasil).decode(), laporan=lap)
             elif u.path == '/api/surat' and r.method == 'GET': body = dict(nomor='SEK.3-BM.01.02-10/XI/2026') if 'preview' in q else dict(rows=[BARIS], total=1)
+            elif u.path == '/api/upload':
+                b = json.loads(r.post_data); self.mk_upload = getattr(self, 'mk_upload', []) + [b]; n = len(self.mk_upload)
+                nama = f"SEK.3-BM.01.02-09XI2026_Uji_Lampiran-{n}_{b['nama']}" if b.get('lampiran') else 'SEK.3-BM.01.02-09XI2026_Uji.pdf'
+                body = dict(url=f'https://upload.google.test/sesi{n}', folder='11 November / Nota Dinas & Surat Dinas', nama=nama)
+            elif u.path == '/api/surat' and r.method == 'PATCH': self.mk_patch = getattr(self, 'mk_patch', []) + [json.loads(r.post_data)]; body = dict(BARIS, **json.loads(r.post_data))
             elif u.path == '/api/surat' and r.method == 'POST': body = dict(BARIS, nomor=json.loads(r.post_data).get('nomor_manual') or 'SEK.3-BM.01.02-10/XI/2026')
             else: body = {}
             route.fulfill(body=json.dumps(body), content_type='application/json')
@@ -74,6 +79,12 @@ class Aplikasi(unittest.TestCase):
         pg.route('https://cdn.jsdelivr.net/npm/docx-preview@**', lambda r: r.fulfill(body="window.docx={renderAsync:async(b,el)=>{window.__pv=b.size;el.innerHTML='<section class=\"docx\">PRATINJAU</section>'}}", content_type='text/javascript'))
         pg.route('https://cdn.jsdelivr.net/npm/jszip@**', lambda r: r.fulfill(body='window.JSZip=function(){}', content_type='text/javascript'))
         pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
+        cors = {'access-control-allow-origin': '*', 'access-control-allow-methods': 'PUT', 'access-control-allow-headers': '*'}
+        def drive(rt):                                   # Google Drive tiruan: menerima isi file langsung dari browser
+            if rt.request.method == 'OPTIONS': return rt.fulfill(status=204, headers=cors)
+            n = rt.request.url.rsplit('sesi', 1)[1]; self.mk_dikirim = getattr(self, 'mk_dikirim', []) + [(n, len(rt.request.post_data_buffer or b''))]
+            rt.fulfill(body=json.dumps(dict(id=f'id{n}', webViewLink=f'https://drive.google.com/file/d/id{n}/view')), content_type='application/json', headers=cors)
+        pg.route('https://upload.google.test/**', drive)
         ctx.route('https://srikandi.arsip.go.id/**', lambda r: r.fulfill(body='<p>srikandi</p>', content_type='text/html'))
         pg.add_init_script("window.__paket=null;window.chrome={storage:{local:{set:(o,cb)=>{window.__paket=o.paket;cb&&cb()}}}}")
         pg.goto('https://modig.test/')
@@ -495,6 +506,28 @@ class Aplikasi(unittest.TestCase):
                 if self.mk_akses['aksi'] == 'nonaktifkan': break
                 pg.wait_for_timeout(100)
             self.assertEqual(self.mk_akses['username'], 'andi')
+            br.close()
+
+
+    def test_upload_beberapa_lampiran_ke_folder_surat(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=arsip]'); pg.wait_for_selector('#tbl table'); pg.click('button.ic[data-id="1"]'); pg.wait_for_selector('#lm_btn')
+            pg.click('#lm_btn'); self.assertFalse(hasattr(self, 'mk_upload'))                    # tanpa file: ditolak, tidak ada permintaan
+            pg.set_input_files('#lm_file', [dict(name='Daftar Hadir.pdf', mimeType='application/pdf', buffer=b'a' * 10),
+                                            dict(name='Foto.png', mimeType='image/png', buffer=b'b' * 20), dict(name='Notulen.docx', mimeType='application/octet-stream', buffer=b'c' * 30)])
+            pg.click('#lm_btn'); pg.wait_for_function("document.querySelectorAll('#lm_list .lm').length === 3")
+            self.assertEqual([u['nama'] for u in self.mk_upload], ['Daftar Hadir.pdf', 'Foto.png', 'Notulen.docx'])
+            self.assertTrue(all(u['lampiran'] is True for u in self.mk_upload))                   # tiga file = tiga sesi, semua bertanda lampiran
+            self.assertEqual(self.mk_dikirim, [('1', 10), ('2', 20), ('3', 30)])                  # isi file dikirim langsung ke Drive
+            self.assertEqual([l['nama'] for l in self.mk_patch[-1]['lampiran']],
+                             ['SEK.3-BM.01.02-09XI2026_Uji_Lampiran-1_Daftar Hadir.pdf', 'SEK.3-BM.01.02-09XI2026_Uji_Lampiran-2_Foto.png', 'SEK.3-BM.01.02-09XI2026_Uji_Lampiran-3_Notulen.docx'])
+            self.assertEqual(len(self.mk_patch), 3)                                               # disimpan tiap file, jadi yang berhasil tidak hilang bila berikutnya gagal
+            self.assertEqual(self.mk_patch[-1]['lampiran'][2]['link'], 'https://drive.google.com/file/d/id3/view')
+            self.assertIn('3 lampiran tersimpan', pg.inner_text('#lm_info'))
+            pg.click('#lm_list .lm:nth-child(2) button')                                          # lepas lampiran ke-2 dari daftar
+            pg.wait_for_function("document.querySelectorAll('#lm_list .lm').length === 2")
+            self.assertEqual([l['nama'][-9:] for l in self.mk_patch[-1]['lampiran']], ['aftar Hadir.pdf'[-9:], 'Notulen.docx'[-9:]])
             br.close()
 
 

@@ -45,6 +45,8 @@ Penyiapan (sekali saja):
 4. Di komputer: `node scripts/drive_token.mjs <CLIENT_ID> <CLIENT_SECRET>`, buka alamat yang tampil, setujui, lalu salin `GOOGLE_REFRESH_TOKEN` yang tercetak.
 5. Isi keempat variabel di Vercel, lalu Redeploy.
 
+**Lampiran:** di form yang sama ada bagian **Lampiran**; pilih beberapa file sekaligus lalu **Upload lampiran**. Lampiran disimpan di folder yang **sama** dengan suratnya (bulan / jenis naskah, tanpa subfolder) dan namanya `<nama surat>_Lampiran-<urutan>_<nama asli>`, mis. `SEK.3-KU.04.01-61_Tindak Lanjut PTA_Lampiran-2_Daftar Hadir.pdf`. Daftar (nama + link, maksimal 30 per surat) tersimpan di kolom `lampiran` tabel `surat` (dibuat otomatis), tampil sebagai 📎 jumlah di tabel Arsip, dan ikut di kolom LAMPIRAN pada backup. Tombol ✕ hanya melepas dari daftar; file di Drive tidak dihapus.
+
 Catatan: isi file dikirim langsung dari browser ke Google Drive (server hanya menyiapkan folder dan izin), jadi tidak kena batas 4,5 MB Vercel. Batasnya hanya sisa ruang Drive dan kestabilan koneksi.
 
 ## Login & logout
