@@ -20,6 +20,13 @@ Vercel (static + serverless) + Neon Postgres. Fitur: nomor otomatis, monitoring,
    - `DRIVE_FOLDER_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` = untuk upload surat ke Google Drive (opsional, langkahnya di bagian *Google Drive* di bawah)
 5. Buka URL Vercel, masukkan username dan password di halaman login.
 
+## Kalender & Agenda Pimpinan (Dashboard)
+Di **Dashboard**, di bawah grafik, ada **kalender bulanan** (mulai hari Senin, hari ini diberi bingkai, titik kuning = ada agenda, angka kecil = jumlah agenda bila lebih dari satu) dan panel **Agenda pimpinan**.
+- Klik tanggal untuk melihat agenda hari itu; tombol ‹ › pindah bulan, **Hari ini** kembali ke tanggal sekarang. **Agenda mendatang** (6 terdekat) tampil di bawahnya; klik tanggalnya untuk melompat ke sana.
+- **＋ Tambah agenda**: kegiatan, tanggal, pimpinan, **jam mulai**, jam selesai (boleh kosong), tempat, catatan. Ikon ✎ mengubah, 🗑 menghapus (dengan popup persetujuan). Pesan: *Berhasil tersimpan* / *Berhasil terupdate* / *Berhasil dihapus*.
+- Jam memakai format 24 jam dan ditampilkan sebagai WIB (mis. `09.00–10.30 WIB`); jam selesai harus setelah jam mulai.
+- Data di tabel `agenda` (dibuat otomatis, tidak perlu migrasi), API `api/agenda.js`, validasi `lib/agenda.js`. Akses mengikuti menu **Dashboard** di Hak Akses; agenda dipakai bersama oleh semua pengguna.
+
 ## Surat Masuk & Lembar Disposisi
 Menu **Surat Masuk**: unggah surat masuk (PDF atau Word, maks. 3 MB), data dibaca otomatis (sifat, nomor surat, tanggal surat, asal = jabatan penandatangan, perihal), diperiksa, lalu aplikasi menampilkan **pratinjau Lembar Disposisi** yang langsung dicetak dari browser (tombol **Cetak**), tanpa file untuk diunduh.
 - Tanggal diterima otomatis hari ini. **Nomor indeks** otomatis = terbesar di tahun itu + 1; bila tahun itu masih kosong, isi nomor pertamanya sendiri (mis. 1467), berikutnya otomatis.
