@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { namaBerkas, namaLampiran, bersihLampiran } from '../lib/nama.js';
+import { namaBerkas, bersihLampiran } from '../lib/nama.js';
 
 test('penamaan sesuai contoh per jenis', () => {
   assert.equal(namaBerkas({ jenis: 'Surat Dinas', nomor: 'SEK.3-KU.04.01-61', perihal: 'Tindak Lanjut Penerapan Petunjuk Teknis Akuntansi (PTA) dalam Penyusunan Laporan Keuangan Kementerian HAM Tahun Anggaran 2026' }, '.pdf'),
@@ -18,15 +18,6 @@ test('perihal kosong, terlalu panjang, dan tanda terlarang', () => {
   assert.equal(namaBerkas({ jenis: 'Surat Dinas', nomor: 'SEK.3-KU.04.01-61', perihal: 'Rapat: A/B?' }), 'SEK.3-KU.04.01-61_Rapat- A-B-');
   const panjang = namaBerkas({ jenis: 'Surat Keputusan', nomor: 'SEK.3-108.KU.01.01 TAHUN 2026', perihal: 'PENUNJUKAN NARSUM '.repeat(30) }, '.pdf');
   assert.ok(panjang.length <= 204 && panjang.endsWith('.pdf'));
-});
-
-test('nama lampiran: mengikuti nama surat, ada urutan, ekstensi dan nama asli dipertahankan', () => {
-  const s = { id: 7, jenis: 'Surat Dinas', nomor: 'SEK.3-KU.04.01-61', perihal: 'Tindak Lanjut PTA' };
-  assert.equal(namaLampiran(s, 2, 'Daftar Hadir.PDF'), 'SEK.3-KU.04.01-61_Tindak Lanjut PTA_Lampiran-2_Daftar Hadir.pdf');
-  assert.equal(namaLampiran(s, 1, 'tanpa-ekstensi'), 'SEK.3-KU.04.01-61_Tindak Lanjut PTA_Lampiran-1_tanpa-ekstensi');
-  assert.equal(namaLampiran({ id: 7, jenis: 'Surat Dinas', nomor: null }, 3, 'a/b:c.png'), 'Surat 7_Lampiran-3_a-b-c.png');
-  const panjang = namaLampiran({ ...s, perihal: 'x'.repeat(300) }, 12, 'y'.repeat(200) + '.pdf');
-  assert.ok(panjang.length <= 160 && panjang.includes('_Lampiran-12_') && panjang.endsWith('.pdf'));
 });
 
 test('daftar lampiran dirapikan: hanya nama + link http(s), maksimal 30', () => {

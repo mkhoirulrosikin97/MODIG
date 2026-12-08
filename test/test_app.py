@@ -11,6 +11,9 @@ ROOT = AKAR.parent
 spec = importlib.util.spec_from_file_location('tr', AKAR / 'test_rapikan.py'); TR = importlib.util.module_from_spec(spec); spec.loader.exec_module(TR)
 R = TR.R
 
+ANAK = dict(id=2, unit='BM', tgl_masuk='2026-11-21', tgl_surat='2026-11-20', jenis='Nota Dinas', kode='BM.01.02', nomor=None, perihal='Penyampaian Laporan Coaching Clinic', asal='Biro Keuangan dan BMN',
+            penandatangan='Sekretaris Jenderal', tujuan='Menteri', pengirim='', tgl_kirim=None, penerima='', tgl_terima=None, link=None, ket=None, arsip=None, status='Menunggu TTD',
+            nomor_luar=True, lampiran=[], induk_id=1, pengawas=False, administrator=False, pimti_pratama=False, pimti_madya=None)
 BARIS = dict(id=1, unit='BM', tgl_masuk='2026-11-20', tgl_surat='2026-11-20', jenis='Nota Dinas', kode='BM.01.02', nomor='SEK.3-BM.01.02-09/XI/2026', perihal='Uji',
              asal='BMN', penandatangan='KABIRO', tujuan='Sekretaris Jenderal', pengirim='Herma', tgl_kirim='2026-11-20', penerima='Srikandi', tgl_terima='2026-11-20',
              link=None, ket=None, arsip=None, status='Menunggu TTD', pengawas=False, administrator=False, pimti_pratama=False, pimti_madya=None, nomor_luar=False)
@@ -62,10 +65,14 @@ class Aplikasi(unittest.TestCase):
                 else:
                     hasil, lap = R.rapikan(base64.b64decode(b['file']), b['jenis'], b.get('nomor'), b.get('tgl_surat'), b.get('lengkap') is not False)
                     body = dict(file=base64.b64encode(hasil).decode(), laporan=lap)
+            elif u.path == '/api/surat' and r.method == 'GET' and 'preview' not in q and getattr(self, 'dengan_turunan', False):
+                induk = dict(BARIS, perihal='Permohonan Penandatanganan Penyampaian Laporan Coaching Clinic', turunan=[ANAK]); body = dict(rows=[induk], total=1)
             elif u.path == '/api/surat' and r.method == 'GET': body = dict(nomor='SEK.3-BM.01.02-10/XI/2026') if 'preview' in q else dict(rows=[BARIS], total=1)
+            elif u.path == '/api/surat' and r.method == 'POST' and 'induk_id' in (r.post_data or ''):
+                self.mk_turunan = json.loads(r.post_data); body = dict(ANAK, id=3, perihal=self.mk_turunan['perihal'])
             elif u.path == '/api/upload':
                 b = json.loads(r.post_data); self.mk_upload = getattr(self, 'mk_upload', []) + [b]; n = len(self.mk_upload)
-                nama = f"SEK.3-BM.01.02-09XI2026_Uji_Lampiran-{n}_{b['nama']}" if b.get('lampiran') else 'SEK.3-BM.01.02-09XI2026_Uji.pdf'
+                nama = b['nama'] if b.get('lampiran') else 'SEK.3-BM.01.02-09XI2026_Uji.pdf'
                 body = dict(url=f'https://upload.google.test/sesi{n}', folder='11 November / Nota Dinas & Surat Dinas', nama=nama)
             elif u.path == '/api/surat' and r.method == 'PATCH': self.mk_patch = getattr(self, 'mk_patch', []) + [json.loads(r.post_data)]; body = dict(BARIS, **json.loads(r.post_data))
             elif u.path == '/api/surat' and r.method == 'POST': body = dict(BARIS, nomor=json.loads(r.post_data).get('nomor_manual') or 'SEK.3-BM.01.02-10/XI/2026')
@@ -521,13 +528,42 @@ class Aplikasi(unittest.TestCase):
             self.assertTrue(all(u['lampiran'] is True for u in self.mk_upload))                   # tiga file = tiga sesi, semua bertanda lampiran
             self.assertEqual(self.mk_dikirim, [('1', 10), ('2', 20), ('3', 30)])                  # isi file dikirim langsung ke Drive
             self.assertEqual([l['nama'] for l in self.mk_patch[-1]['lampiran']],
-                             ['SEK.3-BM.01.02-09XI2026_Uji_Lampiran-1_Daftar Hadir.pdf', 'SEK.3-BM.01.02-09XI2026_Uji_Lampiran-2_Foto.png', 'SEK.3-BM.01.02-09XI2026_Uji_Lampiran-3_Notulen.docx'])
+                             ['Daftar Hadir.pdf', 'Foto.png', 'Notulen.docx'])             # nama lampiran tetap seperti aslinya
             self.assertEqual(len(self.mk_patch), 3)                                               # disimpan tiap file, jadi yang berhasil tidak hilang bila berikutnya gagal
             self.assertEqual(self.mk_patch[-1]['lampiran'][2]['link'], 'https://drive.google.com/file/d/id3/view')
             self.assertIn('3 lampiran tersimpan', pg.inner_text('#lm_info'))
             pg.click('#lm_list .lm:nth-child(2) button')                                          # lepas lampiran ke-2 dari daftar
             pg.wait_for_function("document.querySelectorAll('#lm_list .lm').length === 2")
-            self.assertEqual([l['nama'][-9:] for l in self.mk_patch[-1]['lampiran']], ['aftar Hadir.pdf'[-9:], 'Notulen.docx'[-9:]])
+            self.assertEqual([l['nama'] for l in self.mk_patch[-1]['lampiran']], ['Daftar Hadir.pdf', 'Notulen.docx'])
+            br.close()
+
+
+    def test_surat_turunan_menempel_di_bawah_induk(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            self.dengan_turunan = True
+            pg.click('[data-v=arsip]'); pg.wait_for_selector('#tbl table')
+            baris = pg.locator('#tbl tbody tr')
+            self.assertEqual(baris.count(), 2)                                                    # induk lalu turunannya, tepat di bawahnya
+            self.assertNotIn('anak', baris.nth(0).get_attribute('class') or '')
+            self.assertIn('anak', baris.nth(1).get_attribute('class'))
+            self.assertIn('(belum bernomor)', baris.nth(1).inner_text()); self.assertIn('TURUNAN', baris.nth(1).inner_text())
+            self.assertIn('Menunggu TTD'.upper(), baris.nth(1).inner_text().upper())
+            self.assertEqual(baris.nth(1).locator('[data-turunan]').count(), 0)                    # turunan tidak bisa punya turunan lagi
+            # tambah surat turunan dari induk: perihal terisi tanpa awalan "Permohonan Penandatanganan"
+            baris.nth(0).locator('[data-turunan]').click(); pg.wait_for_selector('#f textarea[name=perihal]')
+            self.assertEqual(pg.input_value('#f textarea[name=perihal]'), 'Penyampaian Laporan Coaching Clinic')
+            pg.click('#simpan')
+            pg.wait_for_selector('input[name=nomor]')                                             # langsung terbuka di form Ubah untuk upload file dan isi nomor
+            self.assertEqual((self.mk_turunan['induk_id'], self.mk_turunan['perihal']), (1, 'Penyampaian Laporan Coaching Clinic'))
+            self.assertIn('TURUNAN', pg.inner_text('#f h3'))
+            self.assertEqual(pg.locator('#tr_baru').count(), 0)
+            # nomor dari Sekjen diisi belakangan
+            pg.fill('input[name=nomor]', 'B-123/SJ/2026'); pg.click('#simpan')
+            for _ in range(50):
+                if getattr(self, 'mk_patch', None): break
+                pg.wait_for_timeout(100)
+            self.assertEqual(self.mk_patch[-1]['nomor'], 'B-123/SJ/2026')
             br.close()
 
 

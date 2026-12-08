@@ -29,9 +29,11 @@ export default handler(async (req, res) => {
     const page = Math.max(1, +req.query.page || 1);
     const p = [], w = ['true'];
     const tambah = (cond, v) => { p.push(v); w.push(cond.replaceAll('?', '$' + p.length)); };
-    if (q) tambah('(nomor ilike ? or perihal ilike ? or tujuan ilike ?)', `%${q}%`);
+    if (q) tambah('(nomor ilike ? or perihal ilike ? or tujuan ilike ? or exists (select 1 from surat a where a.induk_id = surat.id and (a.nomor ilike ? or a.perihal ilike ? or a.tujuan ilike ?)))', `%${q}%`);   // cocok juga bila yang cocok surat turunannya
     if (unit) tambah('unit = ?', unit);
     // default: hanya surat bernomor; jenis '-' = baris tanpa nomor (surat turunan Sekjen dsb.)
+    // Surat turunan (induk_id terisi) tidak berdiri sendiri: ia tampil di bawah induknya, jadi daftar utama hanya memuat surat tanpa induk.
+    w.push('induk_id is null');
     if (jenis === '-') w.push('nomor is null'); else { w.push('nomor is not null'); if (jenis) tambah('jenis = ?', jenis); }
     if (status === '-') w.push('status is null');
     else if (status === '!arsip') w.push("coalesce(status,'') not in ('Selesai','Batal','Ditolak')"); // belum diarsip
@@ -42,7 +44,23 @@ export default handler(async (req, res) => {
       sql.query(`select ${COLS} from surat where ${where} order by coalesce(tgl_masuk, tgl_surat) desc nulls last, id desc limit 50 offset ${(page - 1) * 50}`, p),
       sql.query(`select count(*)::int total from surat where ${where}`, p),
     ]);
+    // Surat turunan ikut dibawa, selalu tepat di bawah induknya (urutan pembuatan), apa pun tanggal dan statusnya.
+    const anak = rows.length ? await sql.query(`select ${COLS} from surat where induk_id = any($1::int[]) order by id`, [rows.map((r) => r.id)]) : [];
+    for (const r of rows) r.turunan = anak.filter((a) => a.induk_id === r.id);
     return res.json({ rows, total });
+  }
+
+  // Surat turunan: surat lanjutan dari nota dinas kita yang ditandatangani pihak lain (Sekjen/Menteri). Belum bernomor; nomornya diisi kemudian lewat PATCH.
+  // Jenis, kode, unit, dan tanggal surat mengikuti induk, jadi file-nya otomatis masuk folder bulan/jenis yang sama dengan induknya.
+  if (req.method === 'POST' && b.induk_id) {
+    if (!bersih(b.perihal)) return gagal(res, 'Perihal wajib diisi');
+    const [ induk ] = await sql.query("select id, unit, jenis, kode, to_char(tgl_surat,'YYYY-MM-DD') tgl_surat from surat where id = $1 and induk_id is null", [+b.induk_id]);
+    if (!induk) return gagal(res, 'Surat induk tidak ditemukan (surat turunan tidak bisa menjadi induk)');
+    const [row] = await sql.query(
+      `insert into surat(unit,tgl_masuk,tgl_surat,jenis,kode,nomor,perihal,asal,penandatangan,tujuan,pengirim,status,nomor_luar,induk_id)
+       values ($1,$2,$3,$4,$5,null,$6,$7,$8,$9,$10,'Menunggu TTD',true,$11) returning ${COLS}`,
+      [induk.unit, hariIni(), induk.tgl_surat, induk.jenis, induk.kode, bersih(b.perihal), bersih(b.asal), bersih(b.penandatangan), bersih(b.tujuan), bersih(b.pengirim), induk.id]);
+    return res.status(201).json(row);
   }
 
   if (req.method === 'POST') {
@@ -91,6 +109,20 @@ export default handler(async (req, res) => {
     for (const k of TEKS) if (k in b) set(k, bersih(b[k]));
     for (const k of TGL) if (k in b) { const v = bersih(b[k]); if (v && !DATE.test(v)) return gagal(res, `${k} tidak valid`); set(k, v); }
     for (const k of BOOL) if (k in b) set(k, b[k] === true);
+    if ('nomor' in b) {
+      // Hanya surat turunan: nomor dari Sekjen/Menteri diisi setelah ditandatangani. Nomor kita sendiri tidak bisa diubah (dijaga counter).
+      const [cur] = await sql.query('select induk_id, nomor from surat where id = $1', [+req.query.id]);
+      if (!cur) return res.status(404).json({ error: 'Surat tidak ditemukan' });
+      if (!cur.induk_id) return gagal(res, 'Nomor hanya bisa diisi pada surat turunan');
+      const nomor = bersih(b.nomor);
+      if (nomor) {
+        if (/^\s*SEK\.3-/i.test(nomor)) return gagal(res, 'Nomor berawalan SEK.3- dibuat otomatis oleh aplikasi untuk surat kita sendiri');
+        if (nomor.length > 120) return gagal(res, 'Nomor terlalu panjang');
+        const dobel = await sql.query('select 1 from surat where lower(nomor) = lower($1) and id <> $2', [nomor, +req.query.id]);
+        if (dobel.length) return gagal(res, 'Nomor itu sudah ada di arsip');
+      }
+      set('nomor', nomor);
+    }
     if ('lampiran' in b) {
       const l = bersihLampiran(b.lampiran);
       if (!l) return gagal(res, `Daftar lampiran tidak valid (maksimal ${MAKS_LAMPIRAN})`);
@@ -100,7 +132,7 @@ export default handler(async (req, res) => {
     if (b.status && !STATUS.includes(b.status)) return gagal(res, 'Status tidak valid');
     if (!sets.length) return gagal(res, 'Tidak ada yang diubah');
     p.push(+req.query.id);
-    const [row] = await sql.query(`update surat set ${sets.join(', ')} where id = $${p.length} returning ${COLS}`, p);
+    const [row] = await sql.query(`update surat set ${sets.join(', ')} where id = $${p.length} returning ${COLS}`, p);   // nomor unik (lower) dijaga pemeriksaan di atas
     return row ? res.json(row) : res.status(404).json({ error: 'Surat tidak ditemukan' });
   }
 

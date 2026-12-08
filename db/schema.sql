@@ -12,6 +12,7 @@ create table if not exists surat (
   link text, ket text, arsip text, status text,
   nomor_luar boolean not null default false,   -- nomor dari pihak lain (Sekjen/Menteri), tidak lewat counter
   lampiran jsonb not null default '[]'::jsonb, -- [{nama, link}] file lampiran di Drive (folder yang sama dengan surat)
+  induk_id int references surat(id) on delete set null,  -- surat turunan (mis. dari Sekjen/Menteri) menempel ke nota dinas induknya
   created_at timestamptz not null default now()
 );
 create index if not exists surat_tgl on surat (tgl_surat);

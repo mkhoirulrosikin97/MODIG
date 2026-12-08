@@ -143,6 +143,7 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .minta{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}.minta:first-of-type{border-top:0}
 .nb{margin-left:6px;background:#ffd54a;color:#2b2100;border-radius:99px;padding:0 7px;font-size:11px;font-weight:700}
 .ak-menu label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.ak-menu{border:1px solid var(--ib);border-radius:10px;padding:6px 12px;margin-top:6px}
+.anak td{background:var(--field)!important}.anak .ln{color:var(--mute);font-weight:700;margin-left:10px}
 .lm{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0;font-size:13px}.lm a{overflow-wrap:anywhere}.lm button{padding:2px 8px}
 .lm-n{font-size:11px;font-weight:600;border:1px solid var(--ib);border-radius:99px;padding:1px 7px;white-space:nowrap;color:var(--mute)}
 .chips{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}.chips span.on{background:var(--a);border-color:transparent;color:#fff}
@@ -616,19 +617,23 @@ async function arsip() {
   load();
 }
 
-async function load() {
-  const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
-  cache = Object.fromEntries(rows.map((r) => [r.id, r]));
-  $('#jml').textContent = `${total} surat · klik nomor untuk melihat atau mengubah`;
-  $('#tbl').innerHTML = `<div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">
-    <thead><tr><th style="width:21%">Identitas surat</th><th style="width:23%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:7%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead><tbody>
-    ${rows.map((r) => `<tr>
-      <td><button class="lnk" data-id="${r.id}" title="Lihat / ubah">${esc(r.nomor || '(tanpa nomor)')}</button> ${r.nomor_luar ? '<span class="luar">NOMOR LUAR</span>' : ''}
-        <div class="sm">${fmt(r.tgl_surat)}</div><span class="chip">${esc(r.unit)}</span> <b class="sm">${esc(r.jenis)}</b></td>
+// Satu baris tabel Arsip. induk diisi bila ini surat turunan: tampil menjorok tepat di bawah induknya, apa pun tanggal dan statusnya.
+const barisArsip = (r, induk) => `<tr${induk ? ' class="anak"' : ''}>
+      <td>${induk ? '<span class="ln">↳</span> ' : ''}<button class="lnk" data-id="${r.id}" title="Lihat / ubah">${esc(r.nomor || '(belum bernomor)')}</button> ${induk ? '<span class="luar">TURUNAN</span>' : r.nomor_luar ? '<span class="luar">NOMOR LUAR</span>' : ''}
+        <div class="sm">${induk ? `dari ${esc(induk.nomor || '')}` : fmt(r.tgl_surat)}</div>${induk ? '' : `<span class="chip">${esc(r.unit)}</span> <b class="sm">${esc(r.jenis)}</b>`}</td>
       <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${selTujuan(r.tujuan)}</td>
       <td><div>${esc(r.pengirim) || '-'} <span class="sm" style="white-space:nowrap">${fmtP(r.tgl_kirim)}</span></div><div class="sm">→ ${esc(r.penerima) || '-'} <span style="white-space:nowrap">${fmtP(r.tgl_terima)}</span></div></td>
       <td>${arsipBtn(r)}</td><td>${badge(r.status)}</td>
-      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:900;font-size:15px">✎</button> <button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900;font-size:15px">🗑</button></td></tr>`).join('')}
+      <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:900;font-size:15px">✎</button> ${induk ? '' : `<button class="btn btn-sm btn-outline-secondary ic" data-turunan="${r.id}" title="Tambah surat turunan (mis. yang ditandatangani Sekjen/Menteri)" style="font-weight:900;font-size:15px">＋</button> `}<button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900;font-size:15px">🗑</button></td></tr>`;
+
+async function load() {
+  const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
+  cache = {};
+  for (const x of rows) { cache[x.id] = x; for (const a of x.turunan || []) cache[a.id] = a; }
+  $('#jml').textContent = `${total} surat · klik nomor untuk melihat atau mengubah`;
+  $('#tbl').innerHTML = `<div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">
+    <thead><tr><th style="width:21%">Identitas surat</th><th style="width:23%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:7%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => barisArsip(r) + (r.turunan || []).map((a) => barisArsip(a, r)).join('')).join('')}
   </tbody></table></div>
   <div class="pg"><ul class="pagination pagination-sm mb-0">
     <li class="page-item ${page <= 1 ? 'disabled' : ''}"><button class="page-link" id="prev" ${page <= 1 ? 'disabled' : ''}>‹</button></li>
@@ -636,6 +641,7 @@ async function load() {
     <li class="page-item ${page * 50 >= total ? 'disabled' : ''}"><button class="page-link" id="next" ${page * 50 >= total ? 'disabled' : ''}>›</button></li></ul></div></div>`;
   $('#tbl').onclick = async (e) => {
     if (e.target.dataset.id) edit(cache[e.target.dataset.id]);
+    if (e.target.dataset.turunan) turunanBaru(cache[e.target.dataset.turunan]);
     if (e.target.dataset.hapus) await hapus(cache[e.target.dataset.hapus]);
     if (e.target.id === 'prev' && page > 1) { page--; load(); }
     if (e.target.id === 'next' && page * 50 < total) { page++; load(); }
@@ -645,7 +651,7 @@ async function load() {
 async function hapus(r) {
   const yakin = await tanya({
     judul: 'Hapus surat ini?', ya: 'Ya, hapus', bahaya: true,
-    isi: `<b>${esc(r.nomor || '(tanpa nomor)')}</b><br>${esc(r.perihal)}<br><br>Bila ini nomor terakhir pada kode klasifikasinya, nomornya akan dipakai lagi oleh surat berikutnya. Bila bukan yang terakhir, nomornya menjadi celah. Kalau hanya batal, boleh juga ubah statusnya menjadi Batal.`,
+    isi: `<b>${esc(r.nomor || '(tanpa nomor)')}</b><br>${esc(r.perihal)}<br><br>Bila ini nomor terakhir pada kode klasifikasinya, nomornya akan dipakai lagi oleh surat berikutnya. Bila bukan yang terakhir, nomornya menjadi celah. Kalau hanya batal, boleh juga ubah statusnya menjadi Batal.${r.turunan?.length ? `<br><br><b>${r.turunan.length} surat turunan</b> di bawahnya tidak ikut terhapus, tetapi terlepas dari surat ini.` : ''}`,
   });
   if (!yakin) return;
   try {
@@ -735,11 +741,35 @@ const kirimKeDrive = (url, file, onProgress) => new Promise((ok, no) => {
   x.send(file);
 });
 
+// Surat turunan: surat lanjutan dari nota dinas kita yang ditandatangani pihak lain (Sekjen/Menteri). Belum bernomor dan belum tentu ditandatangani atau ditolak,
+// jadi dikaitkan ke induknya (bukan diurutkan menurut tanggal). Nomornya diisi nanti lewat Ubah. File-nya masuk folder yang sama dengan induk.
+function turunanBaru(induk) {
+  $('#dlg').innerHTML = `<form id="f"><h3>Surat turunan</h3>
+    <div class="sm">Di bawah <b>${esc(induk.nomor)}</b>. Nomor surat diisi nanti setelah ditandatangani; statusnya mulai dari Menunggu TTD.</div>
+    <div class="fg">
+      <div class="full"><label>Perihal</label><textarea name="perihal" rows="2" required>${esc(induk.perihal.replace(/^Permohonan Penandatanganan\s+/i, ''))}</textarea></div>
+      ${pil('ttd', 'Penandatangan', OPSI.ttd)}${pil('asal', 'Asal surat', OPSI.asal, induk.asal || '')}
+      ${tujuanWidget()}
+    </div>
+    <p style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan surat turunan</button></p></form>`;
+  const f = $('#f'); segarTj();
+  f.onsubmit = async (e) => {
+    e.preventDefault(); $('#simpan').disabled = true;
+    try {
+      const baru = await (await api('surat', { method: 'POST', body: JSON.stringify({ induk_id: induk.id, perihal: f.perihal.value, penandatangan: ambilPil(f, 'ttd'), asal: ambilPil(f, 'asal'), tujuan: ambilTujuan(f) }) })).json();
+      toast('Surat turunan ditambahkan'); await load(); edit(cache[baru.id] || baru);   // langsung terbuka untuk upload file-nya
+    } catch (err) { gagal(err); $('#simpan').disabled = false; }
+  };
+  $('#dlg').showModal();
+}
+
 function edit(r) {
   const luar = r.nomor_luar;
-  $('#dlg').innerHTML = `<form id="f"><h3>${esc(r.nomor || '(tanpa nomor)')} ${luar ? '<span class="luar">NOMOR LUAR</span>' : ''}</h3>
-    <div class="sm">${esc(r.jenis)} · ${esc(r.kode)} · tanggal surat ${fmt(r.tgl_surat)}</div>
+  const induk = r.induk_id ? cache[r.induk_id] : null;
+  $('#dlg').innerHTML = `<form id="f"><h3>${esc(r.nomor || '(belum bernomor)')} ${r.induk_id ? '<span class="luar">TURUNAN</span>' : luar ? '<span class="luar">NOMOR LUAR</span>' : ''}</h3>
+    <div class="sm">${r.induk_id ? `Surat turunan dari <b>${esc(induk?.nomor || '')}</b>` : `${esc(r.jenis)} · ${esc(r.kode)} · tanggal surat ${fmt(r.tgl_surat)}`}</div>
     <div class="fg">
+      ${r.induk_id ? `<div class="full">${T('nomor', 'Nomor surat (isi setelah ditandatangani Sekjen/Menteri)', r.nomor || '', 'placeholder="mis. B-123/SJ/2026"')}</div>` : ''}
       <div class="full">${T('perihal', 'Perihal', r.perihal, 'required')}</div>
       ${pil('asal', 'Asal surat', OPSI.asal, r.asal || '')}${pil('ttd', 'Penandatangan', OPSI.ttd, r.penandatangan || '')}
       ${tujuanWidget(r.tujuan)}
@@ -759,11 +789,12 @@ function edit(r) {
       ${T('pimti_madya', 'Pengirim Pimti Madya', r.pimti_madya)}
     </div>
     <div style="margin-top:8px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;margin-right:12px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
-    <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><button type="button" class="x" id="hps">🗑 Hapus</button>
+    <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><span style="display:flex;gap:8px"><button type="button" class="x" id="hps">🗑 Hapus</button>${r.induk_id ? '' : '<button type="button" id="tr_baru">＋ Surat turunan</button>'}</span>
       <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
   segarTj();
   $('#hps').onclick = () => hapus(r);
+  if ($('#tr_baru')) $('#tr_baru').onclick = () => turunanBaru(r);
   $('#up_btn').onclick = async () => {
     const file = $('#up_file').files[0], info = $('#up_info'), btn = $('#up_btn');
     if (!file) return toast('Pilih file dulu', 'err');
@@ -811,6 +842,7 @@ function edit(r) {
     const b = { perihal: f.perihal.value, asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'),
       tgl_masuk: f.tgl_masuk.value, tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, link: f.link.value, ket: f.ket.value,
       arsip: f.arsip.value, status: f.status.value, pimti_madya: f.pimti_madya.value };
+    if (r.induk_id) b.nomor = f.nomor.value;
     for (const [k] of CHK) b[k] = f.elements[k].checked;
     try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); toast('Berhasil terupdate'); } catch (err) { gagal(err); }
   };
