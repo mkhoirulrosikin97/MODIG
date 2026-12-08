@@ -241,7 +241,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 }
 /* Pemilih kode klasifikasi (cari lewat kata kunci) */
 .kp{position:relative}
-.kp-box{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 2px);max-height:230px;overflow:auto;background:var(--s);border:1px solid var(--ib);border-radius:8px;box-shadow:var(--shadow)}
+.kp-box{position:absolute;z-index:40;left:0;min-width:min(440px,86vw);top:calc(100% + 2px);max-height:230px;overflow:auto;background:var(--s);border:1px solid var(--ib);border-radius:8px;box-shadow:var(--shadow)}
 .kp-h{position:sticky;top:0;background:var(--field);padding:2px 8px;font-size:10px;font-weight:600;color:var(--mute)}
 .kp-i{display:flex;gap:8px;align-items:baseline;padding:4px 8px;cursor:pointer;border-top:1px solid var(--bd);line-height:1.3}
 .kp-i b{flex:none;min-width:62px;color:var(--a);font-size:11.5px}.kp-i span{flex:1;min-width:0;font-size:12px}
@@ -853,8 +853,8 @@ async function nomorBaru() {
       ${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}
       <div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
       ${pil('asal', 'Asal surat', OPSI.asal)}
-      <div class="full"><label>Kode klasifikasi <span class="sm">· ketik kode (KU.01.01) atau kata kunci (mis. "perjalanan", "gaji", "laporan keuangan")</span></label>
-        <div class="kp"><input name="kode" required autocomplete="off" placeholder="Klik lalu cari: kode atau kata kunci" role="combobox"><div class="kp-box" role="listbox" hidden></div></div><div id="ur" class="sm"></div></div>
+      <div><label>Kode klasifikasi</label>
+        <div class="kp"><input name="kode" required autocomplete="off" placeholder="Ketik kode atau kata kunci" role="combobox"><div class="kp-box" role="listbox" hidden></div></div><div id="ur" class="sm"></div></div>
       <div id="b_auto"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
       <div id="b_luar" style="display:none"><label>Nomor surat dari pihak lain (diketik sendiri)</label><input name="nomor_manual" placeholder="mis. B-123/SJ/2026">
         <div class="sm">Tidak memakai urutan nomor Biro, jadi tidak akan bentrok. Nomor berawalan SEK.3- tidak boleh diketik di sini.</div></div>
@@ -1239,7 +1239,7 @@ async function rapikan() {
       <label class="opsi"><input type="radio" name="rv" value="pimpinan" checked><span><b>Untuk pimpinan</b><small>Tanpa nomor surat, tanggal surat, dan kode <code>\${ttd_pengirim}</code>. Dipakai saat draf diajukan sebelum surat bernomor.</small></span></label>
       <label class="opsi"><input type="radio" name="rv" value="srikandi"><span><b>Siap Srikandi (lengkap)</b><small>Nomor, tanggal surat, dan kode <code>\${ttd_pengirim}</code> terisi otomatis.</small></span></label>
     </div>
-    <p class="sm" style="margin-top:0"><b>Diatur otomatis (kedua versi):</b> ukuran kertas (Nota Dinas &amp; Surat Dinas A4, Surat Keputusan &amp; Surat Perintah 8,5 x 13 inci), margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 tanpa spasi sebelum/sesudah, dan blok tanda tangan.
+    <p class="sm" style="margin-top:0"><b>Diatur otomatis (kedua versi):</b> ukuran kertas (Nota Dinas &amp; Surat Dinas A4, Surat Keputusan &amp; Surat Perintah 8,5 x 13 inci), margin atas/bawah 1,8 cm dan kiri/kanan 2 cm, Arial 11, rata kiri-kanan, spasi 1,2 (Surat Dinas: 6 pt sebelum butir utama), dan blok tanda tangan.
       Tembusan Sekretaris Jenderal ditambahkan hanya bila penandatangannya Hilda Mulyadin dan belum ada Tembusan (Tembusan yang sudah ada tidak diubah).<br>
       <span id="rcatatan"></span><br>
       <b>Ditandai merah di Word, tidak diperbaiki:</b> spasi ganda, spasi/tanda baca janggal, kata ganda, salah ketik umum, dan kop surat yang tidak sesuai. Perbaiki manual.

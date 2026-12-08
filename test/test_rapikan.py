@@ -88,7 +88,7 @@ class NotaDinas(unittest.TestCase):
         self.assertEqual(t[i + 1:n], ['', '', '', ' ' * 7 + '${ttd_pengirim}', '', ''])   # 3 kosong, kode (7 spasi), 2 kosong
         self.assertNotIn(R.ATURAN['Surat Dinas']['jabatan_baku'], t)                       # Nota Dinas tidak punya baris jabatan
         for p in d.paragraphs[i + 1:n + 1]:
-            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 10.16, places=2)
+            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 11.43, places=2)
             self.assertEqual(p.alignment, AL.LEFT)
         self.assertEqual(PENUTUP, t[i])                                                    # kalimat penutup tidak ikut tergeser
         self.assertNotEqual(d.paragraphs[i].paragraph_format.left_indent and round(d.paragraphs[i].paragraph_format.left_indent.cm, 1), 10.2)
@@ -96,7 +96,7 @@ class NotaDinas(unittest.TestCase):
     def test_tembusan_langsung_di_bawah_nama(self):
         d, _ = jalan(nota_dinas(), 'Nota Dinas')
         t = teks(d); n = t.index(NAMA)
-        self.assertEqual(t[n + 1:n + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
+        self.assertEqual(t[n + 1:n + 4], ['', 'Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
         self.assertEqual(next(p for p in d.paragraphs if p.text == 'Tembusan:').alignment, AL.LEFT)
 
     def test_penandatangan_lain_tanpa_tembusan_otomatis(self):
@@ -107,7 +107,7 @@ class NotaDinas(unittest.TestCase):
         tem = ['1. Sekretaris Jenderal (sebagai laporan);', '2. Kepala Biro Hukum;', '3. Kepala Biro Umum.']
         d, lap = jalan(nota_dinas(tembusan=tem), 'Nota Dinas')
         t = teks(d); n = t.index(NAMA)
-        self.assertEqual(t[n + 1:n + 5], ['Tembusan:'] + tem)    # baris kosong di atas Tembusan dibuang, isinya utuh
+        self.assertEqual(t[n + 1:n + 6], ['', 'Tembusan:'] + tem)    # tepat satu baris kosong di atas Tembusan, isinya utuh
         self.assertFalse(any('ditambahkan' in x and 'Tembusan' in x for x in lap))
 
     def test_tembusan_tanpa_sekjen_ditandai_merah(self):
@@ -156,7 +156,7 @@ class SuratDinas(unittest.TestCase):
         self.assertEqual(t[j + 1:n], ['', '', ' ' * 7 + '${ttd_pengirim}', '', ''])
         self.assertEqual(t[n + 1:n + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
         for p in d.paragraphs[j:n + 1]:
-            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 10.16, places=2)
+            self.assertAlmostEqual(p.paragraph_format.left_indent.cm, 10.0, places=2)
 
     def test_jabatan_hilang_ditambahkan_untuk_hilda(self):
         d, lap = self.jalan(jabatan=None)
@@ -167,6 +167,50 @@ class SuratDinas(unittest.TestCase):
         d, lap = self.jalan(jabatan=None, nama='Budi Santoso')
         self.assertNotIn(JAB, teks(d))
         self.assertTrue(any('jabatan penandatangan tidak ditemukan' in x for x in lap))
+
+
+class SuratDinasKepalaTabel(unittest.TestCase):
+    """Kepala surat berbentuk tabel [Nomor/Sifat/Lampiran/Hal | : | isi | tanggal], seperti contoh pengguna."""
+    def dok(self):
+        d = Document()
+        for i, t in enumerate(R.KOP_BAKU):
+            p = d.add_paragraph(); p.alignment = AL.CENTER; p.add_run(t)
+        tb = d.add_table(rows=1, cols=4); c = tb.rows[0].cells
+        def isi(sel, baris):
+            sel.paragraphs[0].text = baris[0]
+            for b in baris[1:]: sel.add_paragraph(b)
+        isi(c[0], ['Nomor', 'Sifat', 'Lampiran', 'Hal']); isi(c[1], [':'] * 4)
+        isi(c[2], ['SEK.3-BM.03.01-1', 'Segera', '-', 'Undangan Narasumber']); isi(c[3], ['   1 November 2026'])
+        d.add_paragraph('Yth. Direktur')
+        d.add_paragraph('Rujukan:', style='List Number')
+        d.add_paragraph('Dasar hukum pertama;', style='List Number 2')
+        d.add_paragraph(BODY); d.add_paragraph(PENUTUP)
+        d.add_paragraph(JAB); d.add_paragraph(''); d.add_paragraph(NAMA)
+        return simpan(d)
+
+    def test_nomor_dan_tanggal_diisi_di_tabel(self):
+        d, lap = jalan(self.dok(), 'Surat Dinas', 'SEK.3-BM.03.01-99', '2026-12-08')
+        c = d.tables[0].rows[0].cells
+        self.assertEqual(c[2].paragraphs[0].text, 'SEK.3-BM.03.01-99')
+        self.assertEqual(c[2].paragraphs[3].text, 'Undangan Narasumber')     # baris lain di sel itu tidak tersentuh
+        self.assertEqual(c[3].paragraphs[0].text.strip(), '8 Desember 2026')
+        self.assertFalse(any('PERIKSA' in x and 'Nomor' in x for x in lap))
+
+    def test_kop_hanya_paragraf_sebelum_tabel(self):
+        _, lap = jalan(self.dok(), 'Surat Dinas', 'SEK.3-BM.03.01-99', '2026-12-08')
+        self.assertTrue(any('6 paragraf di atas baris Nomor' in x for x in lap))
+
+    def test_spasi_1_15_dan_jarak_6pt_hanya_penutup_dan_jabatan(self):
+        d, _ = jalan(self.dok(), 'Surat Dinas', 'SEK.3-BM.03.01-99', '2026-12-08')
+        p = {x.text: x for x in d.paragraphs}
+        self.assertEqual(p[PENUTUP].paragraph_format.space_before.pt, 6)
+        self.assertEqual(p[JAB].paragraph_format.space_before.pt, 6)
+        self.assertEqual(p[BODY].paragraph_format.space_before.pt, 0)
+        self.assertEqual(p[PENUTUP].paragraph_format.line_spacing, 1.2)
+
+    def test_baca_kepala_tabel(self):
+        r = R.baca(self.dok())
+        self.assertEqual((r['nomor'], r['sifat'], r['hal'], r['tanggal']), ('SEK.3-BM.03.01-1', 'Segera', 'Undangan Narasumber', '2026-11-01'))
 
 
 class SuratKeputusan(unittest.TestCase):
@@ -256,7 +300,7 @@ class Baca(unittest.TestCase):
     def test_nama_bergelar_dirapikan_dan_tembusan_hilda(self):
         d, _ = jalan(nota_dinas(nama='Hilda Mulyadin, S.E., M.Si.'), 'Nota Dinas')
         t = teks(d); n = t.index('Hilda Mulyadin, S.E., M.Si.')
-        self.assertEqual(t[n + 1:n + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
+        self.assertEqual(t[n + 1:n + 4], ['', 'Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
 
     def test_peringatan_bila_kosong(self):
         d = Document(); d.add_paragraph('Halo')
@@ -283,7 +327,7 @@ class VersiPimpinan(unittest.TestCase):
         a, b = teks(lengkap), teks(pimp)
         self.assertEqual(len(a), len(b))                                             # jumlah baris sama, hanya baris kode yang kosong
         self.assertEqual(b[b.index(PENUTUP) + 1:b.index(NAMA)], [''] * 6)
-        self.assertEqual(b[b.index(NAMA) + 1:b.index(NAMA) + 3], ['Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
+        self.assertEqual(b[b.index(NAMA) + 1:b.index(NAMA) + 4], ['', 'Tembusan:', 'Sekretaris Jenderal (sebagai laporan).'])
 
     def test_kode_lama_di_draf_ikut_dibuang(self):
         data = nota_dinas()

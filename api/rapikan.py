@@ -26,9 +26,11 @@ DASAR = dict(atas=1.8, bawah=1.8, kiri=2, kanan=2, font='Arial', ukuran=11, spas
              ttd_kode='${ttd_pengirim}', ttd_sesudah=2)  # baris kosong antara kode dan nama
 # Aturan per jenis naskah. Surat Keputusan dan Surat Perintah baru ukuran kertas (8,5 x 13 inci); aturan lain menunggu dari pengguna.
 ATURAN = {
-    'Nota Dinas': dict(DASAR, kertas=A4, ttd_jabatan=False, ttd_sebelum=3, kop=KOP_BAKU[:3]),
+    # Contoh acuan pengguna: Nota Dinas = nama dan kode ttd di 9 tab (11,43 cm), satu baris kosong sebelum Tembusan;
+    # Surat Dinas = indent 10 cm, Tembusan langsung di bawah nama, jarak 6 pt sebelum butir/paragraf penutup/jabatan.
+    'Nota Dinas': dict(DASAR, kertas=A4, ttd_jabatan=False, ttd_sebelum=3, kop=KOP_BAKU[:3], ttd_indent=Cm(1.27 * 9), tembusan_kosong=1),
     'Surat Dinas': dict(DASAR, kertas=A4, ttd_jabatan=True, ttd_sebelum=2, kop=KOP_BAKU, tanggal_di_nomor=True, lewati_kop=True,
-                        jabatan_baku='Kepala Biro Keuangan dan BMN,'),
+                        jabatan_baku='Kepala Biro Keuangan dan BMN,', ttd_indent=Cm(10), sebelum_6pt=True, tembusan_kosong=0),
     'Surat Keputusan': dict(kertas=FOLIO, hanya_kertas=True),
     'Surat Perintah': dict(kertas=FOLIO, hanya_kertas=True),  # sama dengan Surat Keputusan
 }
@@ -142,6 +144,24 @@ def isi_nomor_tanggal_sd(doc, nomor, tgl):
         if m:
             sep = m.group(2) if (m.group(1) and m.group(3).strip()) else '\t'
             return ganti_sisa(p, r'^(\s*Nomor\s*[:：]\s*)', nomor + sep + tgl)
+    # Kepala surat berbentuk tabel: [Nomor/Sifat/Lampiran/Hal | : | isi masing-masing | tanggal]; baris "Nomor" adalah paragraf pertama tiap sel.
+    for tbl in doc.tables:
+        for row in tbl.rows:
+            sel = []
+            for c in row.cells:
+                if c._tc not in [x._tc for x in sel]:
+                    sel.append(c)
+            if len(sel) < 3 or not re.match(r'^\s*Nomor\b', sel[0].paragraphs[0].text):
+                continue
+            nilai = sel[2].paragraphs[0]
+            if not ganti_sisa(nilai, r'^()', nomor):
+                nilai.add_run(nomor)
+            if len(sel) >= 4:
+                pt = sel[3].paragraphs[0]
+                awal = re.match(r'^\s*', pt.text).group(0)
+                if not ganti_sisa(pt, r'^(\s*)', tgl):
+                    pt.add_run(awal + tgl)
+            return True
     return False
 
 
@@ -246,11 +266,34 @@ def tandai_typo(doc, lewati, laporan, batas=40):
         laporan.append('Tidak ada typo/spasi janggal yang terdeteksi (pemeriksaan hanya pola umum, bukan ejaan lengkap)')
 
 
+def butir_utama(doc, p):
+    """Butir bernomor angka (1., 2., 3.) pada tingkat pertama; butir huruf (a., b.) dan peluru bukan."""
+    pPr = p._p.pPr
+    if pPr is None or pPr.numPr is None or pPr.numPr.numId is None or (pPr.numPr.ilvl is not None and pPr.numPr.ilvl.val != 0):
+        return False
+    try:
+        nb = doc.part.numbering_part.element
+    except (KeyError, NotImplementedError):
+        return False
+    absid = nb.xpath(f'string(./w:num[@w:numId="{pPr.numPr.numId.val}"]/w:abstractNumId/@w:val)')
+    fmt = nb.xpath(f'string(./w:abstractNum[@w:abstractNumId="{absid}"]/w:lvl[@w:ilvl="0"]/w:numFmt/@w:val)')
+    return fmt in ('decimal', 'decimalZero')
+
+
+def di_tabel_nomor(p):
+    """Paragraf berada di dalam tabel kepala surat (sel pertama baris itu berawalan 'Nomor')."""
+    tc = p._p.getparent()
+    if tc.tag != qn('w:tc'):
+        return False
+    baris = tc.getparent()
+    return bool(re.match(r'^\s*Nomor', ''.join(baris.xpath('./w:tc[1]//w:t/text()'))))
+
+
 def cek_kop(doc, a, laporan):
     """Kop harus persis KOP_BAKU. Yang berbeda ditandai merah, tidak diubah. Mengembalikan paragraf kop."""
     kop = []
     for p in semua_paragraf(doc):
-        if re.match(r'^\s*Nomor\s*[:：]', p.text) or re.fullmatch(r'\s*NOTA DINAS\s*', p.text, re.I):
+        if re.match(r'^\s*Nomor\s*[:：]', p.text) or re.fullmatch(r'\s*NOTA DINAS\s*', p.text, re.I) or di_tabel_nomor(p):
             break
         kop.append(p)
     isi = [p for p in kop if p.text.strip()]
@@ -336,14 +379,14 @@ def susun_ttd(doc, a, laporan, lengkap=True):
     for p in jab + baru:
         p.paragraph_format.keep_with_next = True  # blok tanda tangan tidak terpotong antar halaman
     if lengkap:
-        laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}kode {a["ttd_kode"]}, nama "{teks(nama)}"; indent 8 tab, kode digeser {a["ttd_spasi"]} spasi')
+        laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}kode {a["ttd_kode"]}, nama "{teks(nama)}"; indent {round(a["ttd_indent"].cm, 2)} cm, kode digeser {a["ttd_spasi"]} spasi'.replace('.', ','))
     else:
-        laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}ruang tanda tangan kosong (tanpa kode {a["ttd_kode"]}), nama "{teks(nama)}"; indent 8 tab')
-    atur_tembusan(doc, nama, hilda, terlindung, laporan)
+        laporan.append(f'Blok tanda tangan: {"jabatan, " if jab else ""}ruang tanda tangan kosong (tanpa kode {a["ttd_kode"]}), nama "{teks(nama)}"; indent {round(a["ttd_indent"].cm, 2)} cm'.replace('.', ','))
+    atur_tembusan(doc, nama, hilda, terlindung, laporan, a.get('tembusan_kosong', 0))
     return nama, terlindung
 
 
-def atur_tembusan(doc, nama, hilda, terlindung, laporan):
+def atur_tembusan(doc, nama, hilda, terlindung, laporan, kosong=0):
     """Tembusan langsung di bawah nama, rata kiri. Tembusan yang sudah ada tidak diubah/dihapus."""
     ps = doc.paragraphs
     i_nama = next(i for i, p in enumerate(ps) if p._p is nama._p)
@@ -354,7 +397,8 @@ def atur_tembusan(doc, nama, hilda, terlindung, laporan):
             p2 = paragraf_baru_setelah(p1._p, nama._parent)
             p1.add_run('Tembusan:')
             p2.add_run(TEMBUSAN_SEKJEN)
-            for p in (p1, p2):
+            baris_kosong = [paragraf_baru_setelah(nama._p, nama._parent) for _ in range(kosong)]
+            for p in (p1, p2, *baris_kosong):
                 p.alignment, p.paragraph_format.left_indent = AL.LEFT, Cm(0)
                 terlindung.add(p._p)
             laporan.append('Tembusan ditambahkan (Sekretaris Jenderal sebagai laporan) karena penandatangan Hilda Mulyadin dan belum ada Tembusan')
@@ -362,6 +406,12 @@ def atur_tembusan(doc, nama, hilda, terlindung, laporan):
     for p in ps[i_nama + 1:i_tem]:
         if boleh_hapus(p):
             p._p.getparent().remove(p._p)  # tidak ada baris kosong antara nama dan Tembusan
+    ps = doc.paragraphs
+    i_tem = indeks_tembusan(ps, i_nama)
+    for _ in range(kosong):
+        b = paragraf_baru_setelah(ps[i_tem - 1]._p, nama._parent)
+        b.alignment, b.paragraph_format.left_indent = AL.LEFT, Cm(0)
+        terlindung.add(b._p)
     ps = doc.paragraphs
     i_tem = indeks_tembusan(ps, i_nama)
     for p in ps[i_tem:]:
@@ -435,9 +485,18 @@ def rapikan(data, jenis, nomor=None, tgl_surat=None, lengkap=True):
         tanda_paragraf(p._p, a['font'], a['ukuran'])
         for r in p._p.iter(qn('w:r')):
             font_run(r, a['font'], a['ukuran'])
+    if a.get('sebelum_6pt'):
+        n6 = 0
+        for p in doc.paragraphs:
+            butir = butir_utama(doc, p)
+            jab = p._p in terlindung and JABATAN.match(teks(p)) and p._p not in {x._p for x in doc.paragraphs[-3:]}
+            if p._p not in kop_el and teks(p) and (butir or jab or re.match(r'^Demikian\b', teks(p))):
+                p.paragraph_format.space_before = Pt(6)
+                n6 += 1
+        laporan.append(f'Jarak 6 pt sebelum butir utama, paragraf penutup, dan jabatan penandatangan ({n6} paragraf)')
     if kop_el:
         laporan.append(f'Kop surat ({len(kop_el)} paragraf di atas baris Nomor) tidak diubah formatnya')
-    laporan.append(f'Margin atas/bawah {a["atas"]} cm, kiri/kanan {a["kiri"]} cm; font {a["font"]} {a["ukuran"]}; rata kiri-kanan; spasi {a["spasi"]} tanpa spasi sebelum/sesudah'.replace('.', ','))
+    laporan.append((f'Margin atas/bawah {a["atas"]} cm, kiri/kanan {a["kiri"]} cm; font {a["font"]} {a["ukuran"]}; rata kiri-kanan; spasi {a["spasi"]} tanpa spasi sebelum/sesudah' + (' (kecuali 6 pt sebelum butir utama)' if a.get('sebelum_6pt') else '')).replace('.', ','))
 
     tandai_typo(doc, {p._p for p in kop} | {p._p for p in doc.paragraphs if KODE.match(p.text.strip())}, laporan)
     return simpan(doc), laporan
@@ -461,11 +520,23 @@ def baris_dokumen(doc):
             out.append(Paragraph(el, doc._body).text.strip())
         elif el.tag == qn('w:tbl'):
             for row in Table(el, doc._body).rows:
-                lihat, sel = set(), []
+                lihat, sel, sel_c = set(), [], []
                 for c in row.cells:
                     if c._tc not in lihat:
                         lihat.add(c._tc)
                         sel.append(c.text.replace('\n', ' ').strip())
+                        sel_c.append(c)
+                # Kepala Surat Dinas berbentuk tabel: sel berisi beberapa paragraf (Nomor/Sifat/Lampiran/Hal | : | isi masing-masing | tanggal).
+                if len(sel_c) >= 3 and len(sel_c[0].paragraphs) > 1 and re.fullmatch(r'[\s:：]*', sel[1]):
+                    label = [q.text.strip() for q in sel_c[0].paragraphs if q.text.strip()]
+                    isi = [q.text.strip() for q in sel_c[2].paragraphs]
+                    isi = isi[:len(sel_c[0].paragraphs)]
+                    for q, l in zip(sel_c[0].paragraphs, range(len(isi))):
+                        if q.text.strip():
+                            out.append(f'{q.text.strip()} : {isi[l]}'.strip())
+                    tgl_sel = ' '.join(t for t in sel[3:] if t)
+                    out.append(f'Tanggal : {tgl_sel}' if tgl_sel else '')
+                    continue
                 out.append(' '.join(t for t in sel if t))
     return out
 
