@@ -30,4 +30,4 @@ export default handler(async (req, res) => {
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="backup-surat-${hariIni()}.xlsx"`);
   res.end(Buffer.from(await wb.xlsx.writeBuffer()));
-});
+}, ['arsip']);

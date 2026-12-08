@@ -1,0 +1,1 @@
+export const neon = () => Object.assign(async () => { throw new Error('sql tagged template tidak dipakai dalam uji'); }, { query: async () => { throw new Error('sql.query harus diganti dalam uji'); } });

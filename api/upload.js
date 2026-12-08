@@ -22,4 +22,4 @@ export default handler(async (req, res) => {
   try {
     res.json(await mulaiUnggahan({ nama, jenis: s.jenis, tglSurat: s.tgl_surat || s.tgl_masuk || hariIni(), induk, origin }));
   } catch (e) { res.status(502).json({ error: e.message }); }
-});
+}, ['arsip']);

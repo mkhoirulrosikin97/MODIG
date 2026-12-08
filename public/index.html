@@ -136,6 +136,13 @@ label{display:block;margin:8px 0 2px;font-weight:600;font-size:12px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.fg .full{grid-column:1/-1}
 form input:not([type=checkbox]):not([type=radio]),form select,form textarea{width:100%}
 .nomor{font-size:17px;font-weight:700;background:rgba(80,200,120,.15);padding:10px 14px;border-radius:10px;margin-top:10px}
+.st{font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;white-space:nowrap;background:#e5e7eb;color:#4b5563}
+.st.aktif{background:#d1f5df;color:#15803d}.st.menunggu{background:#fdecc0;color:#a16207}.st.ditolak,.st.nonaktif{background:#fee2e2;color:#b91c1c}.st.admin{background:#dbeafe;color:#1d4ed8}
+:root[data-theme=dark] .st.aktif{background:#12351f;color:#7ee0a2}:root[data-theme=dark] .st.menunggu{background:#3b2f0d;color:#f5c542}:root[data-theme=dark] .st.ditolak,:root[data-theme=dark] .st.nonaktif{background:#3d1a1a;color:#fca5a5}:root[data-theme=dark] .st.admin{background:#16304f;color:#93c5fd}
+.mn{display:inline-block;font-size:11px;border:1px solid var(--ib);border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0;white-space:nowrap}
+.minta{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--bd)}.minta:first-of-type{border-top:0}
+.nb{margin-left:6px;background:#ffd54a;color:#2b2100;border-radius:99px;padding:0 7px;font-size:11px;font-weight:700}
+.ak-menu label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.ak-menu{border:1px solid var(--ib);border-radius:10px;padding:6px 12px;margin-top:6px}
 .chips{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}.chips span.on{background:var(--a);border-color:transparent;color:#fff}
 .tj-list{margin-top:6px;max-height:220px;overflow:auto;border:1px solid var(--ib);border-radius:8px;padding:4px 8px}.tj-list label{display:flex;gap:8px;align-items:flex-start;margin:0;padding:3px 0;font-weight:400;cursor:pointer}.tj-list input{width:auto;margin-top:3px;flex:none}.tj-list label[hidden]{display:none}.tj textarea{margin-top:6px}.chips span{cursor:pointer;font-size:11px;border:1px dashed var(--ib);border-radius:20px;padding:1px 9px;color:var(--mute)}
 dialog{max-width:640px;width:96%;border-radius:16px;background:var(--s);color:var(--t);border:1px solid var(--bd);padding:18px 20px}
@@ -177,18 +184,20 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 .lg-form{display:flex;flex-direction:column;padding:18px 30px 14px}
 .lg-brand{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ib);border-radius:999px;padding:4px 16px 4px 6px;align-self:flex-start;font-weight:700;font-size:15px;letter-spacing:.02em}
 .lg-brand img{width:32px;height:32px;object-fit:contain}
-#lf{width:100%;max-width:330px;margin:auto;padding:18px 0}
-#lf h1{margin:0 0 4px;text-align:center;font-size:26px;font-weight:600}#lf .sub{text-align:center;margin-bottom:18px}
-#lf label{margin:12px 0 4px;padding-left:6px;font-weight:500;color:var(--mute);font-size:11.5px}
-#lf input:not([type=checkbox]){width:100%;border-radius:999px;padding:11px 18px;background:var(--field);border-color:transparent}
-#lf input:not([type=checkbox]):focus{outline:2px solid var(--c1);outline-offset:1px;background:var(--s)}
-#lf input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px var(--field) inset;-webkit-text-fill-color:var(--t);caret-color:var(--t)}
-#lf .pw{position:relative}#lf .pw input{padding-right:48px}
-#lf .pw button{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px 10px;line-height:0;color:var(--mute)}
-#lf .pw svg{width:18px;height:18px}
-#lf .ck{margin:12px 0 0!important;padding-left:6px;color:var(--mute);font-size:12px}
-#lf .go{width:100%;margin-top:14px;padding:12px;border-radius:999px;border:0;background:#ffd54a;color:#2b2100;font-weight:600;font-size:14px}
-#lf .go:hover:not(:disabled){background:#ffca28}
+#lf,#dg{width:100%;max-width:330px;margin:auto;padding:18px 0}
+#lf h1,#dg h1{margin:0 0 4px;text-align:center;font-size:26px;font-weight:600}#lf .sub,#dg .sub{text-align:center;margin-bottom:18px}
+#lf label,#dg label{margin:12px 0 4px;padding-left:6px;font-weight:500;color:var(--mute);font-size:11.5px}
+#lf input:not([type=checkbox]),#dg input:not([type=checkbox]){width:100%;border-radius:999px;padding:11px 18px;background:var(--field);border-color:transparent}
+#lf input:not([type=checkbox]):focus,#dg input:not([type=checkbox]):focus{outline:2px solid var(--c1);outline-offset:1px;background:var(--s)}
+#lf input:-webkit-autofill,#dg input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px var(--field) inset;-webkit-text-fill-color:var(--t);caret-color:var(--t)}
+#lf .pw,#dg .pw{position:relative}#lf .pw input,#dg .pw input{padding-right:48px}
+#lf .pw button,#dg .pw button{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px 10px;line-height:0;color:var(--mute)}
+#lf .pw svg,#dg .pw svg{width:18px;height:18px}
+#lf .ck,#dg .ck{margin:12px 0 0!important;padding-left:6px;color:var(--mute);font-size:12px}
+#lf .go,#dg .go{width:100%;margin-top:14px;padding:12px;border-radius:999px;border:0;background:#ffd54a;color:#2b2100;font-weight:600;font-size:14px}
+#lf .go:hover:not(:disabled),#dg .go:hover:not(:disabled){background:#ffca28}
+.lg-alt{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--mute)}.lg-alt a{color:var(--a);font-weight:600;text-decoration:none}.lg-alt a:hover{text-decoration:underline}
+#dg textarea{width:100%;border-radius:18px;padding:10px 18px;background:var(--field);border-color:transparent;resize:none}
 .lg-foot{margin:0;text-align:center;font-size:11px;color:var(--mute)}
 .l-msg{min-height:18px;margin:8px 0 0;padding-left:6px;font-size:12px;color:#b91c1c}.l-msg.info{color:var(--mute)}
 .lg-art{position:relative;border-radius:24px;overflow:hidden;min-height:420px;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#0d47a1 0%,#1e88e5 42%,#2e9e5b 78%,#f5b800 130%)}
@@ -255,6 +264,18 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
         <div class="l-msg" id="l_msg" role="alert"></div>
         <button class="go" id="l_go">Masuk</button>
       </form>
+      <p class="lg-alt" id="l_alt">Belum punya akses? <a href="#" id="l_daftar">Ajukan akses</a></p>
+      <form id="dg" autocomplete="off" hidden>
+        <h1>Ajukan akses</h1><div class="sub">Admin akan memeriksa permintaan Anda</div>
+        <label for="dg_nama">Nama lengkap</label><input id="dg_nama" maxlength="60" placeholder="Nama sesuai pegawai" required>
+        <label for="dg_user">Username</label><input id="dg_user" maxlength="30" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Huruf kecil, angka, titik atau strip" required>
+        <label for="dg_pw">Password</label><input id="dg_pw" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter" required>
+        <label for="dg_pw2">Ulangi password</label><input id="dg_pw2" type="password" autocomplete="new-password" placeholder="Ketik ulang password" required>
+        <label for="dg_alasan">Unit / keperluan (opsional)</label><textarea id="dg_alasan" rows="2" maxlength="200" placeholder="Contoh: Subbagian Tata Usaha, mengelola surat masuk"></textarea>
+        <div class="l-msg" id="dg_msg" role="alert"></div>
+        <button class="go" id="dg_go">Kirim permintaan</button>
+        <p class="lg-alt"><a href="#" id="dg_batal">Kembali ke halaman masuk</a></p>
+      </form>
       <p class="lg-foot">Monitoring Surat Keluar &amp; Digitalisasi Arsip</p>
     </section>
     <section class="lg-art" aria-hidden="true">
@@ -274,6 +295,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
       <button data-v="rapikan">📝 Rapikan Word</button>
       <button data-v="srikandi">📤 Isi Srikandi</button>
       <button data-v="referensi">📚 Referensi &amp; Template</button>
+      <button data-v="pengguna" hidden>🔐 Hak Akses<span class="nb" id="nb_akses" hidden></span></button>
     </nav>
   </aside>
   <div class="col">
@@ -330,7 +352,7 @@ const namaBerkas = (r, ext = '') => {
 };
 const namaRapi = (r) => namaBerkas(r, '.docx');
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
-let namaLogin = '', meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
+let akses = { peran: 'pengguna', menu: [] }, namaLogin = '', meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
 
 class SesiHabis extends Error {}
 // Cookie sesi (HttpOnly) dikirim browser otomatis; 401 berarti belum masuk atau sesi sudah habis -> kembali ke layar login.
@@ -361,6 +383,15 @@ function setProfil(nama) {
   namaLogin = nama === 'Pengguna' ? '' : nama;
   $('#pn').textContent = $('#pn2').textContent = nama;
   $('#av').textContent = $('#av2').textContent = nama.slice(0, 1);
+}
+// Menu yang boleh dibuka dibaca dari server (/api/auth); sembunyi di tampilan hanya kemudahan, server tetap menolak (403) bila diakali.
+const boleh = (v) => (v === 'pengguna' ? akses.peran === 'admin' : akses.peran === 'admin' || akses.menu.includes(v));
+const URUT_MENU = ['dashboard', 'arsip', 'suratmasuk', 'rapikan', 'srikandi', 'referensi', 'pengguna'];
+function terapkanAkses(d) {
+  akses = { peran: d.peran || 'pengguna', menu: d.menu || [] };
+  document.querySelectorAll('nav [data-v]').forEach((b) => (b.hidden = !boleh(b.dataset.v)));
+  $('#nb_akses').hidden = true;
+  if (akses.peran === 'admin') api('pengguna').then((r) => r.json()).then((p) => { const n = p.rows.filter((x) => x.status === 'menunggu').length; $('#nb_akses').textContent = n; $('#nb_akses').hidden = !n; }).catch(() => {});
 }
 function tutupMenu() { $('#pmenu').hidden = true; $('#pbtn').setAttribute('aria-expanded', 'false'); }
 /* ---------- notifikasi, konfirmasi, login ---------- */
@@ -396,7 +427,12 @@ function keLogin(pesan = '', galat = true) {
   $('#l_user').value = ingatUser() || $('#l_user').value; // username tersimpan terisi lagi; password diisi manajer password browser
   ($('#l_user').value ? $('#l_pw') : $('#l_user')).focus();
 }
-function keAplikasi(nama) { setProfil(nama); $('#login').hidden = true; document.querySelector('.app').hidden = false; go(cur); }
+function keAplikasi(d) {
+  terapkanAkses(d); setProfil(d.nama); $('#login').hidden = true; document.querySelector('.app').hidden = false;
+  const awal = boleh(cur) ? cur : URUT_MENU.find(boleh);
+  if (!awal) { $('#judul').textContent = 'Belum ada akses'; $('#v').innerHTML = '<div class="card"><h3>Belum ada menu yang bisa Anda buka</h3><div class="sm">Hubungi admin untuk meminta hak akses.</div></div>'; return; }
+  go(awal);
+}
 
 // Link Google Drive/Docs -> link unduh langsung (file harus bisa diakses akun Google yang sedang login).
 const dl = (l) => {
@@ -1106,14 +1142,67 @@ async function referensi() {
     <div class="rf-grid">${t.template.map((x, n) => kartu(n, ikon(x.nama), x.nama.replace(/^Template\s+/i, ''), 'Template Word siap pakai', x.url, 'Unduh')).join('')}</div></div>`;
 }
 
+/* ---------- Hak Akses (khusus admin) ---------- */
+// Pengguna mendaftar sendiri di layar login (status Menunggu). Admin menyetujui dan mencentang menu yang boleh dibuka; perubahan berlaku seketika.
+async function penggunaAkses() {
+  const d = await get('pengguna'), nm = Object.fromEntries(d.menu);
+  const kirim = async (body, ok) => { try { await api('pengguna', { method: 'POST', body: JSON.stringify(body) }); toast(ok); await penggunaAkses(); } catch (e) { gagal(e); } };
+  const ringkas = (r) => (r.peran === 'admin' ? '<span class="mn">Semua menu + Hak Akses</span>' : (r.menu || []).map((k) => `<span class="mn">${esc(nm[k] || k)}</span>`).join('') || '<span class="sm">Belum ada menu</span>');
+  const tunggu = d.rows.filter((r) => r.status === 'menunggu'), lain = d.rows.filter((r) => r.status !== 'menunggu');
+  const aksi = (r) => r.username === d.saya ? '<span class="sm">Akun Anda</span>' : [
+    r.status === 'aktif' && `<button class="ic" data-a="ubah" title="Ubah akses">✎</button><button class="ic" data-a="nonaktifkan" title="Nonaktifkan">⏸</button>`,
+    r.status === 'nonaktif' && `<button class="ic" data-a="aktifkan" title="Aktifkan lagi">▶</button>`,
+    r.status === 'ditolak' && `<button class="ic" data-a="setujui" title="Setujui sekarang">✓</button>`,
+    `<button class="ic" data-a="reset" title="Atur ulang password">🔑</button><button class="ic" data-a="hapus" title="Hapus">🗑</button>`].filter(Boolean).join(' ');
+  $('#v').innerHTML = `<div class="head"><div><h2>Hak Akses</h2><div class="sub">Pegawai mengajukan akses dari halaman masuk; Anda yang menyetujui dan menentukan menu yang boleh dibuka.</div></div></div>
+    <div class="card"><h3>Menunggu persetujuan · ${tunggu.length}</h3>${tunggu.length ? tunggu.map((r) => `<div class="minta" data-u="${esc(r.username)}">
+      <div><b>${esc(r.nama)}</b> <span class="sm">@${esc(r.username)} · diajukan ${fmt(r.dibuat)}</span>${r.alasan ? `<div class="sm">${esc(r.alasan)}</div>` : ''}</div>
+      <div style="display:flex;gap:8px"><button class="p" data-a="setujui">Setujui…</button><button data-a="tolak">Tolak</button></div></div>`).join('') : '<div class="sm">Tidak ada permintaan baru.</div>'}</div>
+    <div class="card" style="margin-top:14px"><h3>Daftar pengguna · ${lain.length + 1}</h3><div class="wrap table-responsive"><table class="table table-hover"><thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th>Akses menu</th><th>Disetujui</th><th></th></tr></thead><tbody>
+      <tr><td><b>${esc(d.utama.nama)}</b><div class="sm">Akun server</div></td><td><span class="st admin">Admin utama</span></td><td><span class="st aktif">Aktif</span></td><td><span class="mn">Semua menu + Hak Akses</span></td><td class="sm">-</td><td class="sm">Diatur lewat pengaturan server</td></tr>
+      ${lain.map((r) => `<tr data-u="${esc(r.username)}"><td><b>${esc(r.nama)}</b><div class="sm">@${esc(r.username)}</div></td><td><span class="st ${r.peran === 'admin' ? 'admin' : ''}">${r.peran === 'admin' ? 'Admin' : 'Pengguna'}</span></td>
+        <td><span class="st ${esc(r.status)}">${esc(r.status[0].toUpperCase() + r.status.slice(1))}</span></td><td>${r.status === 'aktif' ? ringkas(r) : '<span class="sm">-</span>'}</td>
+        <td class="sm">${r.disetujui_oleh ? `${esc(r.disetujui_oleh)}<br>${fmt(r.disetujui_pada)}` : '-'}</td><td style="white-space:nowrap">${aksi(r)}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  const pilih = (r, judul, tombol) => new Promise((ok) => {
+    const dl = $('#dlg'), admin = r.peran === 'admin';
+    dl.innerHTML = `<form id="f"><div style="max-width:460px"><h3>${esc(judul)}</h3><div class="sm"><b>${esc(r.nama)}</b> (@${esc(r.username)})</div>
+      <label class="ck" style="margin-top:12px"><input type="checkbox" id="ak_admin" ${admin ? 'checked' : ''}> Jadikan admin <span class="sm">(semua menu, bisa menyetujui pengguna)</span></label>
+      <div class="ak-menu" id="ak_menu">${d.menu.map(([k, n]) => `<label><input type="checkbox" value="${k}" ${(r.status === 'aktif' ? r.menu || [] : d.menu.map(([x]) => x)).includes(k) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>
+      <p class="k-aksi" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Batal</button><button class="p">${esc(tombol)}</button></p></div></form>`;
+    const atur = () => dl.querySelectorAll('#ak_menu input').forEach((i) => (i.disabled = $('#ak_admin').checked));
+    $('#ak_admin').onchange = atur; atur();
+    $('#f').onsubmit = (e) => { e.preventDefault(); ok({ peran: $('#ak_admin').checked ? 'admin' : 'pengguna', menu: [...dl.querySelectorAll('#ak_menu input:checked')].map((i) => i.value) }); dl.close(); };
+    dl.onclose = () => ok(null); dl.showModal();
+  });
+  $('#v').onclick = async (e) => {
+    const t = e.target.closest('[data-a]'); if (!t) return;
+    const u = t.closest('[data-u]').dataset.u, r = d.rows.find((x) => x.username === u), a = t.dataset.a;
+    if (a === 'setujui' || a === 'ubah') { const h = await pilih(r, a === 'ubah' ? 'Ubah hak akses' : 'Setujui akses', a === 'ubah' ? 'Simpan' : 'Setujui'); if (h) kirim({ aksi: a, username: u, ...h }, a === 'ubah' ? 'Hak akses diperbarui' : `${r.nama} sekarang bisa masuk`); }
+    else if (a === 'tolak' && await tanya({ judul: 'Tolak permintaan?', isi: `${esc(r.nama)} (@${esc(u)}) tidak akan bisa masuk.`, ya: 'Tolak', bahaya: true })) kirim({ aksi: 'tolak', username: u }, 'Permintaan ditolak');
+    else if (a === 'nonaktifkan' && await tanya({ judul: 'Nonaktifkan akun?', isi: `${esc(r.nama)} langsung keluar dan tidak bisa masuk sampai diaktifkan lagi.`, ya: 'Nonaktifkan', bahaya: true })) kirim({ aksi: 'nonaktifkan', username: u }, 'Akun dinonaktifkan');
+    else if (a === 'aktifkan') kirim({ aksi: 'aktifkan', username: u }, 'Akun diaktifkan');
+    else if (a === 'hapus' && await tanya({ judul: 'Hapus pengguna?', isi: `${esc(r.nama)} (@${esc(u)}) dihapus permanen. Surat yang pernah dibuatnya tidak terpengaruh.`, ya: 'Hapus', bahaya: true })) kirim({ aksi: 'hapus', username: u }, 'Pengguna dihapus');
+    else if (a === 'reset') {
+      const dl = $('#dlg');
+      dl.innerHTML = `<form id="f"><div style="max-width:420px"><h3>Atur ulang password</h3><div class="sm"><b>${esc(r.nama)}</b> (@${esc(u)}) akan keluar dari semua perangkat.</div>
+        <label>Password baru (minimal 8 karakter)</label><input id="pw_baru" type="text" autocomplete="off" style="width:100%" required minlength="8">
+        <p class="k-aksi" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Batal</button><button class="p">Simpan</button></p></div></form>`;
+      $('#f').onsubmit = (ev) => { ev.preventDefault(); const pw = $('#pw_baru').value; dl.close(); kirim({ aksi: 'reset_password', username: u, password: pw }, 'Password diganti. Sampaikan ke pengguna.'); };
+      dl.showModal();
+    }
+  };
+}
+
 /* ---------- Navigasi & tema ---------- */
-const views = { dashboard, arsip, suratmasuk, rapikan, srikandi, referensi };
+const views = { dashboard, arsip, suratmasuk, rapikan, srikandi, referensi, pengguna: penggunaAkses };
 function go(name) {
+  if (!boleh(name)) return toast('Anda tidak punya akses ke menu ini', 'err');
   cur = name;
   charts.forEach((c) => c.destroy()); charts = [];
   $('#v').onclick = null;
   document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
-  $('#judul').textContent = document.querySelector(`[data-v=${name}]`).textContent.trim();
+  $('#judul').textContent = document.querySelector(`[data-v=${name}]`).firstChild.textContent.trim();
   tutupMenu();
   views[name]().catch(gagal);
 }
@@ -1125,6 +1214,24 @@ document.querySelectorAll('[data-tema]').forEach((b) => (b.onclick = () => {
 $('#pbtn').onclick = (e) => { e.stopPropagation(); const buka = $('#pmenu').hidden; $('#pmenu').hidden = !buka; $('#pbtn').setAttribute('aria-expanded', String(buka)); };
 document.addEventListener('click', (e) => { if (!e.target.closest('.prof')) tutupMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupMenu(); });
+const tampilDaftar = (daftar) => { $('#lf').hidden = $('#l_alt').hidden = daftar; $('#dg').hidden = !daftar; ($('#dg').hidden ? $('#l_user') : $('#dg_nama')).focus(); };
+$('#l_daftar').onclick = (e) => { e.preventDefault(); $('#dg_msg').textContent = ''; tampilDaftar(true); };
+$('#dg_batal').onclick = (e) => { e.preventDefault(); tampilDaftar(false); };
+$('#dg').onsubmit = async (e) => {
+  e.preventDefault();
+  const m = $('#dg_msg'), tampil = (t, g = true) => { m.textContent = t; m.className = 'l-msg' + (g ? '' : ' info'); };
+  if ($('#dg_pw').value !== $('#dg_pw2').value) return tampil('Password dan ulangannya tidak sama');
+  const b = $('#dg_go'); b.disabled = true; tampil('');
+  try {
+    const r = await fetch('/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ aksi: 'daftar', nama: $('#dg_nama').value, username: $('#dg_user').value, password: $('#dg_pw').value, alasan: $('#dg_alasan').value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Gagal mengirim permintaan');
+    const user = $('#dg_user').value.trim().toLowerCase(); $('#dg').reset(); tampilDaftar(false);
+    $('#l_user').value = user; $('#l_msg').textContent = d.pesan; $('#l_msg').className = 'l-msg info';
+  } catch (err) { tampil(err.message); }
+  b.disabled = false;
+};
 $('#l_lihat').onclick = () => { const i = $('#l_pw'); i.type = i.type === 'password' ? 'text' : 'password'; };
 $('#lf').onsubmit = async (e) => {
   e.preventDefault();
@@ -1136,7 +1243,7 @@ $('#lf').onsubmit = async (e) => {
     simpanLS('modig_user', $('#l_ingat').checked ? (d.nama || user) : null);
     // Minta browser menyimpan username + password (Chrome/Edge); browser lain menyimpan lewat tawaran bawaan setelah form dikirim.
     try { if (window.PasswordCredential && $('#l_ingat').checked) await navigator.credentials.store(new PasswordCredential({ id: user, password: pw, name: user })); } catch { /* tidak wajib */ }
-    $('#l_pw').value = ''; cur = 'dashboard'; keAplikasi(d.nama || user);
+    $('#l_pw').value = ''; cur = 'dashboard'; keAplikasi({ ...d, nama: d.nama || user });
   } catch (err) { $('#l_msg').textContent = err.message; $('#l_msg').className = 'l-msg'; $('#l_pw').select(); }
   b.disabled = false;
 };
@@ -1146,7 +1253,7 @@ $('#keluar').onclick = async () => {
   keLogin('Anda sudah keluar.', false);
 };
 // Mulai: tanyakan ke server apakah sesi masih berlaku, lalu tampilkan aplikasi atau layar login.
-fetch('/api/auth', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => (d.masuk ? keAplikasi(d.nama) : keLogin('', false)))
+fetch('/api/auth', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => (d.masuk ? keAplikasi(d) : keLogin('', false)))
   .catch(() => keLogin('Tidak dapat terhubung ke server.'));
 </script>
 </html>

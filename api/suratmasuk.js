@@ -73,4 +73,4 @@ export default handler(async (req, res) => {
   }
 
   res.status(405).json({ error: 'Method tidak didukung' });
-});
+}, ['suratmasuk']);

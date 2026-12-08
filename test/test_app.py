@@ -21,17 +21,31 @@ INFO = dict(tahun=2026, klasifikasi=[dict(kode='BM', uraian='X'), dict(kode='BM.
             grup_tujuan={'Para Kabiro': ['Para Kabiro', 'Kabiro A', 'Kabiro B']})
 
 
+MENU = [('dashboard', 'Dashboard'), ('arsip', 'Arsip'), ('suratmasuk', 'Surat Masuk'), ('rapikan', 'Rapikan Word'), ('srikandi', 'Isi Srikandi'), ('referensi', 'Referensi & Template')]
+
+AKSES_PENUH = dict(peran='admin', menu=[m[0] for m in MENU])
+
+
 @unittest.skipUnless(sync_playwright, 'playwright tidak terpasang')
 class Aplikasi(unittest.TestCase):
     def buka(self, p):
         self.log, self.masuk = [], True
+        self.akses = dict(peran='admin', menu=[m[0] for m in MENU])
+        self.pengguna = [dict(username='sari', nama='Sari Dewi', peran='pengguna', status='menunggu', menu=[], alasan='Staf TU', dibuat='2026-12-05', disetujui_oleh=None, disetujui_pada=None),
+                         dict(username='andi', nama='Andi', peran='pengguna', status='aktif', menu=['arsip', 'rapikan'], alasan='', dibuat='2026-12-01', disetujui_oleh='bendahara', disetujui_pada='2026-12-02')]
         br = p.chromium.launch(); ctx = br.new_context(); pg = ctx.new_page()
         pg.on('dialog', lambda d: self.fail(f'dialog bawaan browser tidak boleh muncul: {d.type} {d.message}'))   # semua popup memakai tampilan sendiri
 
         def api(route):
             r = route.request; u = urlparse(r.url); q = parse_qs(u.query)
             self.log.append((r.method, u.path, q, r.post_data))
-            if u.path == '/api/auth': body = dict(masuk=self.masuk, nama='budi')
+            if u.path == '/api/auth' and r.method == 'POST' and 'daftar' in (r.post_data or ''):
+                self.mk_daftar = json.loads(r.post_data)
+                if self.mk_daftar['username'] == 'dobel': return route.fulfill(status=409, body=json.dumps(dict(error='Username sudah dipakai')), content_type='application/json')
+                body = dict(ok=True, pesan='Permintaan akses terkirim. Anda bisa masuk setelah admin menyetujui.')
+            elif u.path == '/api/auth': body = dict(masuk=self.masuk, nama='budi', username='budi', **self.akses)
+            elif u.path == '/api/pengguna' and r.method == 'POST': self.mk_akses = json.loads(r.post_data); body = dict(ok=True)
+            elif u.path == '/api/pengguna': body = dict(saya='bendahara', menu=MENU, utama=dict(username='bendahara', nama='Bendahara'), rows=self.pengguna)
             elif u.path == '/api/info': body = INFO
             elif u.path == '/api/suratmasuk':
                 if r.method == 'POST':
@@ -72,7 +86,7 @@ class Aplikasi(unittest.TestCase):
         with sync_playwright() as p:
             br, ctx, pg = self.buka(p)
             pg.wait_for_selector('.pantau')
-            self.assertEqual(pg.locator('[data-v]').all_inner_texts(), ['▦ Dashboard', '🗄 Arsip', '📥 Surat Masuk', '📝 Rapikan Word', '📤 Isi Srikandi', '📚 Referensi & Template'])
+            self.assertEqual(pg.locator('[data-v]').all_inner_texts(), ['▦ Dashboard', '🗄 Arsip', '📥 Surat Masuk', '📝 Rapikan Word', '📤 Isi Srikandi', '📚 Referensi & Template', '🔐 Hak Akses\n1'])
             self.assertIn('Belum diunggah suratnya', pg.inner_text('#v'))
             pg.click('[data-lihat], .pantau .lnk')          # klik nomor di daftar pantauan -> Arsip tersaring
             pg.wait_for_selector('#tbl table')
@@ -213,8 +227,8 @@ class Aplikasi(unittest.TestCase):
                 if r.method == 'POST':
                     self.kirim = getattr(self, 'kirim', []) + [r.post_data]
                     ok = json.loads(r.post_data).get('password') == 'benar'; self.masuk = self.masuk or ok
-                    return route.fulfill(status=200 if ok else 401, body=json.dumps({'ok': True} if ok else {'error': 'Username atau password salah'}), content_type='application/json')
-                route.fulfill(body=json.dumps(dict(masuk=self.masuk, nama='admin') if r.url.endswith('/api/auth') else INFO), content_type='application/json')
+                    return route.fulfill(status=200 if ok else 401, body=json.dumps(dict(ok=True, nama='admin', **AKSES_PENUH) if ok else {'error': 'Username atau password salah'}), content_type='application/json')
+                route.fulfill(body=json.dumps(dict(masuk=self.masuk, nama='admin', **AKSES_PENUH) if r.url.endswith('/api/auth') else INFO), content_type='application/json')
             pg.route('https://modig.test/api/**', api)
             pg.route('https://modig.test/', lambda r: r.fulfill(body=(ROOT / 'public/index.html').read_text(), content_type='text/html'))
             pg.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(body='window.Chart=class{constructor(){}destroy(){}};Chart.defaults={font:{}}', content_type='text/javascript'))
@@ -410,6 +424,77 @@ class Aplikasi(unittest.TestCase):
                              ('Hilda Mulyadin', 'Subbagian Tata Usaha Biro Keuangan dan BMN', ['Dian Oktafiani', 'Rendro Kusrianto'], ['Novita Ilmaris']))
             self.assertRegex(paket['file']['nama'], r'^[\w\- ]+\.docx$')   # tanpa titik/simbol selain ekstensi
             self.assertEqual(base64.b64decode(paket['file']['b64'])[:2], b'PK')
+            br.close()
+
+
+    def test_menu_dibatasi_menurut_hak_akses_pengguna(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)                                           # admin: semua menu + Hak Akses
+            self.assertEqual(pg.locator('nav [data-v]:visible').count(), 7)
+            br.close()
+            self.akses = dict(peran='pengguna', menu=['rapikan', 'arsip'])
+            br, ctx, pg = self.buka(p)
+            self.akses = dict(peran='pengguna', menu=['rapikan', 'arsip'])
+            pg.reload(); pg.wait_for_selector('.app:not([hidden])')
+            self.assertEqual(pg.locator('nav [data-v]:visible').all_inner_texts(), ['🗄 Arsip', '📝 Rapikan Word'])   # hanya yang dicentang admin
+            self.assertEqual(pg.inner_text('#judul'), '🗄 Arsip')                  # menu awal = menu pertama yang boleh, bukan Dashboard
+            br.close()
+
+    def test_pengguna_tanpa_menu_melihat_pesan_belum_ada_akses(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            self.akses = dict(peran='pengguna', menu=[])
+            pg.reload(); pg.wait_for_selector('.app:not([hidden])')
+            self.assertIn('belum ada menu yang bisa anda buka', pg.inner_text('#v').lower())
+            self.assertEqual(pg.locator('nav [data-v]:visible').count(), 0)
+            br.close()
+
+    def test_ajukan_akses_dari_halaman_login(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('#pbtn'); pg.click('#keluar'); pg.wait_for_selector('#login', state='visible')
+            pg.click('#l_daftar'); pg.wait_for_selector('#dg', state='visible'); self.assertFalse(pg.is_visible('#lf'))
+            pg.fill('#dg_nama', 'Sari Dewi'); pg.fill('#dg_user', 'Sari.D'); pg.fill('#dg_pw', 'password-1'); pg.fill('#dg_pw2', 'password-2')
+            pg.click('#dg_go'); self.assertIn('tidak sama', pg.inner_text('#dg_msg'))             # ulangan password dicek di browser
+            self.assertFalse(hasattr(self, 'mk_daftar'))
+            pg.fill('#dg_pw2', 'password-1'); pg.fill('#dg_user', 'dobel'); pg.click('#dg_go')
+            pg.wait_for_function("document.querySelector('#dg_msg').textContent.includes('sudah dipakai')")
+            pg.fill('#dg_user', 'Sari.D'); pg.fill('#dg_alasan', 'Staf TU'); pg.click('#dg_go')
+            pg.wait_for_selector('#lf', state='visible')                                          # kembali ke form masuk dengan kabar
+            self.assertIn('setelah admin menyetujui', pg.inner_text('#l_msg'))
+            self.assertEqual(pg.input_value('#l_user'), 'sari.d')
+            self.assertEqual((self.mk_daftar['nama'], self.mk_daftar['alasan']), ('Sari Dewi', 'Staf TU'))
+            br.close()
+
+    def test_admin_menyetujui_dan_mengubah_akses(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            self.assertEqual(pg.inner_text('#nb_akses'), '1')                                           # lencana jumlah permintaan baru
+            pg.click('[data-v=pengguna]'); pg.wait_for_selector('.minta')
+            self.assertEqual(pg.inner_text('#judul'), '🔐 Hak Akses')
+            self.assertIn('Sari Dewi', pg.inner_text('.minta')); self.assertIn('Staf TU', pg.inner_text('.minta'))
+            pg.click('.minta [data-a=setujui]'); pg.wait_for_selector('#ak_menu input')
+            self.assertEqual(pg.locator('#ak_menu input:checked').count(), 6)                     # bawaan: semua menu tercentang, admin tinggal mencabut
+            pg.uncheck('#ak_menu input[value=srikandi]'); pg.uncheck('#ak_menu input[value=suratmasuk]')
+            pg.click('#f .p')
+            for _ in range(50):
+                if getattr(self, 'mk_akses', None): break
+                pg.wait_for_timeout(100)
+            self.assertEqual(self.mk_akses, dict(aksi='setujui', username='sari', peran='pengguna', menu=['dashboard', 'arsip', 'rapikan', 'referensi']))
+            self.mk_akses = None
+            pg.wait_for_selector('tr[data-u=andi] [data-a=ubah]'); pg.click('tr[data-u=andi] [data-a=ubah]'); pg.wait_for_selector('#ak_menu input')
+            self.assertEqual(pg.eval_on_selector_all('#ak_menu input:checked', 'e => e.map(i => i.value)'), ['arsip', 'rapikan'])
+            pg.check('#ak_admin'); self.assertTrue(pg.is_disabled('#ak_menu input'))              # admin otomatis semua menu
+            pg.click('#f .p')
+            for _ in range(50):
+                if self.mk_akses: break
+                pg.wait_for_timeout(100)
+            self.assertEqual((self.mk_akses['aksi'], self.mk_akses['username'], self.mk_akses['peran']), ('ubah', 'andi', 'admin'))
+            pg.click('tr[data-u=andi] [data-a=nonaktifkan]'); pg.click('#k_ya')                   # nonaktifkan memakai konfirmasi sendiri, bukan popup browser
+            for _ in range(50):
+                if self.mk_akses['aksi'] == 'nonaktifkan': break
+                pg.wait_for_timeout(100)
+            self.assertEqual(self.mk_akses['username'], 'andi')
             br.close()
 
 

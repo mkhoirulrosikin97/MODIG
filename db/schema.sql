@@ -31,3 +31,11 @@ create table if not exists surat_masuk (
 
 -- pengaturan kecil (mis. daftar "Diteruskan Kepada" di Lembar Disposisi); juga dibuat otomatis oleh api/suratmasuk.js
 create table if not exists pengaturan (kunci text primary key, nilai jsonb not null);
+
+-- hak akses: pegawai mendaftar (status menunggu), admin menyetujui dan mencentang menu; juga dibuat otomatis oleh lib/db.js
+create table if not exists pengguna (
+  username text primary key, nama text not null, pw_hash text not null,
+  peran text not null default 'pengguna', status text not null default 'menunggu',   -- status: menunggu | aktif | ditolak | nonaktif
+  menu jsonb not null default '[]'::jsonb, alasan text, versi int not null default 0,
+  disetujui_oleh text, disetujui_pada timestamptz, created_at timestamptz not null default now()
+);
