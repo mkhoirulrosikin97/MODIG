@@ -145,7 +145,9 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .ak-menu label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.ak-menu{border:1px solid var(--ib);border-radius:10px;padding:6px 12px;margin-top:6px}
 .anak td{background:var(--field)!important}.anak .ln{color:var(--mute);font-weight:700;margin-left:10px}
 .lm{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0;font-size:13px}.lm a{overflow-wrap:anywhere}.lm button{padding:2px 8px}
-.lm-l{display:block;font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.bt{display:inline-block;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:500;text-decoration:none;margin:2px 4px 2px 0;white-space:nowrap;border:1px solid var(--btn)}
+.bt-s{background:var(--btn);color:#fff}.bt-s:hover{color:#fff;filter:brightness(1.1)}
+.bt-l{background:transparent;color:var(--btn)}.bt-l:hover{background:var(--btn);color:#fff}
 /* Warna baris Arsip menurut status: merah = Batal, oranye = Menunggu TTD, kuning = belum diarsip (selain keduanya) */
 .table>tbody>tr.sw-kuning>*{--bs-table-bg-type:#fef9c3;--bs-table-bg-state:#fef9c3;--bs-table-bg:#fef9c3}.table>tbody>tr.sw-kuning:hover>*{--bs-table-bg-state:#fef08a}
 .table>tbody>tr.sw-oranye>*{--bs-table-bg-type:#ffedd5;--bs-table-bg-state:#ffedd5;--bs-table-bg:#ffedd5}.table>tbody>tr.sw-oranye:hover>*{--bs-table-bg-state:#fed7aa}
@@ -485,11 +487,12 @@ function keAplikasi(d) {
 // Dokumen di Arsip hanya dibuka lewat linknya (Google Drive), tidak diunduh langsung.
 const arsipBtn = (r) => {
   if (!web(r.link)) return (r.link ? esc(r.link) : (r.nomor ? '<span class="nofile">belum ada file</span>' : '-')) + lampiranBadge(r);
-  return `<a class="unduh" href="${esc(r.link)}" target="_blank" rel="noopener" title="Buka di Google Drive">↗ Buka</a>${lampiranBadge(r)}`;
+  return `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener" title="Buka surat di Google Drive">📄 Surat</a>${lampiranBadge(r)}`;
 };
-const lampiranBadge = (r) => (r.lampiran?.length ? r.lampiran.map((l) => (web(l.link)
-  ? `<a class="lm-l" href="${esc(l.link)}" target="_blank" rel="noopener" title="Buka lampiran: ${esc(l.nama)}">📎 ${esc(l.nama)}</a>`
-  : `<span class="lm-l" title="${esc(l.nama)}">📎 ${esc(l.nama)}</span>`)).join('') : '');
+const lampiranBadge = (r) => { // satu tombol per lampiran, terpisah dari tombol surat; nama file ada di tooltip
+  const ada = (r.lampiran || []).filter((l) => web(l.link)), n = ada.length;
+  return ada.map((l, i) => `<a class="bt bt-l" href="${esc(l.link)}" target="_blank" rel="noopener" title="Buka lampiran: ${esc(l.nama)}">📎 Lampiran${n > 1 ? ' ' + (i + 1) : ''}</a>`).join('');
+};
 // Warna baris Arsip: merah = Batal, oranye = Menunggu TTD, kuning = belum diarsip (status lain selain Selesai/Batal/Ditolak, termasuk kosong).
 const warnaStatus = (s) => (s === 'Batal' ? 'sw-merah' : s === 'Menunggu TTD' ? 'sw-oranye' : !['Selesai', 'Ditolak'].includes(s || '') ? 'sw-kuning' : '');
 
@@ -1025,9 +1028,18 @@ function edit(r) {
       const sesi = await (await api('upload?id=' + r.id, { method: 'POST', body: JSON.stringify({ nama: file.name }) })).json();
       const hasil = await kirimKeDrive(sesi.url, file, (n) => { info.textContent = `Mengunggah… ${n}%`; });
       const link = hasil.webViewLink || `https://drive.google.com/file/d/${hasil.id}/view`;
-      await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ link }) });
+      // Setelah dokumen surat terunggah, status otomatis jadi Selesai (terarsip), kecuali surat Batal/Ditolak.
+      const arsipkan = !['Selesai', 'Batal', 'Ditolak'].includes(r.status || '');
+      await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(arsipkan ? { link, status: 'Selesai' } : { link }) });
       f.link.value = link; r.link = link; $('#up_file').value = '';
-      info.textContent = 'Tersimpan di Drive: ' + sesi.folder; toast('Berhasil terunggah'); load();
+      if (arsipkan) {
+        r.status = 'Selesai';
+        if (f.status) {   // 'Selesai' tidak ada di pilihan form Ubah, jadi ditambahkan dulu supaya tidak terkosongkan saat disimpan
+          if (![...f.status.options].some((o) => o.value === 'Selesai')) f.status.add(new Option('Selesai', 'Selesai'));
+          f.status.value = 'Selesai';
+        }
+      }
+      info.textContent = 'Tersimpan di Drive: ' + sesi.folder + (arsipkan ? ' · status otomatis Selesai (terarsip)' : ''); toast(arsipkan ? 'Berhasil terunggah, status jadi Selesai' : 'Berhasil terunggah'); load();
     } catch (err) { info.textContent = ''; gagal(err); }
     btn.disabled = false;
   };
@@ -1179,7 +1191,7 @@ function dispoMasuk(r, data, muat) {
   d.innerHTML = `<form id="f"><div style="max-width:560px"><h3>Disposisi ${esc(r.indeks)}</h3>
     <div class="sm">${esc(r.nomor_surat || '')} ${esc(r.asal ? '· ' + r.asal : '')}</div>
     <label>Berkas di Google Drive</label>
-    <div class="sm" id="dm_link">${web(r.link) ? `📄 <a href="${esc(r.link)}" target="_blank" rel="noopener">Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? ` · 📎 <a href="${esc(r.link_dispo)}" target="_blank" rel="noopener">Lembar disposisi</a>` : ' · lembar disposisi belum diunggah'}</div>
+    <div class="sm" id="dm_link">${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener">📄 Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? `<a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener">📎 Lembar disposisi</a>` : ' · lembar disposisi belum diunggah'}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_dispo">⬆ Unggah scan lembar dispo</button>${web(r.link) ? '' : '<button type="button" id="dm_up_surat">⬆ Unggah sebagai surat</button>'}</div>
     <div class="sm" id="dm_info"></div>
     <label>Didisposisikan kepada <span class="sm">· centang</span></label>
@@ -1249,7 +1261,7 @@ async function suratmasuk() {
     $('#sm_tbl').innerHTML = data.rows.length ? `<div class="wrap table-responsive"><table class="table table-hover table-striped"><thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th>Disposisi</th><th>Berkas</th><th></th></tr></thead>
       ${data.rows.map((r) => `<tr><td><b>${esc(r.indeks)}</b></td><td>${fmt(r.tgl_diterima)}</td><td>${esc(r.nomor_surat) || '-'}<div class="sm">${esc(r.asal)}</div></td><td>${esc(r.perihal)}</td><td>${esc(r.sifat.join(', '))}</td>
         <td>${(r.disposisi || []).length ? esc(r.disposisi.join(', ')) : '<span class="sm">-</span>'}${r.tgl_dispo ? `<div class="sm">${fmt(r.tgl_dispo)}</div>` : ''}${r.tinjut ? `<div class="sm">Tinjut: ${esc(r.tinjut)}</div>` : ''}</td>
-        <td>${web(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener" title="Surat di Google Drive">📄 Surat</a>` : '<span class="sm">belum ada surat</span>'}${web(r.link_dispo) ? `<div><a href="${esc(r.link_dispo)}" target="_blank" rel="noopener" title="Scan lembar disposisi">📎 Lembar dispo</a></div>` : ''}</td>
+        <td>${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener" title="Surat di Google Drive">📄 Surat</a>` : '<span class="sm">belum ada surat</span>'}${web(r.link_dispo) ? `<div><a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener" title="Scan lembar disposisi">📎 Lembar dispo</a></div>` : ''}</td>
         <td><span class="sm-aksi"><button class="ic" data-dispo="${r.id}" title="Disposisi: scan lembar, centang tujuan, tindak lanjut">✎</button><button class="ic" data-cetak="${r.id}" title="Pratinjau &amp; cetak disposisi">🖨</button><button class="ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900">🗑</button></span></td></tr>`).join('')}</table></div>`
       : `<p class="sm">Belum ada surat masuk di tahun ${data.tahun}.</p>`;
   };
