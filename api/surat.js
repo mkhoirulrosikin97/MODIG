@@ -37,7 +37,7 @@ export default handler(async (req, res) => {
     w.push('induk_id is null');
     if (jenis === '-') w.push('nomor is null'); else { w.push('nomor is not null'); if (jenis) tambah('jenis = ?', jenis); }
     if (status === '-') w.push('status is null');
-    else if (status === '!arsip') w.push("coalesce(status,'') not in ('Selesai','Batal','Ditolak')"); // belum diarsip
+    else if (status === '!arsip') w.push("coalesce(status,'') not in ('Selesai','Batal','Ditolak') and link is null"); // belum diarsip (belum ada dokumen)
     else if (status) tambah('status = ?', status);
     if (link === '-') w.push('link is null'); else if (link === '+') w.push('link is not null'); // belum / sudah ada file
     const where = w.join(' and ');

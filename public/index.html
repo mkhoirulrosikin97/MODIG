@@ -655,7 +655,7 @@ async function dashboard() {
   <div class="g2k">
     <div class="mon">
       <div class="card"><h3>Belum TTD (status Menunggu TTD) <span class="cnt w">${d.belum_ttd.total}</span></h3>${daftar(d.belum_ttd, 'ttd')}</div>
-      <div class="card"><h3>Belum diarsip (status belum Selesai) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
+      <div class="card"><h3>Belum diarsip (belum ada dokumen) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
     </div>
     <div class="card kal-card" id="kal">
       <h3><span>Kalender</span><span class="kl-nav"><button type="button" data-kn="-1" aria-label="Bulan sebelumnya">‹</button><b id="kl_judul"></b><button type="button" data-kn="1" aria-label="Bulan berikutnya">›</button></span></h3>

@@ -23,7 +23,7 @@ export default handler(async (req, res) => {
     q(`select extract(month from ${D})::int bulan, jenis, count(*)::int n, count(*) filter (where status = 'Selesai')::int selesai
        from surat where ${W} group by 1, 2 order by 1`),
     pantau(`link is null and coalesce(status,'') not in ('Batal','Ditolak')`),
-    pantau(`coalesce(status,'') not in ('Selesai','Batal','Ditolak')`),
+    pantau(`coalesce(status,'') not in ('Selesai','Batal','Ditolak') and link is null`),
     sql.query(`select count(*)::int n from surat where nomor is not null and ($1 = '' or unit = $1) and status = 'Menunggu TTD'`, [unit]),
     pantau(`status = 'Menunggu TTD'`),
   ]);
