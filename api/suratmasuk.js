@@ -1,18 +1,11 @@
 import { sql, handler, hariIni } from '../lib/db.js';
-import { SIFAT, kodeIndeks, DISPO_JUDUL, DISPO_PILIHAN, DISPO_TUJUAN, MAKS_TUJUAN, bersihTujuan } from '../lib/disposisi.js';
+import { SIFAT, kodeIndeks, DISPO_JUDUL, DISPO_PILIHAN, DISPO_TUJUAN, MAKS_TUJUAN, bersihTujuan, bersihDispo } from '../lib/disposisi.js';
+import { tabelMasuk as tabel, KOLOM_MASUK as KOLOM, rapiMasuk as rapi } from '../lib/masuk.js';
+import { sinkronMasuk, hapusMasuk } from '../lib/sheets.js';
 
-// Surat masuk + Lembar Disposisi. Tabel dibuat otomatis sekali per cold start, jadi database yang sudah ada tidak perlu dimigrasi.
-let siap;
-const tabel = () => (siap ||= Promise.all([sql.query('create table if not exists pengaturan (kunci text primary key, nilai jsonb not null)'), sql.query(`create table if not exists surat_masuk (
-  id serial primary key, tahun int not null, no_indeks int not null,
-  tgl_diterima date not null, sifat text not null default 'Biasa',
-  nomor_surat text, tgl_surat date, asal text, perihal text,
-  created_at timestamptz not null default now(), unique (tahun, no_indeks))`)]));
-
+// Surat masuk + Lembar Disposisi. Tabel dan kolom dibuat otomatis (lib/masuk.js), jadi database yang sudah ada tidak perlu dimigrasi.
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const bersih = (v) => (typeof v === 'string' ? v.trim() || null : null);
-const KOLOM = `id, tahun, no_indeks, to_char(tgl_diterima,'YYYY-MM-DD') tgl_diterima, sifat, nomor_surat, to_char(tgl_surat,'YYYY-MM-DD') tgl_surat, asal, perihal`;
-const rapi = (r) => ({ ...r, sifat: r.sifat.split(',').filter(Boolean), indeks: kodeIndeks(r.no_indeks, r.tgl_diterima) });
 const gagal = (res, msg, kode = 400) => res.status(kode).json({ error: msg });
 
 export default handler(async (req, res) => {
@@ -58,6 +51,7 @@ export default handler(async (req, res) => {
           ? await sql.query(`insert into surat_masuk (tahun, tgl_diterima, sifat, nomor_surat, tgl_surat, asal, perihal, no_indeks) values ($1,$2,$3,$4,$5,$6,$7,$8) returning ${KOLOM}`, [...param, manual])
           : await sql.query(`insert into surat_masuk (tahun, tgl_diterima, sifat, nomor_surat, tgl_surat, asal, perihal, no_indeks)
               select $1,$2,$3,$4,$5,$6,$7, coalesce(max(no_indeks), 0) + 1 from surat_masuk where tahun = $1 returning ${KOLOM}`, param);
+        await sinkronMasuk(r.id);
         return res.json(rapi(r));
       } catch (e) {
         if (e.code !== '23505') throw e;
@@ -67,8 +61,33 @@ export default handler(async (req, res) => {
     return gagal(res, 'Nomor indeks bentrok, coba lagi', 409);
   }
 
+  // Setelah surat masuk dibuat: link file di Drive, scan lembar disposisi, siapa yang didisposisi (dicentang), keterangan, tanggal dispo, dan tindak lanjut.
+  if (req.method === 'PATCH') {
+    const sets = [], p = [];
+    const set = (k, v) => { p.push(v); sets.push(`${k} = $${p.length}`); };
+    for (const k of ['link', 'link_dispo']) if (k in b) {
+      const v = bersih(b[k]);
+      if (v && (!/^https?:\/\//i.test(v) || v.length > 500)) return gagal(res, 'Link tidak valid');
+      set(k, v);
+    }
+    for (const k of ['ket_dispo', 'tinjut']) if (k in b) { const v = bersih(b[k]); if (v && v.length > 2000) return gagal(res, 'Teks terlalu panjang (maksimal 2000 huruf)'); set(k, v); }
+    if ('tgl_dispo' in b) { const v = bersih(b.tgl_dispo); if (v && !DATE.test(v)) return gagal(res, 'Tanggal disposisi tidak valid'); set('tgl_dispo', v); }
+    if ('disposisi' in b) {
+      const d = bersihDispo(b.disposisi);
+      if (!d) return gagal(res, 'Daftar disposisi tidak valid (maksimal 20 nama, tiap nama maksimal 60 huruf)');
+      p.push(JSON.stringify(d)); sets.push(`disposisi = $${p.length}::jsonb`);
+    }
+    if (!sets.length) return gagal(res, 'Tidak ada yang diubah');
+    p.push(+req.query.id);
+    const [r] = await sql.query(`update surat_masuk set ${sets.join(', ')} where id = $${p.length} returning ${KOLOM}`, p);
+    if (!r) return gagal(res, 'Data tidak ditemukan', 404);
+    await sinkronMasuk(r.id);   // ke Google Sheets bila tersambung
+    return res.json(rapi(r));
+  }
+
   if (req.method === 'DELETE') {
-    const [r] = await sql.query('delete from surat_masuk where id = $1 returning id', [+req.query.id]);
+    const [r] = await sql.query('delete from surat_masuk where id = $1 returning no_indeks, tahun, to_char(tgl_diterima,\'YYYY-MM-DD\') tgl_diterima', [+req.query.id]);
+    if (r) await hapusMasuk(kodeIndeks(r.no_indeks, r.tgl_diterima));
     return r ? res.json({ ok: true }) : gagal(res, 'Data tidak ditemukan', 404);
   }
 

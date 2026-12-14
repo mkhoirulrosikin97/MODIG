@@ -330,6 +330,20 @@ class Aplikasi(unittest.TestCase):
             self.assertEqual(fr.locator('[contenteditable]').count(), 3)                  # dua nama + baris bertitik bisa diketik ulang
             br.close()
 
+    def test_dialog_disposisi_surat_masuk_centang_dan_link(self):
+        with sync_playwright() as p:
+            br, ctx, pg = self.buka(p)
+            pg.click('[data-v=suratmasuk]'); pg.wait_for_selector('#smf')
+            pg.evaluate("""() => dispoMasuk({id: 5, indeks: '1/SEK.3/XII/2026', nomor_surat: 'B-1', asal: 'Sekjen', disposisi: ['Kabag Keuangan', 'Tamu Lain'], link: 'https://d.example/1', link_dispo: null, tgl_dispo: null},
+                {tujuan: ['Kabag Keuangan', 'Estorina Lambok D']}, () => {})""")
+            pg.wait_for_selector('#dlg[open] #dm_nama')
+            self.assertEqual(pg.eval_on_selector_all('#dm_nama :checked', 'e => e.map(c => c.value)'), ['Kabag Keuangan', 'Tamu Lain'])   # yang sudah didisposisi tercentang, nama di luar daftar tetap tampil
+            self.assertEqual(pg.eval_on_selector_all('#dm_nama input', 'e => e.length'), 3)
+            self.assertIn('Surat', pg.inner_text('#dm_link')); self.assertIn('lembar disposisi belum diunggah', pg.inner_text('#dm_link'))
+            self.assertEqual(pg.locator('#dm_up_surat').count(), 0)                    # surat sudah ada, tombol "unggah sebagai surat" tidak perlu
+            self.assertEqual(pg.input_value('[name=tgl_dispo]'), pg.evaluate("new Date().toLocaleDateString('en-CA')"))
+            br.close()
+
     def test_lembar_disposisi_3_per_4_a4_di_kiri_atas_satu_halaman(self):
         import tempfile
         with sync_playwright() as p:

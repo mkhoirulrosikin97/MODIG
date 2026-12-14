@@ -1,5 +1,5 @@
 import { handler } from '../lib/db.js';
-import { googleSiap, idSheet, urlSheet, siapkanTab, sinkronSemua, semuaBaris, bacaSheet, simpanSheet, bacaStatus, catatStatus, putuskan, TAB } from '../lib/sheets.js';
+import { googleSiap, idSheet, urlSheet, siapkanTab, sinkronKeduanya, bacaSheet, simpanSheet, bacaStatus, catatStatus, putuskan, TAB, TAB_MASUK } from '../lib/sheets.js';
 
 const gagal = (res, msg, kode = 400) => res.status(kode).json({ error: msg });
 
@@ -8,7 +8,7 @@ export default handler(async (req, res) => {
   const b = req.body || {};
   const keadaan = async () => {
     const k = await bacaSheet();
-    return { google_siap: googleSiap(), terhubung: !!k?.id, judul: k?.judul || null, tab: TAB, url: k?.id ? urlSheet(k.id) : null, status: k?.id ? await bacaStatus() : null };
+    return { google_siap: googleSiap(), terhubung: !!k?.id, judul: k?.judul || null, tab: TAB, tab_masuk: TAB_MASUK, url: k?.id ? urlSheet(k.id) : null, status: k?.id ? await bacaStatus() : null };
   };
 
   if (req.method === 'GET') return res.json(await keadaan());
@@ -21,8 +21,7 @@ export default handler(async (req, res) => {
     try {
       const { judul } = await siapkanTab(id);
       await simpanSheet({ id, judul });
-      const jumlah = await sinkronSemua(id, await semuaBaris());
-      await catatStatus({ ok: true, jumlah });
+      await catatStatus({ ok: true, ...(await sinkronKeduanya(id)) });
     } catch (e) { return gagal(res, e.message); }
     return res.json(await keadaan());
   }
@@ -31,7 +30,7 @@ export default handler(async (req, res) => {
     const k = await bacaSheet();
     if (!k?.id) return gagal(res, 'Belum ada spreadsheet yang disambungkan');
     if (!googleSiap()) return gagal(res, 'Google belum disambungkan di server');
-    try { await catatStatus({ ok: true, jumlah: await sinkronSemua(k.id, await semuaBaris()) }); }
+    try { await catatStatus({ ok: true, ...(await sinkronKeduanya(k.id)) }); }
     catch (e) { await catatStatus({ ok: false, error: e.message }); return gagal(res, e.message); }
     return res.json(await keadaan());
   }

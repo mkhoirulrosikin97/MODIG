@@ -802,10 +802,10 @@ async function googleSheets() {
   const d = $('#dlg'), tampil = (k) => {
     const st = k.status, waktu = st?.waktu ? new Date(st.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
     d.innerHTML = `<form id="f"><div style="max-width:520px"><h3>Hubungkan Arsip ke Google Sheets</h3>
-      <div class="sm">Setiap surat yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” langsung</b> karena akan ditimpa. Tab lain di spreadsheet yang sama tidak disentuh.</div>
+      <div class="sm">Setiap surat yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” langsung</b> karena akan ditimpa. Surat masuk ikut disinkronkan ke tab “${esc(k.tab_masuk)}”. Tab lain di spreadsheet yang sama tidak disentuh.</div>
       ${k.google_siap ? '' : '<p class="sm" style="color:var(--bad,#c0392b)">Server belum tersambung ke Google. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REFRESH_TOKEN di Vercel (lihat README, bagian Google Sheets).</p>'}
       ${k.terhubung ? `<p style="margin:10px 0 4px"><b>Tersambung:</b> <a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.judul || 'Spreadsheet')}</a></p>
-        <div class="sm">${!st ? '' : st.ok === false ? `<span style="color:var(--bad,#c0392b)">Sinkron terakhir gagal (${esc(waktu)}): ${esc(st.error || '')}</span>` : `Sinkron terakhir: ${esc(waktu)}${st.jumlah != null ? ` · ${st.jumlah} baris` : ''}`}</div>` : ''}
+        <div class="sm">${!st ? '' : st.ok === false ? `<span style="color:var(--bad,#c0392b)">Sinkron terakhir gagal (${esc(waktu)}): ${esc(st.error || '')}</span>` : `Sinkron terakhir: ${esc(waktu)}${st.jumlah != null ? ` · ${st.jumlah} surat keluar` : ''}${st.masuk != null ? ` · ${st.masuk} surat masuk` : ''}`}</div>` : ''}
       <label style="margin-top:10px">${k.terhubung ? 'Ganti ke spreadsheet lain (tempel link)' : 'Link Google Spreadsheet'}</label>
       <input id="gs_link" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off">
       <div class="sm">Buat spreadsheet kosong di Google Sheets, lalu tempel linknya di sini. Akun Google yang dipakai server harus bisa mengedit spreadsheet itu.</div>
@@ -1154,11 +1154,60 @@ function aturTujuan(data) {
   };
   d.showModal();
 }
+// Unggah file surat (atau scan lembar disposisi bila dispo = true) ke Google Drive, simpan link-nya ke surat masuk, dan kembalikan link itu.
+async function unggahMasuk(r, file, dispo, kemajuan) {
+  const sesi = await (await api('upload?masuk=' + r.id, { method: 'POST', body: JSON.stringify({ nama: file.name, dispo }) })).json();
+  const hasil = await kirimKeDrive(sesi.url, file, kemajuan);
+  const link = hasil.webViewLink || `https://drive.google.com/file/d/${hasil.id}/view`;
+  await api('suratmasuk?id=' + r.id, { method: 'PATCH', body: JSON.stringify(dispo ? { link_dispo: link } : { link }) });
+  return link;
+}
+// Setelah lembar disposisi dicetak, ditandatangani, dan dipindai: unggah scan-nya, centang siapa saja yang didisposisi, isi keterangan, tanggal, dan tindak lanjut.
+function dispoMasuk(r, data, muat) {
+  const d = $('#dlg'), nama = [...new Set([...data.tujuan, ...(r.disposisi ||= [])])];
+  d.innerHTML = `<form id="f"><div style="max-width:560px"><h3>Disposisi ${esc(r.indeks)}</h3>
+    <div class="sm">${esc(r.nomor_surat || '')} ${esc(r.asal ? '· ' + r.asal : '')}</div>
+    <label>Berkas di Google Drive</label>
+    <div class="sm" id="dm_link">${web(r.link) ? `📄 <a href="${esc(r.link)}" target="_blank" rel="noopener">Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? ` · 📎 <a href="${esc(r.link_dispo)}" target="_blank" rel="noopener">Lembar disposisi</a>` : ' · lembar disposisi belum diunggah'}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_dispo">⬆ Unggah scan lembar dispo</button>${web(r.link) ? '' : '<button type="button" id="dm_up_surat">⬆ Unggah sebagai surat</button>'}</div>
+    <div class="sm" id="dm_info"></div>
+    <label>Didisposisikan kepada <span class="sm">· centang</span></label>
+    <div class="sm-sifat" id="dm_nama">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
+    <div class="fg">${D('tgl_dispo', 'Tanggal disposisi', r.tgl_dispo || hariIni())}</div>
+    <label>Keterangan disposisi</label><textarea name="ket_dispo" rows="2" maxlength="2000">${esc(r.ket_dispo || '')}</textarea>
+    <label>Tindak lanjut</label><textarea name="tinjut" rows="2" maxlength="2000">${esc(r.tinjut || '')}</textarea>
+    <p style="display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0"><button type="button" data-tutup>Tutup</button><button class="p" id="dm_ok">Simpan</button></p></div></form>`;
+  const f = $('#f'), info = $('#dm_info');
+  const unggah = (dispo) => async (e) => {
+    const file = $('#dm_scan').files[0];
+    if (!file) return toast('Pilih file dulu', 'err');
+    e.target.disabled = true; info.textContent = 'Menyiapkan folder di Google Drive…';
+    try {
+      const link = await unggahMasuk(r, file, dispo, (n) => { info.textContent = `Mengunggah… ${n}%`; });
+      r[dispo ? 'link_dispo' : 'link'] = link; $('#dm_scan').value = ''; info.textContent = 'Tersimpan di Google Drive'; toast('Berhasil terunggah');
+      muat();
+    } catch (err) { info.textContent = ''; gagal(err); }
+    e.target.disabled = false;
+  };
+  $('#dm_up_dispo').onclick = unggah(true);
+  if ($('#dm_up_surat')) $('#dm_up_surat').onclick = unggah(false);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    $('#dm_ok').disabled = true;
+    try {
+      await api('suratmasuk?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ disposisi: [...$('#dm_nama').querySelectorAll(':checked')].map((c) => c.value),
+        tgl_dispo: f.tgl_dispo.value || null, ket_dispo: f.ket_dispo.value, tinjut: f.tinjut.value }) });
+      d.close(); toast('Disposisi tersimpan'); muat();
+    } catch (err) { gagal(err); }
+    $('#dm_ok').disabled = false;
+  };
+  d.showModal();
+}
 async function suratmasuk() {
   let tahun = +hariIni().slice(0, 4), data = await get('suratmasuk?tahun=' + tahun);
   $('#v').innerHTML = `<div class="head"><div><h2>Surat Masuk</h2><div class="sub">Unggah surat masuk, data terbaca otomatis, lalu lihat pratinjau dan cetak Lembar Disposisi</div></div></div>
     <div class="card"><h3><span>Buat lembar disposisi</span><button type="button" id="sm_tj">✎ Atur daftar tujuan</button></h3>
-      <label>File surat masuk (PDF atau Word, maks. 3 MB) <span class="sm">· boleh dikosongkan dan isi manual</span></label>
+      <label>File surat masuk (PDF atau Word) <span class="sm">· dibaca otomatis (maks. 3 MB) dan <b>otomatis diunggah ke Google Drive</b> saat surat dibuat; boleh dikosongkan dan isi manual</span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="sm_f" accept=".pdf,.docx"><button type="button" id="sm_baca">🔍 Baca surat</button></div>
       <div class="sm-cat" id="sm_cat"></div>
       <form id="smf" style="margin-top:14px"><div class="fg">
@@ -1184,9 +1233,11 @@ async function suratmasuk() {
   };
   const tabel = () => {
     $('#sm_th').innerHTML = [...new Set([data.tahun, +hariIni().slice(0, 4), ...data.tahun_ada])].sort((a, b) => b - a).map((y) => `<option ${y === data.tahun ? 'selected' : ''}>${y}</option>`).join('');
-    $('#sm_tbl').innerHTML = data.rows.length ? `<div class="wrap table-responsive"><table class="table table-hover table-striped"><thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th></th></tr></thead>
+    $('#sm_tbl').innerHTML = data.rows.length ? `<div class="wrap table-responsive"><table class="table table-hover table-striped"><thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th>Disposisi</th><th>Berkas</th><th></th></tr></thead>
       ${data.rows.map((r) => `<tr><td><b>${esc(r.indeks)}</b></td><td>${fmt(r.tgl_diterima)}</td><td>${esc(r.nomor_surat) || '-'}<div class="sm">${esc(r.asal)}</div></td><td>${esc(r.perihal)}</td><td>${esc(r.sifat.join(', '))}</td>
-        <td><span class="sm-aksi"><button class="ic" data-cetak="${r.id}" title="Pratinjau &amp; cetak disposisi">🖨</button><button class="ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900">🗑</button></span></td></tr>`).join('')}</table></div>`
+        <td>${(r.disposisi || []).length ? esc(r.disposisi.join(', ')) : '<span class="sm">-</span>'}${r.tgl_dispo ? `<div class="sm">${fmt(r.tgl_dispo)}</div>` : ''}${r.tinjut ? `<div class="sm">Tinjut: ${esc(r.tinjut)}</div>` : ''}</td>
+        <td>${web(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener" title="Surat di Google Drive">📄 Surat</a>` : '<span class="sm">belum ada surat</span>'}${web(r.link_dispo) ? `<div><a href="${esc(r.link_dispo)}" target="_blank" rel="noopener" title="Scan lembar disposisi">📎 Lembar dispo</a></div>` : ''}</td>
+        <td><span class="sm-aksi"><button class="ic" data-dispo="${r.id}" title="Disposisi: scan lembar, centang tujuan, tindak lanjut">✎</button><button class="ic" data-cetak="${r.id}" title="Pratinjau &amp; cetak disposisi">🖨</button><button class="ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900">🗑</button></span></td></tr>`).join('')}</table></div>`
       : `<p class="sm">Belum ada surat masuk di tahun ${data.tahun}.</p>`;
   };
   const muat = async () => { data = await get('suratmasuk?tahun=' + tahun); siapNomor(); tabel(); };
@@ -1217,8 +1268,13 @@ async function suratmasuk() {
     if (!b.sifat.length) return toast('Pilih sifat surat', 'err');
     $('#sm_go').disabled = true;
     try {
+      const file = $('#sm_f').files[0];
       const r = await (await api('suratmasuk', { method: 'POST', body: JSON.stringify(b) })).json();
       toast(`Disposisi ${r.indeks} tersimpan`);
+      if (file) {   // file surat otomatis ke Google Drive; bila gagal, surat tetap tersimpan dan bisa diunggah lagi lewat tombol ✎
+        try { r.link = await unggahMasuk(r, file, false, (n) => { $('#sm_cat').textContent = `Mengunggah surat ke Drive… ${n}%`; }); toast('Surat terunggah ke Google Drive'); }
+        catch (err) { toast('Surat tersimpan, tetapi gagal diunggah ke Drive: ' + (err.message || err) + '. Coba lagi lewat tombol ✎.', 'err', 6000); }
+      }
       f.reset(); $('#sm_f').value = ''; $('#sm_cat').textContent = ''; f.tgl_diterima.value = hariIni();
       tahun = +r.tgl_diterima.slice(0, 4); await muat();
       pratinjauDisposisi(r, data);
@@ -1227,9 +1283,10 @@ async function suratmasuk() {
   };
 
   $('#sm_tbl').onclick = async (e) => {
-    const t = e.target.closest('button'), r = t && data.rows.find((x) => x.id === +(t.dataset.cetak || t.dataset.hapus));
+    const t = e.target.closest('button'), r = t && data.rows.find((x) => x.id === +(t.dataset.cetak || t.dataset.hapus || t.dataset.dispo));
     if (!r) return;
     try {
+      if (t.dataset.dispo) { dispoMasuk(r, data, muat); return; }
       if (t.dataset.cetak) { pratinjauDisposisi(r, data); return; }
       if (!(await tanya({ judul: 'Hapus surat masuk?', isi: `Indeks ${r.indeks} akan dihapus dari riwayat. Nomor indeks yang paling akhir akan dipakai lagi oleh surat berikutnya.`, ya: 'Ya, hapus', bahaya: true }))) return;
       await api('suratmasuk?id=' + r.id, { method: 'DELETE' }); toast('Berhasil dihapus'); await muat();

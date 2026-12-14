@@ -84,3 +84,44 @@ test('sinkronBaris/hapusBaris: tidak melakukan apa pun bila Google belum disambu
   assert.equal(panggilan.length, 0);
   process.env.GOOGLE_REFRESH_TOKEN = simpan;
 });
+
+// ---- surat masuk ----
+import { bersihDispo } from '../lib/disposisi.js';
+test('bersihDispo: rapikan nama, buang ganda, tolak yang bukan daftar teks', () => {
+  assert.deepEqual(bersihDispo(['  Kabag  Keuangan ', 'Kabag Keuangan', '', 'Taufiq']), ['Kabag Keuangan', 'Taufiq']);
+  assert.equal(bersihDispo('Kabag'), null);
+  assert.equal(bersihDispo([1]), null);
+  assert.equal(bersihDispo(['x'.repeat(61)]), null);
+  assert.equal(bersihDispo(Array.from({ length: 21 }, (_, i) => 'N' + i)), null);
+});
+
+test('barisMasuk: kolom persis seperti register (* KODE TANGGAL DITERIMA ... TINJUT) + link lembar dispo', () => {
+  assert.deepEqual(S.HEAD_MASUK.slice(0, 12), ['*', 'KODE', 'TANGGAL DITERIMA', 'NOMOR SURAT', 'TANGGAL SURAT', 'PERIHAL', 'ASAL SURAT', 'DISPOSISI', 'KET DISPO', 'TANGGAL DISPO', 'LINK G DRIVE', 'TINJUT']);
+  const b = S.barisMasuk({ no_indeks: 1467, indeks: '1467/SEK.3/XII/2026', tgl_diterima: '2026-12-14', nomor_surat: 'B-1', tgl_surat: '2026-12-10', perihal: 'P', asal: 'Sekjen',
+    disposisi: ['Kabag Keuangan', 'Taufiq Hidayat'], ket_dispo: 'Segera', tgl_dispo: '2026-12-15', link: 'https://d/1', tinjut: 'Dibalas', link_dispo: 'https://d/2' });
+  assert.equal(b.length, S.HEAD_MASUK.length);
+  assert.deepEqual([b[0], b[1], b[2], b[7], b[9], b[10], b[11], b[12]], [1467, '1467/SEK.3/XII/2026', 46370, 'Kabag Keuangan, Taufiq Hidayat', 46371, 'https://d/1', 'Dibalas', 'https://d/2']);
+  assert.equal(b[4], 46366);
+});
+
+test('sinkronSatu surat masuk: baris dicari lewat kolom KODE (B), tab terpisah dari arsip', async () => {
+  const lama = globalThis.fetch;
+  const log = [];
+  globalThis.fetch = async (url, opt = {}) => {
+    url = String(url);
+    const j = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url.includes('oauth2')) return j({ access_token: 'tok', expires_in: 3600 });
+    log.push({ url: decodeURIComponent(url), method: opt.method || 'GET', body: opt.body ? JSON.parse(opt.body) : null });
+    if (url.includes('fields=properties.title')) return j({ properties: { title: 'T' }, sheets: [{ properties: { sheetId: 5, title: S.TAB } }] });   // tab masuk belum ada
+    if (url.includes(':batchUpdate') && opt.body?.includes('addSheet')) return j({ replies: [{ addSheet: { properties: { sheetId: 9, title: S.TAB_MASUK } } }] });
+    if (url.includes('B%3AB')) return j({ values: [['KODE'], ['1/SEK.3/XII/2026'], ['2/SEK.3/XII/2026']] });
+    return j({});
+  };
+  try {
+    await S.sinkronSatu(ID, { no_indeks: 2, indeks: '2/SEK.3/XII/2026', disposisi: [] }, S.MASUK);
+    assert.ok(log.some((p) => p.body?.requests?.[0]?.addSheet?.properties?.title === S.TAB_MASUK));    // tab dibuat
+    assert.ok(log.some((p) => p.url.includes(`'${S.TAB_MASUK}'!B:B`)));
+    const put = log.find((p) => p.method === 'PUT');
+    assert.ok(put.url.includes(`'${S.TAB_MASUK}'!A3`));                                               // KODE 2/... ada di baris ke-3
+  } finally { globalThis.fetch = lama; }
+});
