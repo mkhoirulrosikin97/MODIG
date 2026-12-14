@@ -72,3 +72,12 @@ test('mulaiUnggahan menolak jenis naskah dan tanggal yang salah', async () => {
   await assert.rejects(mulaiUnggahan({ ...p, jenis: 'X' }, () => {}), /tidak dikenal/);
   await assert.rejects(mulaiUnggahan({ ...p, tglSurat: '' }, () => {}), /Tanggal surat/);
 });
+
+test('mulaiUnggahan langsung: file masuk folder induk tanpa membuat subfolder bulan/jenis', async () => {
+  Object.assign(process.env, { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GOOGLE_REFRESH_TOKEN: 'c' });
+  const { f, folder, log } = googlePalsu();
+  const a = await mulaiUnggahan({ nama: 'masuk.pdf', jenis: 'Surat Masuk', tglSurat: '2026-12-14', induk: 'MASUK', origin: 'x', langsung: true }, f);
+  assert.equal(folder.length, 0);
+  assert.deepEqual(log.find((x) => x.origin).body, { name: 'masuk.pdf', parents: ['MASUK'] });
+  assert.equal(a.url, 'https://sesi.google/abc');
+});

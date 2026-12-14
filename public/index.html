@@ -469,17 +469,10 @@ function keAplikasi(d) {
   go(awal);
 }
 
-// Link Google Drive/Docs -> link unduh langsung (file harus bisa diakses akun Google yang sedang login).
-const dl = (l) => {
-  let m;
-  if ((m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(l))) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
-  if ((m = /docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]+)/.exec(l)))
-    return `https://docs.google.com/${m[1]}/d/${m[2]}/export?format=${m[1] === 'spreadsheets' ? 'xlsx' : 'pdf'}`;
-  return null;
-};
+// Dokumen di Arsip hanya dibuka lewat linknya (Google Drive), tidak diunduh langsung.
 const arsipBtn = (r) => {
   if (!web(r.link)) return (r.link ? esc(r.link) : (r.nomor ? '<span class="nofile">belum ada file</span>' : '-')) + lampiranBadge(r);
-  return `<a class="unduh" href="${esc(dl(r.link) || r.link)}" target="_blank" rel="noopener">${dl(r.link) ? '⬇ Unduh' : 'Buka'}</a>${lampiranBadge(r)}`;
+  return `<a class="unduh" href="${esc(r.link)}" target="_blank" rel="noopener" title="Buka di Google Drive">↗ Buka</a>${lampiranBadge(r)}`;
 };
 const lampiranBadge = (r) => (r.lampiran?.length ? ` <span class="lm-n" title="${esc(r.lampiran.map((l) => l.nama).join('\n'))}">📎 ${r.lampiran.length}</span>` : '');
 

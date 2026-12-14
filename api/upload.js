@@ -1,5 +1,5 @@
 import { sql, handler, hariIni } from '../lib/db.js';
-import { mulaiUnggahan, idFolder, ekstensi, namaFileAman } from '../lib/drive.js';
+import { mulaiUnggahan, idFolder, ekstensi, namaFileAman, FOLDER_MASUK_BAWAAN } from '../lib/drive.js';
 import { namaBerkas } from '../lib/nama.js';
 import { kodeIndeks } from '../lib/disposisi.js';
 
@@ -10,21 +10,22 @@ import { kodeIndeks } from '../lib/disposisi.js';
 // (tanpa batas ukuran dari Vercel), lalu menyimpan link hasilnya ke surat lewat PATCH /api/surat.
 export default handler(async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method tidak didukung' });
-  const induk = idFolder(process.env.DRIVE_FOLDER_ID);
-  if (!induk) return res.status(500).json({ error: 'DRIVE_FOLDER_ID belum diatur di server' });
   const asli = String(req.body?.nama || '').trim() || 'surat'; // nama bebas, tanpa pengecekan
 
-  // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: bulan tanggal diterima / Surat Masuk.
+  // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: langsung di folder Surat Masuk (DRIVE_FOLDER_MASUK_ID, bawaan di lib/drive.js), tanpa subfolder.
   if (req.query.masuk) {
+    const indukMasuk = idFolder(process.env.DRIVE_FOLDER_MASUK_ID) || FOLDER_MASUK_BAWAAN;
     const [m] = await sql.query("select no_indeks, tahun, to_char(tgl_diterima,'YYYY-MM-DD') tgl_diterima from surat_masuk where id = $1", [+req.query.masuk]);
     if (!m) return res.status(404).json({ error: 'Surat masuk tidak ditemukan' });
     const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0];
     const origin = req.headers.origin || `${proto}://${req.headers.host}`;
     const nama = namaFileAman(`${req.body?.dispo ? 'Disposisi ' : ''}${kodeIndeks(m.no_indeks, m.tgl_diterima)} - ${asli}`);
-    try { return res.json({ ...(await mulaiUnggahan({ nama, jenis: 'Surat Masuk', tglSurat: m.tgl_diterima, induk, origin })), nama }); }
+    try { return res.json({ ...(await mulaiUnggahan({ nama, jenis: 'Surat Masuk', tglSurat: m.tgl_diterima, induk: indukMasuk, origin, langsung: true })), nama }); }
     catch (e) { return res.status(502).json({ error: e.message }); }
   }
 
+  const induk = idFolder(process.env.DRIVE_FOLDER_ID);
+  if (!induk) return res.status(500).json({ error: 'DRIVE_FOLDER_ID belum diatur di server' });
   const [s] = await sql.query('select id, nomor, perihal, jenis, to_char(tgl_surat,\'YYYY-MM-DD\') tgl_surat, to_char(tgl_masuk,\'YYYY-MM-DD\') tgl_masuk from surat where id = $1', [+req.query.id]);
   if (!s) return res.status(404).json({ error: 'Surat tidak ditemukan' });
 
