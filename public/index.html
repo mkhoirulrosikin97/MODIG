@@ -1000,7 +1000,6 @@ function edit(r) {
       ${pil('pengirim', 'Pengirim', OPSI.pengirim, r.pengirim || '')}${D('tgl_masuk', 'Tanggal masuk', r.tgl_masuk)}
       ${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
       <div class="full">${penerima(r.penerima || '')}</div>
-      <div class="full">${T('link', 'Link surat (Google Drive)', r.link)}</div>
       <div><label>Upload surat ke Google Drive</label>
         <div class="upl"><input type="file" id="up_file"><button type="button" class="p" id="up_btn">⬆ Upload</button></div>
         <div class="sm" id="up_info">Disimpan otomatis ke folder bulan, lalu jenis naskah. Link terisi sendiri.</div></div>
@@ -1013,8 +1012,8 @@ function edit(r) {
       ${T('ket', 'Keterangan', r.ket)}
       <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       ${pil('pimti_madya', 'Pengirim Pimti Madya', OPSI.pengirim, r.pimti_madya || '')}
+      <div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-content:center;padding-top:20px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
     </div>
-    <div style="margin-top:8px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;margin-right:12px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
     <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><span style="display:flex;gap:8px"><button type="button" class="x" id="hps">🗑 Hapus</button>${r.induk_id ? '' : '<button type="button" id="tr_baru">＋ Surat turunan</button>'}</span>
       <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
