@@ -1,6 +1,7 @@
 import { sql, COLS, handler, hariIni } from '../lib/db.js';
 import { JENIS, grupOf, buatNomor, counterSetelahHapus } from '../lib/nomor.js';
 import { bersihLampiran, MAKS_LAMPIRAN } from '../lib/nama.js';
+import { sinkronBaris, hapusBaris } from '../lib/sheets.js';
 
 const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
 const BOOL = ['pengawas', 'administrator', 'pimti_pratama'];
@@ -60,6 +61,7 @@ export default handler(async (req, res) => {
       `insert into surat(unit,tgl_masuk,tgl_surat,jenis,kode,nomor,perihal,asal,penandatangan,tujuan,pengirim,status,nomor_luar,induk_id)
        values ($1,$2,$3,$4,$5,null,$6,$7,$8,$9,$10,'Menunggu TTD',true,$11) returning ${COLS}`,
       [induk.unit, hariIni(), induk.tgl_surat, induk.jenis, induk.kode, bersih(b.perihal), bersih(b.asal), bersih(b.penandatangan), bersih(b.tujuan), bersih(b.pengirim), induk.id]);
+    await sinkronBaris(row.id);   // ke Google Sheets bila tersambung
     return res.status(201).json(row);
   }
 
@@ -100,6 +102,7 @@ export default handler(async (req, res) => {
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning ${COLS}`,
       [kode.split('.')[0], tgl.tgl_masuk || hariIni(), b.tgl_surat, b.jenis, kode, nomor, bersih(b.perihal), bersih(b.asal), bersih(b.penandatangan),
        bersih(b.tujuan), bersih(b.pengirim), tgl.tgl_kirim, bersih(b.penerima), tgl.tgl_terima, luar ? 'Ditandatangani' : 'Menunggu TTD', luar]);
+    await sinkronBaris(row.id);
     return res.status(201).json(row);
   }
 
@@ -133,6 +136,7 @@ export default handler(async (req, res) => {
     if (!sets.length) return gagal(res, 'Tidak ada yang diubah');
     p.push(+req.query.id);
     const [row] = await sql.query(`update surat set ${sets.join(', ')} where id = $${p.length} returning ${COLS}`, p);   // nomor unik (lower) dijaga pemeriksaan di atas
+    if (row) await sinkronBaris(row.id);
     return row ? res.json(row) : res.status(404).json({ error: 'Surat tidak ditemukan' });
   }
 
@@ -158,6 +162,7 @@ export default handler(async (req, res) => {
         }
       }
     }
+    await hapusBaris(+req.query.id);
     return res.json({ ok: true, nomor_dipakai_lagi: dipakaiLagi });
   }
 

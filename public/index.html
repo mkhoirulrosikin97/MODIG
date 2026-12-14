@@ -768,7 +768,7 @@ async function hapusAgenda(a) {
 async function arsip() {
   meta ||= await get('info');
   $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2><div class="sub" id="jml">Memuat...</div></div>
-    <div class="aksi"><button class="p" id="nb">＋ Nomor Baru</button><button id="bk">⬇ Backup (.xlsx)</button></div></div>
+    <div class="aksi"><button class="p" id="nb">＋ Nomor Baru</button><button id="bk">⬇ Backup (.xlsx)</button><button id="gs">🔗 Google Sheets</button></div></div>
     <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
       <select id="unit">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua klasifikasi')}</select>
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
@@ -781,6 +781,7 @@ async function arsip() {
     $('#' + id).oninput = (e) => { F[id] = e.target.value; page = 1; clearTimeout(t); t = setTimeout(load, id === 'q' ? 300 : 0); };
   }
   $('#nb').onclick = nomorBaru;
+  $('#gs').onclick = googleSheets;
   $('#bk').onclick = async (e) => {
     if (!(await tanya({ judul: 'Unduh backup?', isi: 'Seluruh data arsip akan diunduh sebagai file Excel (.xlsx).', ya: 'Ya, unduh' }))) return;
     e.target.disabled = true;
@@ -794,6 +795,34 @@ async function arsip() {
     e.target.disabled = false;
   };
   load();
+}
+
+// Hubungan Arsip dengan Google Spreadsheet (satu arah: aplikasi -> Sheets, otomatis setiap surat dibuat/diubah/dihapus).
+async function googleSheets() {
+  const d = $('#dlg'), tampil = (k) => {
+    const st = k.status, waktu = st?.waktu ? new Date(st.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    d.innerHTML = `<form id="f"><div style="max-width:520px"><h3>Hubungkan Arsip ke Google Sheets</h3>
+      <div class="sm">Setiap surat yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” langsung</b> karena akan ditimpa. Tab lain di spreadsheet yang sama tidak disentuh.</div>
+      ${k.google_siap ? '' : '<p class="sm" style="color:var(--bad,#c0392b)">Server belum tersambung ke Google. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REFRESH_TOKEN di Vercel (lihat README, bagian Google Sheets).</p>'}
+      ${k.terhubung ? `<p style="margin:10px 0 4px"><b>Tersambung:</b> <a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.judul || 'Spreadsheet')}</a></p>
+        <div class="sm">${!st ? '' : st.ok === false ? `<span style="color:var(--bad,#c0392b)">Sinkron terakhir gagal (${esc(waktu)}): ${esc(st.error || '')}</span>` : `Sinkron terakhir: ${esc(waktu)}${st.jumlah != null ? ` · ${st.jumlah} baris` : ''}`}</div>` : ''}
+      <label style="margin-top:10px">${k.terhubung ? 'Ganti ke spreadsheet lain (tempel link)' : 'Link Google Spreadsheet'}</label>
+      <input id="gs_link" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off">
+      <div class="sm">Buat spreadsheet kosong di Google Sheets, lalu tempel linknya di sini. Akun Google yang dipakai server harus bisa mengedit spreadsheet itu.</div>
+      <p style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:12px 0 0">
+        ${k.terhubung ? '<button type="button" id="gs_putus" class="bahaya">Putuskan</button><button type="button" id="gs_sync">Sinkronkan sekarang</button>' : ''}
+        <button type="button" data-tutup>Tutup</button><button class="p" id="gs_ok">${k.terhubung ? 'Ganti &amp; sinkronkan' : 'Sambungkan'}</button></p></div></form>`;
+    const kerja = async (tombol, pesan, opt) => {
+      tombol.disabled = true;
+      try { tampil(await (await api('sheets', opt)).json()); toast(pesan); } catch (err) { gagal(err); tombol.disabled = false; }
+    };
+    $('#f').onsubmit = (e) => { e.preventDefault(); const l = $('#gs_link').value.trim(); if (!l) return toast('Tempel link spreadsheet dulu', 'err'); kerja($('#gs_ok'), 'Tersambung dan disinkronkan', { method: 'PUT', body: JSON.stringify({ link: l }) }); };
+    if (k.terhubung) {
+      $('#gs_sync').onclick = (e) => kerja(e.target, 'Sinkron selesai', { method: 'POST', body: '{}' });
+      $('#gs_putus').onclick = async (e) => { if (await tanya({ judul: 'Putuskan Google Sheets?', isi: 'Penyinkronan otomatis berhenti. Isi spreadsheet dibiarkan apa adanya.', ya: 'Ya, putuskan', bahaya: true })) kerja(e.target, 'Spreadsheet diputus', { method: 'DELETE' }); };
+    }
+  };
+  try { tampil(await get('sheets')); d.showModal(); } catch (err) { gagal(err); }
 }
 
 // Satu baris tabel Arsip. induk diisi bila ini surat turunan: tampil menjorok tepat di bawah induknya, apa pun tanggal dan statusnya.

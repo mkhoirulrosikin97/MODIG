@@ -1,9 +1,8 @@
 import ExcelJS from 'exceljs';
 import { sql, COLS, handler, hariIni } from '../lib/db.js';
+import { HEAD } from '../lib/sheets.js';
 
-// Urutan kolom sama dengan sheet di Excel lama, supaya hasil backup bisa dipakai lagi seperti file aslinya.
-const HEAD = ['NO', 'TANGGAL MASUK', 'TANGGAL SURAT', 'JENIS NASKAH', 'KODE KLASIFIKASI', 'NOMOR SURAT', 'PERIHAL', 'ASAL SURAT', 'PENANDATANGAN', 'TUJUAN SURAT',
-  'Pengawas', 'Administrator', 'Pimti Pratama', 'Pengirim Pimti Madya', 'PENGIRIM', 'TANGGAL KIRIM', 'PENERIMA', 'TANGGAL TERIMA', 'LINK SURAT', 'KET', 'ARSIP', 'Status', 'LAMPIRAN', 'SURAT INDUK'];
+// Kolom sama dengan sheet di Excel lama (HEAD di lib/sheets.js), supaya hasil backup bisa dipakai lagi seperti file aslinya.
 const tgl = (s) => (s ? new Date(s + 'T00:00:00Z') : null);
 
 export default handler(async (req, res) => {

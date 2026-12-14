@@ -6,7 +6,7 @@ if (!id || !rahasia) { console.error('Pakai: node scripts/drive_token.mjs <CLIEN
 const PORT = 53682, redirect = `http://localhost:${PORT}`;
 const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
   client_id: id, redirect_uri: redirect, response_type: 'code', access_type: 'offline', prompt: 'consent',
-  scope: 'https://www.googleapis.com/auth/drive' });
+  scope: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets' });
 console.log('Buka alamat ini di browser, lalu setujui akses:\n\n' + url + '\n');
 const srv = http.createServer(async (req, res) => {
   const code = new URL(req.url, redirect).searchParams.get('code');

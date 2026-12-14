@@ -57,6 +57,18 @@ Penyiapan (sekali saja):
 
 Catatan: isi file dikirim langsung dari browser ke Google Drive (server hanya menyiapkan folder dan izin), jadi tidak kena batas 4,5 MB Vercel. Batasnya hanya sisa ruang Drive dan kestabilan koneksi.
 
+## Google Sheets (arsip ikut tersimpan di spreadsheet)
+Tombol **🔗 Google Sheets** di menu **Arsip** menghubungkan arsip ke satu Google Spreadsheet. Sinkronnya **satu arah (aplikasi -> Sheets)**: setiap surat yang dibuat (termasuk surat turunan), diubah, atau dihapus otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data.
+- Yang ditulis hanya tab **Arsip Aplikasi** (dibuat otomatis); tab lain di spreadsheet itu tidak disentuh. Jangan mengedit tab itu langsung, karena akan ditimpa. Kolom sama dengan Backup (.xlsx); kolom **NO** berisi ID baris di aplikasi (dipakai mencari baris yang diubah/dihapus), tanggal bertipe tanggal asli (dd/mm/yyyy).
+- Tombol **Sinkronkan sekarang** menulis ulang seluruh tab dari database (pemulihan bila ada yang meleset atau spreadsheet baru diganti). Bila sinkron otomatis gagal, surat tetap tersimpan; alasannya tampil di dialog.
+- Hanya admin yang menyambungkan/memutus/mengganti spreadsheet; pemakai menu Arsip bisa melihat status dan menyinkronkan.
+
+Penyiapan (sekali saja):
+1. Di Google Cloud project yang sama dengan Drive, aktifkan juga **Google Sheets API**.
+2. **Buat ulang `GOOGLE_REFRESH_TOKEN`**: token lama hanya punya izin Drive. Jalankan `node scripts/drive_token.mjs <CLIENT_ID> <CLIENT_SECRET>` (kini meminta izin Drive + Spreadsheet), setujui, ganti nilainya di Vercel, lalu Redeploy.
+3. Buat spreadsheet kosong di Google Sheets dengan akun Google yang sama, buka aplikasi > Arsip > **Google Sheets**, tempel link-nya, klik **Sambungkan**. Seluruh arsip langsung ditulis.
+Lokasi kode: `lib/sheets.js` (Google Sheets API + pemanggil), `api/sheets.js`, kaitan di `api/surat.js`. Tautan disimpan di tabel `pengaturan` (kunci `google_sheet`), dibuat otomatis tanpa migrasi.
+
 ## Login & logout
 - Halaman login biasa (bukan popup) dengan **username + password**; kolomnya memakai `autocomplete=username/current-password`, jadi pengelola password browser bisa menyimpan dan mengisi otomatis. Username juga bisa diingat di perangkat (kotak centang). Satu akun bersama (`APP_USERNAME` + `APP_PASSWORD`). Pesan galat sama untuk username/password salah. Logo di `public/logo.png` (transparan), ilustrasi di `public/login-ilustrasi.svg`. Pasangan yang benar membuat server memberi cookie sesi `HttpOnly` bertanda tangan, berlaku 7 hari, jadi di HP tidak perlu mengetik ulang tiap buka. Password tidak disimpan di browser.
 - **Hak akses**: akun `APP_USERNAME` + `APP_PASSWORD` tetap ada dan menjadi **admin utama** (tidak ada di tabel, tidak bisa dikunci). Pegawai lain klik **Ajukan akses** di halaman masuk (nama, username, password minimal 8 karakter); statusnya *Menunggu* dan belum bisa masuk. Admin membuka menu **🔐 Hak Akses** (lencana kuning = jumlah permintaan baru), lalu **Setujui…** dan mencentang menu yang boleh dibuka (Dashboard, Arsip, Surat Masuk, Rapikan Word, Isi Srikandi, Referensi), atau menjadikannya admin. Admin juga bisa mengubah menu, menonaktifkan/mengaktifkan, mengatur ulang password, menolak, dan menghapus. Perubahan berlaku seketika: server membaca peran dan menu dari database di setiap permintaan, dan menonaktifkan atau mengatur ulang password langsung mengeluarkan pengguna itu. Menu yang tidak dicentang disembunyikan, dan API-nya menolak (403) bila diakali. Admin tidak bisa menonaktifkan, menghapus, atau menurunkan akunnya sendiri. Password disimpan sebagai hash scrypt. Tabel `pengguna` dibuat otomatis. Sesi lama (sebelum fitur ini) harus masuk ulang sekali.
@@ -66,7 +78,7 @@ Catatan: isi file dikirim langsung dari browser ke Google Drive (server hanya me
 
 ## Menu
 - **Dashboard**: statistik, grafik, dan *Monitoring* (menunggu TTD, belum diunggah suratnya, belum diarsip).
-- **Arsip**: daftar, cari/filter, ubah, hapus, **＋ Nomor Baru** (kanan atas) dan **Backup (.xlsx)**. Hapus dan Backup meminta persetujuan lewat popup; simpan, ubah, dan hapus menampilkan notifikasi *Berhasil tersimpan* / *Berhasil terupdate* / *Berhasil dihapus*. Di HP baris Arsip tampil sebagai kartu.
+- **Arsip**: daftar, cari/filter, ubah, hapus, **＋ Nomor Baru** (kanan atas), **Backup (.xlsx)**, dan **Google Sheets** (sinkron otomatis ke spreadsheet). Hapus dan Backup meminta persetujuan lewat popup; simpan, ubah, dan hapus menampilkan notifikasi *Berhasil tersimpan* / *Berhasil terupdate* / *Berhasil dihapus*. Di HP baris Arsip tampil sebagai kartu.
   - *Nomor Baru*: nomor otomatis Biro, atau **nomor dari pihak lain** (Sekjen/Menteri) yang diketik sendiri. Nomor luar tidak memakai counter, jadi tidak bisa bentrok dengan nomor Biro; format `SEK.3-` tidak boleh diketik manual.
   - Asal surat, penandatangan, tujuan, dan pengirim berupa dropdown dengan pilihan *Lainnya* (ketik sendiri). Penerima diketik (boleh banyak). Tanggal kirim dan terima terisi hari ini.
   - Hapus: bila yang dihapus adalah nomor **terakhir** pada kode klasifikasinya, nomornya dipakai lagi oleh surat berikutnya (mis. hapus `PR.01.07-09`, nomor berikutnya tetap 09). Nomor di tengah deret yang dihapus menjadi celah, supaya urutan nomor tetap sesuai urutan terbit.
