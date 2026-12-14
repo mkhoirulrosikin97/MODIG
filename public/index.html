@@ -1003,7 +1003,7 @@ function edit(r) {
       <div><label>Upload surat ke Google Drive</label>
         <div class="upl"><input type="file" id="up_file"><button type="button" class="p" id="up_btn">⬆ Upload</button></div>
         <div class="sm" id="up_info">Disimpan otomatis ke folder bulan, lalu jenis naskah. Link terisi sendiri.</div></div>
-      ${T('link', 'Link surat (Google Drive)', r.link, 'disabled')}
+      <div>${T('link', 'Link surat (Google Drive)', r.link, 'disabled')}<button type="button" class="x" id="lp_link">✕ Lepas link</button></div>
       <div><label>Lampiran <span class="sm">(boleh pilih beberapa file sekaligus)</span></label>
         <div class="upl"><input type="file" id="lm_file" multiple><button type="button" class="p" id="lm_btn">⬆ Upload lampiran</button></div>
         <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, dengan nama file aslinya. Tombol ✕ hanya melepas dari daftar, file di Drive tidak dihapus.</div>
@@ -1018,7 +1018,7 @@ function edit(r) {
       <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
   segarTj();
-  $('#hps').onclick = () => hapus(r);
+  $('#lp_link').onclick = () => { f.link.value = ''; toast('Link dilepas, klik Simpan'); };
   if ($('#tr_baru')) $('#tr_baru').onclick = () => turunanBaru(r);
   $('#up_btn').onclick = async () => {
     const file = $('#up_file').files[0], info = $('#up_info'), btn = $('#up_btn');
