@@ -494,7 +494,7 @@ const lampiranBadge = (r) => { // satu tombol per lampiran, terpisah dari tombol
   return ada.map((l, i) => `<a class="bt bt-l" href="${esc(l.link)}" target="_blank" rel="noopener" title="Buka lampiran: ${esc(l.nama)}">📎 Lampiran${n > 1 ? ' ' + (i + 1) : ''}</a>`).join('');
 };
 // Warna baris Arsip: merah = Batal, oranye = Menunggu TTD, kuning = belum diarsip (status lain selain Selesai/Batal/Ditolak, termasuk kosong).
-const warnaStatus = (s) => (s === 'Batal' ? 'sw-merah' : s === 'Menunggu TTD' ? 'sw-oranye' : !['Selesai', 'Ditolak'].includes(s || '') ? 'sw-kuning' : '');
+const warnaStatus = (s, link) => (link ? '' : s === 'Batal' ? 'sw-merah' : s === 'Menunggu TTD' ? 'sw-oranye' : !['Selesai', 'Ditolak'].includes(s || '') ? 'sw-kuning' : '');
 
 /* ---------- komponen formulir ---------- */
 // Dropdown dengan pilihan "Lainnya" yang membuka kolom ketik manual.
@@ -640,7 +640,6 @@ async function dashboard() {
   const daftar = (x, kunci) => `<ul class="pantau">${x.rows.map((t) => `<li><button class="lnk" data-n="${esc(t.nomor)}">${esc(t.nomor)}</button><span>${esc(t.perihal)}</span><em>${t.umur ?? '-'} hr</em></li>`).join('') || '<li><span>Tidak ada. Semua beres 🎉</span></li>'}</ul>
     ${x.total > 10 ? `<p><button data-lihat="${kunci}">Lihat semua ${x.total} surat</button></p>` : ''}`;
   $('#v').innerHTML = `
-  <div class="head"><div><h2>Dashboard</h2></div></div>
   <div class="kpi">
     <div class="kc"><div class="kt"><span class="ki">✉</span>Total surat keluar</div><div class="kv">${r.total}</div><div class="kf">Tahun ${d.tahun}</div>${spark(mo(null, 'n'), '#fff')}</div>
     <div class="kc"><div class="kt"><span class="ki">✔</span>Status terarsip</div><div class="kv">${r.selesai}</div><div class="kf"><b>${pct}%</b> selesai</div>${spark(mo(null, 'selesai'), '#fff')}</div>
@@ -840,7 +839,7 @@ async function googleSheets() {
 }
 
 // Satu baris tabel Arsip. induk diisi bila ini surat turunan: tampil menjorok tepat di bawah induknya, apa pun tanggal dan statusnya.
-const barisArsip = (r, induk) => `<tr class="${induk ? 'anak ' : ''}${warnaStatus(r.status)}">
+const barisArsip = (r, induk) => `<tr class="${induk ? 'anak ' : ''}${warnaStatus(r.status, r.link)}">
       <td>${induk ? '<span class="ln">↳</span> ' : ''}<button class="lnk" data-id="${r.id}" title="Lihat / ubah">${esc(r.nomor || '(belum bernomor)')}</button> ${induk ? '<span class="luar">TURUNAN</span>' : r.nomor_luar ? '<span class="luar">NOMOR LUAR</span>' : ''}
         <div class="sm">${induk ? `dari ${esc(induk.nomor || '')}` : fmt(r.tgl_surat)}</div>${induk ? '' : `<span class="chip">${esc(r.unit)}</span> <b class="sm">${esc(r.jenis)}</b>`}</td>
       <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${selTujuan(r.tujuan)}</td>
