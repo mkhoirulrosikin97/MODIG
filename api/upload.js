@@ -12,7 +12,7 @@ export default handler(async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method tidak didukung' });
   const asli = String(req.body?.nama || '').trim() || 'surat'; // nama bebas, tanpa pengecekan
 
-  // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: langsung di folder Surat Masuk (DRIVE_FOLDER_MASUK_ID, bawaan di lib/drive.js), tanpa subfolder.
+  // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: <folder Surat Masuk> / <bulan tanggal diterima> (DRIVE_FOLDER_MASUK_ID, bawaan di lib/drive.js), tanpa folder jenis.
   if (req.query.masuk) {
     const indukMasuk = idFolder(process.env.DRIVE_FOLDER_MASUK_ID) || FOLDER_MASUK_BAWAAN;
     const [m] = await sql.query("select no_indeks, tahun, to_char(tgl_diterima,'YYYY-MM-DD') tgl_diterima from surat_masuk where id = $1", [+req.query.masuk]);
@@ -20,7 +20,7 @@ export default handler(async (req, res) => {
     const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0];
     const origin = req.headers.origin || `${proto}://${req.headers.host}`;
     const nama = namaFileAman(`${req.body?.dispo ? 'Disposisi ' : ''}${kodeIndeks(m.no_indeks, m.tgl_diterima)} - ${asli}`);
-    try { return res.json({ ...(await mulaiUnggahan({ nama, jenis: 'Surat Masuk', tglSurat: m.tgl_diterima, induk: indukMasuk, origin, langsung: true })), nama }); }
+    try { return res.json({ ...(await mulaiUnggahan({ nama, jenis: 'Surat Masuk', tglSurat: m.tgl_diterima, induk: indukMasuk, origin, tanpaJenis: true })), nama }); }
     catch (e) { return res.status(502).json({ error: e.message }); }
   }
 

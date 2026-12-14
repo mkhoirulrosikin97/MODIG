@@ -3,7 +3,7 @@ import { googleSiap, idSheet, urlSheet, siapkanTab, sinkronKeduanya, bacaSheet, 
 
 const gagal = (res, msg, kode = 400) => res.status(kode).json({ error: msg });
 
-// Hubungan arsip dengan Google Spreadsheet. Melihat status/menyinkronkan: pemakai menu Arsip. Menyambung/memutus spreadsheet: admin.
+// Hubungan arsip dengan Google Spreadsheet. Melihat status/menyinkronkan: pemakai menu Arsip atau Surat Masuk. Menyambung/memutus spreadsheet: admin.
 export default handler(async (req, res) => {
   const b = req.body || {};
   const keadaan = async () => {
@@ -42,4 +42,4 @@ export default handler(async (req, res) => {
   }
 
   res.status(405).json({ error: 'Method tidak didukung' });
-}, { baca: ['arsip'], tulis: ['arsip'] });
+}, { baca: ['arsip', 'suratmasuk'], tulis: ['arsip', 'suratmasuk'] });

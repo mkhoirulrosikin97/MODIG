@@ -73,11 +73,15 @@ test('mulaiUnggahan menolak jenis naskah dan tanggal yang salah', async () => {
   await assert.rejects(mulaiUnggahan({ ...p, tglSurat: '' }, () => {}), /Tanggal surat/);
 });
 
-test('mulaiUnggahan langsung: file masuk folder induk tanpa membuat subfolder bulan/jenis', async () => {
+test('mulaiUnggahan tanpaJenis: folder bulan saja di dalam folder induk, tanpa folder jenis', async () => {
   Object.assign(process.env, { GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', GOOGLE_REFRESH_TOKEN: 'c' });
   const { f, folder, log } = googlePalsu();
-  const a = await mulaiUnggahan({ nama: 'masuk.pdf', jenis: 'Surat Masuk', tglSurat: '2026-12-14', induk: 'MASUK', origin: 'x', langsung: true }, f);
-  assert.equal(folder.length, 0);
-  assert.deepEqual(log.find((x) => x.origin).body, { name: 'masuk.pdf', parents: ['MASUK'] });
-  assert.equal(a.url, 'https://sesi.google/abc');
+  const p = { nama: 'masuk.pdf', jenis: 'Surat Masuk', tglSurat: '2026-12-14', induk: 'MASUK', origin: 'x', tanpaJenis: true };
+  const a = await mulaiUnggahan(p, f);
+  assert.equal(a.folder, '12 Desember');
+  assert.deepEqual(folder.map((x) => [x.name, x.induk]), [['12 Desember', 'MASUK']]);
+  assert.deepEqual(log.find((x) => x.origin).body, { name: 'masuk.pdf', parents: ['D1'] });
+  await mulaiUnggahan(p, f);   // bulan yang sama dipakai ulang
+  assert.equal(folder.length, 1);
+  await assert.rejects(mulaiUnggahan({ ...p, tglSurat: '' }, () => {}), /Tanggal surat/);
 });

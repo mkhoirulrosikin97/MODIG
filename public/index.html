@@ -145,6 +145,19 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .ak-menu label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.ak-menu{border:1px solid var(--ib);border-radius:10px;padding:6px 12px;margin-top:6px}
 .anak td{background:var(--field)!important}.anak .ln{color:var(--mute);font-weight:700;margin-left:10px}
 .lm{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0;font-size:13px}.lm a{overflow-wrap:anywhere}.lm button{padding:2px 8px}
+.lm-l{display:block;font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+/* Warna baris Arsip menurut status: merah = Batal, oranye = Menunggu TTD, kuning = belum diarsip (selain keduanya) */
+.table>tbody>tr.sw-kuning>*{--bs-table-bg-type:#fef9c3;--bs-table-bg-state:#fef9c3;--bs-table-bg:#fef9c3}.table>tbody>tr.sw-kuning:hover>*{--bs-table-bg-state:#fef08a}
+.table>tbody>tr.sw-oranye>*{--bs-table-bg-type:#ffedd5;--bs-table-bg-state:#ffedd5;--bs-table-bg:#ffedd5}.table>tbody>tr.sw-oranye:hover>*{--bs-table-bg-state:#fed7aa}
+.table>tbody>tr.sw-merah>*{--bs-table-bg-type:#fee2e2;--bs-table-bg-state:#fee2e2;--bs-table-bg:#fee2e2}.table>tbody>tr.sw-merah:hover>*{--bs-table-bg-state:#fecaca}
+.table>tbody>tr.sw-kuning>td{background:#fef9c3!important;color:#1f2937}.table>tbody>tr.sw-kuning:hover>td{background:#fef08a!important}
+.table>tbody>tr.sw-oranye>td{background:#ffedd5!important;color:#1f2937}.table>tbody>tr.sw-oranye:hover>td{background:#fed7aa!important}
+.table>tbody>tr.sw-merah>td{background:#fee2e2!important;color:#1f2937}.table>tbody>tr.sw-merah:hover>td{background:#fecaca!important}
+.table>tbody>tr.sw-kuning>td:first-child{border-left:4px solid #eab308}.table>tbody>tr.sw-oranye>td:first-child{border-left:4px solid #f97316}.table>tbody>tr.sw-merah>td:first-child{border-left:4px solid #dc2626}
+:root[data-theme=dark] .table>tbody>tr.sw-kuning>td{background:#3b350d!important;color:var(--t)}:root[data-theme=dark] .table>tbody>tr.sw-kuning:hover>td{background:#4a4210!important}
+:root[data-theme=dark] .table>tbody>tr.sw-oranye>td{background:#432a10!important;color:var(--t)}:root[data-theme=dark] .table>tbody>tr.sw-oranye:hover>td{background:#54340f!important}
+:root[data-theme=dark] .table>tbody>tr.sw-merah>td{background:#3d1a1a!important;color:var(--t)}:root[data-theme=dark] .table>tbody>tr.sw-merah:hover>td{background:#4d2020!important}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mute);margin:0 0 8px}.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .lm-n{font-size:11px;font-weight:600;border:1px solid var(--ib);border-radius:99px;padding:1px 7px;white-space:nowrap;color:var(--mute)}
 .chips{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}.chips span.on{background:var(--a);border-color:transparent;color:#fff}
 .tj-list{margin-top:6px;max-height:220px;overflow:auto;border:1px solid var(--ib);border-radius:8px;padding:4px 8px}.tj-list label{display:flex;gap:8px;align-items:flex-start;margin:0;padding:3px 0;font-weight:400;cursor:pointer}.tj-list input{width:auto;margin-top:3px;flex:none}.tj-list label[hidden]{display:none}.tj textarea{margin-top:6px}.chips span{cursor:pointer;font-size:11px;border:1px dashed var(--ib);border-radius:20px;padding:1px 9px;color:var(--mute)}
@@ -474,7 +487,11 @@ const arsipBtn = (r) => {
   if (!web(r.link)) return (r.link ? esc(r.link) : (r.nomor ? '<span class="nofile">belum ada file</span>' : '-')) + lampiranBadge(r);
   return `<a class="unduh" href="${esc(r.link)}" target="_blank" rel="noopener" title="Buka di Google Drive">↗ Buka</a>${lampiranBadge(r)}`;
 };
-const lampiranBadge = (r) => (r.lampiran?.length ? ` <span class="lm-n" title="${esc(r.lampiran.map((l) => l.nama).join('\n'))}">📎 ${r.lampiran.length}</span>` : '');
+const lampiranBadge = (r) => (r.lampiran?.length ? r.lampiran.map((l) => (web(l.link)
+  ? `<a class="lm-l" href="${esc(l.link)}" target="_blank" rel="noopener" title="Buka lampiran: ${esc(l.nama)}">📎 ${esc(l.nama)}</a>`
+  : `<span class="lm-l" title="${esc(l.nama)}">📎 ${esc(l.nama)}</span>`)).join('') : '');
+// Warna baris Arsip: merah = Batal, oranye = Menunggu TTD, kuning = belum diarsip (status lain selain Selesai/Batal/Ditolak, termasuk kosong).
+const warnaStatus = (s) => (s === 'Batal' ? 'sw-merah' : s === 'Menunggu TTD' ? 'sw-oranye' : !['Selesai', 'Ditolak'].includes(s || '') ? 'sw-kuning' : '');
 
 /* ---------- komponen formulir ---------- */
 // Dropdown dengan pilihan "Lainnya" yang membuka kolom ketik manual.
@@ -767,6 +784,7 @@ async function arsip() {
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
       <select id="jenis">${opts([...JENIS.map((s) => [s, s]), ['-', '(tanpa nomor)']], 'Semua jenis')}</select>
       <select id="link">${opts([['-', 'Belum ada file'], ['+', 'Sudah ada file']], 'Semua file')}</select></div>
+    <div class="leg"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu TTD</span><span><i style="background:#fecaca;border:1px solid #dc2626"></i>Batal</span></div>
     <div id="tbl"></div>`;
   let t;
   for (const id of Object.keys(F)) {
@@ -794,8 +812,8 @@ async function arsip() {
 async function googleSheets() {
   const d = $('#dlg'), tampil = (k) => {
     const st = k.status, waktu = st?.waktu ? new Date(st.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-    d.innerHTML = `<form id="f"><div style="max-width:520px"><h3>Hubungkan Arsip ke Google Sheets</h3>
-      <div class="sm">Setiap surat yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” langsung</b> karena akan ditimpa. Surat masuk ikut disinkronkan ke tab “${esc(k.tab_masuk)}”. Tab lain di spreadsheet yang sama tidak disentuh.</div>
+    d.innerHTML = `<form id="f"><div style="max-width:520px"><h3>Hubungkan ke Google Sheets</h3>
+      <div class="sm">Setiap surat keluar dan surat masuk yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” (surat keluar) dan tab “${esc(k.tab_masuk)}” (surat masuk) langsung</b> karena akan ditimpa. Tab lain di spreadsheet yang sama tidak disentuh.</div>
       ${k.google_siap ? '' : '<p class="sm" style="color:var(--bad,#c0392b)">Server belum tersambung ke Google. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REFRESH_TOKEN di Vercel (lihat README, bagian Google Sheets).</p>'}
       ${k.terhubung ? `<p style="margin:10px 0 4px"><b>Tersambung:</b> <a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.judul || 'Spreadsheet')}</a></p>
         <div class="sm">${!st ? '' : st.ok === false ? `<span style="color:var(--bad,#c0392b)">Sinkron terakhir gagal (${esc(waktu)}): ${esc(st.error || '')}</span>` : `Sinkron terakhir: ${esc(waktu)}${st.jumlah != null ? ` · ${st.jumlah} surat keluar` : ''}${st.masuk != null ? ` · ${st.masuk} surat masuk` : ''}`}</div>` : ''}
@@ -819,7 +837,7 @@ async function googleSheets() {
 }
 
 // Satu baris tabel Arsip. induk diisi bila ini surat turunan: tampil menjorok tepat di bawah induknya, apa pun tanggal dan statusnya.
-const barisArsip = (r, induk) => `<tr${induk ? ' class="anak"' : ''}>
+const barisArsip = (r, induk) => `<tr class="${induk ? 'anak ' : ''}${warnaStatus(r.status)}">
       <td>${induk ? '<span class="ln">↳</span> ' : ''}<button class="lnk" data-id="${r.id}" title="Lihat / ubah">${esc(r.nomor || '(belum bernomor)')}</button> ${induk ? '<span class="luar">TURUNAN</span>' : r.nomor_luar ? '<span class="luar">NOMOR LUAR</span>' : ''}
         <div class="sm">${induk ? `dari ${esc(induk.nomor || '')}` : fmt(r.tgl_surat)}</div>${induk ? '' : `<span class="chip">${esc(r.unit)}</span> <b class="sm">${esc(r.jenis)}</b>`}</td>
       <td>${esc(r.perihal)}</td><td><b>${esc(r.penandatangan)}</b><div class="sm">${esc(r.asal)}</div></td><td>${selTujuan(r.tujuan)}</td>
@@ -833,7 +851,7 @@ async function load() {
   for (const x of rows) { cache[x.id] = x; for (const a of x.turunan || []) cache[a.id] = a; }
   $('#jml').textContent = `${total} surat · klik nomor untuk melihat atau mengubah`;
   $('#tbl').innerHTML = `<div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">
-    <thead><tr><th style="width:21%">Identitas surat</th><th style="width:23%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:7%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead><tbody>
+    <thead><tr><th style="width:21%">Identitas surat</th><th style="width:19%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:11%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead><tbody>
     ${rows.map((r) => barisArsip(r) + (r.turunan || []).map((a) => barisArsip(a, r)).join('')).join('')}
   </tbody></table></div>
   <div class="pg"><ul class="pagination pagination-sm mb-0">
@@ -1198,7 +1216,8 @@ function dispoMasuk(r, data, muat) {
 }
 async function suratmasuk() {
   let tahun = +hariIni().slice(0, 4), data = await get('suratmasuk?tahun=' + tahun);
-  $('#v').innerHTML = `<div class="head"><div><h2>Surat Masuk</h2><div class="sub">Unggah surat masuk, data terbaca otomatis, lalu lihat pratinjau dan cetak Lembar Disposisi</div></div></div>
+  $('#v').innerHTML = `<div class="head"><div><h2>Surat Masuk</h2><div class="sub">Unggah surat masuk, data terbaca otomatis, lalu lihat pratinjau dan cetak Lembar Disposisi</div></div>
+    <div class="aksi"><button id="sm_gs">🔗 Google Sheets</button></div></div>
     <div class="card"><h3><span>Buat lembar disposisi</span><button type="button" id="sm_tj">✎ Atur daftar tujuan</button></h3>
       <label>File surat masuk (PDF atau Word) <span class="sm">· dibaca otomatis (maks. 3 MB) dan <b>otomatis diunggah ke Google Drive</b> saat surat dibuat; boleh dikosongkan dan isi manual</span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="sm_f" accept=".pdf,.docx"><button type="button" id="sm_baca">🔍 Baca surat</button></div>
@@ -1214,6 +1233,7 @@ async function suratmasuk() {
       <div>Indeks Kode/Agenda: <span class="sm-idx" id="sm_idx"></span></div>
       <p><button class="p" id="sm_go">Buat &amp; pratinjau disposisi</button></p></form></div>
     <div class="card tb"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3><div id="sm_tbl"></div></div>`;
+  $('#sm_gs').onclick = googleSheets;
   const f = $('#smf');
   const segarIndeks = () => {
     const n = f.no_indeks.value, t = f.tgl_diterima.value;
