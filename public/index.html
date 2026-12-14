@@ -145,6 +145,7 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .ak-menu label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.ak-menu{border:1px solid var(--ib);border-radius:10px;padding:6px 12px;margin-top:6px}
 .anak td{background:var(--field)!important}.anak .ln{color:var(--mute);font-weight:700;margin-left:10px}
 .lm{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0;font-size:13px}.lm a{overflow-wrap:anywhere}.lm button{padding:2px 8px}
+.upl{display:flex;gap:8px;align-items:center}.upl input[type=file]{flex:1;min-width:0}.upl button.p{white-space:nowrap;padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .bt{display:inline-block;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:500;text-decoration:none;margin:2px 4px 2px 0;white-space:nowrap;border:1px solid var(--btn)}
 .bt-s{background:var(--btn);color:#fff}.bt-s:hover{color:#fff;filter:brightness(1.1)}
 .bt-l{background:transparent;color:var(--btn)}.bt-l:hover{background:var(--btn);color:#fff}
@@ -1000,16 +1001,18 @@ function edit(r) {
       ${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
       <div class="full">${penerima(r.penerima || '')}</div>
       <div class="full">${T('link', 'Link surat (Google Drive)', r.link)}</div>
-      <div class="full"><label>Upload surat ke Google Drive</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="up_file"><button type="button" id="up_btn">⬆ Upload</button></div>
+      <div><label>Upload surat ke Google Drive</label>
+        <div class="upl"><input type="file" id="up_file"><button type="button" class="p" id="up_btn">⬆ Upload</button></div>
         <div class="sm" id="up_info">Disimpan otomatis ke folder bulan, lalu jenis naskah. Link terisi sendiri.</div></div>
-      <div class="full"><label>Lampiran <span class="sm">(boleh pilih beberapa file sekaligus)</span></label>
-        <div id="lm_list"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="lm_file" multiple><button type="button" id="lm_btn">⬆ Upload lampiran</button></div>
-        <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, namanya diawali nama surat + "Lampiran 1, 2, …". Tombol ✕ hanya melepas dari daftar, file di Drive tidak dihapus.</div></div>
-      ${T('ket', 'Keterangan', r.ket)}${T('arsip', 'Arsip', r.arsip)}
+      ${T('link', 'Link surat (Google Drive)', r.link, 'disabled')}
+      <div><label>Lampiran <span class="sm">(boleh pilih beberapa file sekaligus)</span></label>
+        <div class="upl"><input type="file" id="lm_file" multiple><button type="button" class="p" id="lm_btn">⬆ Upload lampiran</button></div>
+        <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, dengan nama file aslinya. Tombol ✕ hanya melepas dari daftar, file di Drive tidak dihapus.</div>
+        <div id="lm_list"></div></div>
+      <div><label>Link lampiran (Google Drive)</label><textarea id="lm_links" rows="3" disabled></textarea></div>
+      ${T('ket', 'Keterangan', r.ket)}
       <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-      ${T('pimti_madya', 'Pengirim Pimti Madya', r.pimti_madya)}
+      ${pil('pimti_madya', 'Pengirim Pimti Madya', OPSI.pengirim, r.pimti_madya || '')}
     </div>
     <div style="margin-top:8px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;margin-right:12px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
     <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><span style="display:flex;gap:8px"><button type="button" class="x" id="hps">🗑 Hapus</button>${r.induk_id ? '' : '<button type="button" id="tr_baru">＋ Surat turunan</button>'}</span>
@@ -1045,7 +1048,7 @@ function edit(r) {
   // Lampiran: tiap file diunggah satu per satu ke folder surat; daftar (nama + link) disimpan ke surat setelah tiap file berhasil, jadi yang sudah terunggah tidak hilang bila satu file gagal.
   r.lampiran = r.lampiran || [];
   const gambarLampiran = () => {
-    $('#lm_list').innerHTML = r.lampiran.map((l, i) => `<div class="lm"><a href="${esc(l.link)}" target="_blank" rel="noopener">📎 ${esc(l.nama)}</a><button type="button" class="ic" data-i="${i}" title="Lepas dari daftar">✕</button></div>`).join('');
+    $('#lm_links').value = r.lampiran.map((l) => l.link).join('\n');
   };
   const simpanLampiran = async (daftar) => { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ lampiran: daftar }) }); r.lampiran = daftar; gambarLampiran(); load(); };
   gambarLampiran();
@@ -1073,7 +1076,7 @@ function edit(r) {
     e.preventDefault();
     const b = { perihal: f.perihal.value, asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'),
       tgl_masuk: f.tgl_masuk.value, tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, link: f.link.value, ket: f.ket.value,
-      arsip: f.arsip.value, status: f.status.value, pimti_madya: f.pimti_madya.value };
+      status: f.status.value, pimti_madya: ambilPil(f, 'pimti_madya') };
     if (r.induk_id) b.nomor = f.nomor.value;
     for (const [k] of CHK) b[k] = f.elements[k].checked;
     try { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(b) }); $('#dlg').close(); load(); toast('Berhasil terupdate'); } catch (err) { gagal(err); }
