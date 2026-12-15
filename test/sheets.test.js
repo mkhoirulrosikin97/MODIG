@@ -27,7 +27,7 @@ test('barisSheet: urutan kolom sama dengan HEAD, kosong jadi teks kosong', () =>
   const b = S.barisSheet(r);
   assert.equal(b.length, S.HEAD.length);
   assert.equal(b[0], 7); assert.equal(b[2], 46370); assert.equal(b[5], r.nomor); assert.equal(b[10], true); assert.equal(b[11], false);
-  assert.equal(b[7], ''); assert.equal(b[15], ''); assert.equal(b[22], 'a.pdf: https://x/a'); assert.equal(b[23], 'N-1');
+  assert.equal(b[7], ''); assert.equal(b[15], ''); assert.equal(b[22], 'https://x/a'); assert.equal(b[23], 'N-1');
 });
 
 // Google tiruan: mencatat semua permintaan.
