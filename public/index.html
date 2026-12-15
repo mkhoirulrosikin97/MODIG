@@ -1051,6 +1051,7 @@ function edit(r) {
   // Lampiran: tiap file diunggah satu per satu ke folder surat; daftar (nama + link) disimpan ke surat setelah tiap file berhasil, jadi yang sudah terunggah tidak hilang bila satu file gagal.
   r.lampiran = r.lampiran || [];
   const gambarLampiran = () => {
+    $('#lm_list').innerHTML = r.lampiran.map((l, i) => `<div class="lm"><a href="${esc(l.link)}" target="_blank" rel="noopener">📎 ${esc(l.nama)}</a><span><button type="button" class="ic" data-i="${i}" title="Lepas dari daftar">✕</button> <button type="button" class="ic" data-h="${i}" title="Hapus dari Google Drive">🗑</button></span></div>`).join('');
     $('#lm_links').value = r.lampiran.map((l) => l.link).join('\n');
   };
   const simpanLampiran = async (daftar) => { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ lampiran: daftar }) }); r.lampiran = daftar; gambarLampiran(); load(); };
