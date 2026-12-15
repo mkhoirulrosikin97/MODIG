@@ -904,6 +904,7 @@ async function nomorBaru() {
         <div class="sm">Tidak memakai urutan nomor Biro, jadi tidak akan bentrok. Nomor berawalan SEK.3- tidak boleh diketik di sini.</div></div>
       <div class="full"><label>Perihal</label><textarea name="perihal" rows="2" required></textarea></div>
       ${pil('ttd', 'Penandatangan', OPSI.ttd)}${pil('pengirim', 'Pengirim', OPSI.pengirim, pengirimLogin())}
+      ${pil('pimti_madya', 'Pengirim Pimti Madya', OPSI.pengirim)}
       ${tujuanWidget()}
       <div class="full">${penerima()}</div>
       ${D('tgl_kirim', 'Tanggal kirim', today)}${D('tgl_terima', 'Tanggal terima', today)}
@@ -942,7 +943,7 @@ async function nomorBaru() {
     b.disabled = true; // cegah klik ganda = dua nomor
     try {
       const body = { tgl_masuk: f.tgl_masuk.value, tgl_surat: f.tgl_surat.value, jenis: f.jenis.value, kode: f.kode.value, perihal: f.perihal.value,
-        asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'),
+        asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'), pimti_madya: ambilPil(f, 'pimti_madya'),
         tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, nomor_manual: luar ? f.nomor_manual.value : '' };
       const r = await (await api('surat', { method: 'POST', body: JSON.stringify(body) })).json();
       $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div><p class="sm">Status: ${esc(r.status)}.</p>`;
@@ -1007,7 +1008,7 @@ function edit(r) {
       <div><label>Link surat (Google Drive)</label>
         <div class="upl"><input name="link" value="${esc(r.link || '')}" disabled><button type="button" class="x" id="lp_link" title="Lepas link (file di Drive tetap ada)">✕</button><button type="button" class="x" id="hp_link" title="Hapus file dari Google Drive">🗑</button></div></div>
       <div><label>Lampiran <span class="sm">(boleh pilih beberapa file sekaligus)</span></label>
-        <div class="upl"><input type="file" id="lm_file" multiple><button type="button" class="p" id="lm_btn">⬆ Upload lampiran</button></div>
+        <div class="upl"><input type="file" id="lm_file" multiple><button type="button" class="p" id="lm_btn">⬆ Upload</button></div>
         <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, dengan nama file aslinya. ✕ = lepas dari daftar, 🗑 = hapus juga dari Google Drive.</div>
         <div id="lm_list"></div></div>
       <div><label>Link lampiran (Google Drive)</label>

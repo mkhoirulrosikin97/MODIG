@@ -98,10 +98,10 @@ export default handler(async (req, res) => {
     }
     // Nomor diambil dulu, surat belum tentu sudah ditandatangani: status awal "Menunggu TTD". Nomor luar sudah ditandatangani.
     const [row] = await sql.query(
-      `insert into surat(unit,tgl_masuk,tgl_surat,jenis,kode,nomor,perihal,asal,penandatangan,tujuan,pengirim,tgl_kirim,penerima,tgl_terima,status,nomor_luar)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning ${COLS}`,
+      `insert into surat(unit,tgl_masuk,tgl_surat,jenis,kode,nomor,perihal,asal,penandatangan,tujuan,pengirim,tgl_kirim,penerima,tgl_terima,status,nomor_luar,pimti_madya)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning ${COLS}`,
       [kode.split('.')[0], tgl.tgl_masuk || hariIni(), b.tgl_surat, b.jenis, kode, nomor, bersih(b.perihal), bersih(b.asal), bersih(b.penandatangan),
-       bersih(b.tujuan), bersih(b.pengirim), tgl.tgl_kirim, bersih(b.penerima), tgl.tgl_terima, luar ? 'Ditandatangani' : 'Menunggu TTD', luar]);
+       bersih(b.tujuan), bersih(b.pengirim), tgl.tgl_kirim, bersih(b.penerima), tgl.tgl_terima, luar ? 'Ditandatangani' : 'Menunggu TTD', luar, bersih(b.pimti_madya)]);
     await sinkronBaris(row.id);
     return res.status(201).json(row);
   }
