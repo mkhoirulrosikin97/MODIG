@@ -146,6 +146,7 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .anak td{background:var(--field)!important}.anak .ln{color:var(--mute);font-weight:700;margin-left:10px}
 .lm{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0;font-size:13px}.lm a{overflow-wrap:anywhere}.lm button{padding:2px 8px}
 .upl{display:flex;gap:8px;align-items:center}.upl input,.upl textarea{flex:1;min-width:0}.upl button.p{white-space:nowrap;padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.upl button.x{color:#dc2626;font-weight:700;border-color:#f0c2c2}
 .bt{display:inline-block;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:500;text-decoration:none;margin:2px 4px 2px 0;white-space:nowrap;border:1px solid var(--btn)}
 .bt-s{background:var(--btn);color:#fff}.bt-s:hover{color:#fff;filter:brightness(1.1)}
 .bt-l{background:transparent;color:var(--btn)}.bt-l:hover{background:var(--btn);color:#fff}
@@ -1010,7 +1011,7 @@ function edit(r) {
         <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, dengan nama file aslinya. ✕ = lepas dari daftar, 🗑 = hapus juga dari Google Drive.</div>
         <div id="lm_list"></div></div>
       <div><label>Link lampiran (Google Drive)</label>
-        <div class="upl"><textarea id="lm_links" rows="3" disabled></textarea><button type="button" class="x" id="lm_lepas" title="Lepas semua lampiran dari daftar (file di Drive tetap ada)">✕</button></div></div>
+        <div class="upl"><textarea id="lm_links" rows="3" disabled></textarea><button type="button" class="x" id="lm_lepas" title="Lepas semua lampiran dari daftar (file di Drive tetap ada)">✕</button><button type="button" class="x" id="lm_hapus" title="Hapus semua lampiran dari Google Drive">🗑</button></div></div>
       ${T('ket', 'Keterangan', r.ket)}
       <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       ${pil('pimti_madya', 'Pengirim Pimti Madya', OPSI.pengirim, r.pimti_madya || '')}
@@ -1059,6 +1060,12 @@ function edit(r) {
   $('#lm_lepas').onclick = async () => {
     if (!r.lampiran.length || !confirm('Lepas semua lampiran dari daftar? File di Drive tidak terhapus.')) return;
     try { await simpanLampiran([]); } catch (err) { gagal(err); }
+  };
+  $('#lm_hapus').onclick = async () => {
+    if (!r.lampiran.length || !confirm('Hapus SEMUA lampiran dari Google Drive? File masuk Sampah Drive (bisa dipulihkan).')) return;
+    let sisa = [...r.lampiran];
+    try { for (const l of r.lampiran) { await api(`upload?id=${r.id}&link=${encodeURIComponent(l.link)}`, { method: 'DELETE' }); sisa = sisa.filter((x) => x !== l); } } catch (err) { gagal(err); }
+    try { await simpanLampiran(sisa); } catch (err) { gagal(err); }   // yang gagal dihapus tetap ada di daftar
   };
   const hapusDrive = async (link) => {
     if (!confirm('Hapus file ini dari Google Drive? File masuk Sampah Drive (bisa dipulihkan).')) return false;
