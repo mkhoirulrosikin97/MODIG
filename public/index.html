@@ -1009,6 +1009,7 @@ function edit(r) {
         <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, dengan nama file aslinya. Tombol ✕ hanya melepas dari daftar, file di Drive tidak dihapus.</div>
         <div id="lm_list"></div></div>
       <div><label>Link lampiran (Google Drive)</label><textarea id="lm_links" rows="3" disabled></textarea></div>
+      <button type="button" class="x" id="lm_lepas">✕ Lepas semua lampiran</button>
       ${T('ket', 'Keterangan', r.ket)}
       <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       ${pil('pimti_madya', 'Pengirim Pimti Madya', OPSI.pengirim, r.pimti_madya || '')}
@@ -1051,6 +1052,10 @@ function edit(r) {
   };
   const simpanLampiran = async (daftar) => { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ lampiran: daftar }) }); r.lampiran = daftar; gambarLampiran(); load(); };
   gambarLampiran();
+  $('#lm_lepas').onclick = async () => {
+    if (!r.lampiran.length || !confirm('Lepas semua lampiran dari daftar? File di Drive tidak terhapus.')) return;
+    try { await simpanLampiran([]); } catch (err) { gagal(err); }
+  };
   $('#lm_list').onclick = async (e) => {
     const t = e.target.closest('button[data-i]'); if (!t) return;
     try { await simpanLampiran(r.lampiran.filter((_, i) => i !== +t.dataset.i)); } catch (err) { gagal(err); }
