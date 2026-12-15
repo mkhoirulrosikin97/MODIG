@@ -1017,9 +1017,11 @@ function edit(r) {
       ${pil('pimti_madya', 'Pengirim Pimti Madya', OPSI.pengirim, r.pimti_madya || '')}
       <div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-content:center;padding-top:20px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
     </div>
+    <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><span style="display:flex;gap:8px"><button type="button" class="x" id="hps">🗑 Hapus</button>${r.induk_id ? '' : '<button type="button" id="tr_baru">＋ Surat turunan</button>'}</span>
+      <span style="display:flex;gap:8px"><button type="button" data-tutup>Batal</button><button class="p" id="simpan">Simpan</button></span></p></form>`;
   const f = $('#f');
   segarTj();
-  $('#lp_link').onclick = () => { f.link.value = ''; toast('Link dilepas, klik Simpan'); };
+  $('#hps').onclick = () => hapus(r);
   if ($('#tr_baru')) $('#tr_baru').onclick = () => turunanBaru(r);
   $('#up_btn').onclick = async () => {
     const file = $('#up_file').files[0], info = $('#up_info'), btn = $('#up_btn');
@@ -1048,6 +1050,7 @@ function edit(r) {
   // Lampiran: tiap file diunggah satu per satu ke folder surat; daftar (nama + link) disimpan ke surat setelah tiap file berhasil, jadi yang sudah terunggah tidak hilang bila satu file gagal.
   r.lampiran = r.lampiran || [];
   const gambarLampiran = () => {
+    $('#lm_list').innerHTML = r.lampiran.map((l, i) => `<div class="lm"><a href="${esc(l.link)}" target="_blank" rel="noopener">📎 ${esc(l.nama)}</a><span><button type="button" class="ic" data-i="${i}" title="Lepas dari daftar">✕</button> <button type="button" class="ic" data-h="${i}" title="Hapus dari Google Drive">🗑</button></span></div>`).join('');
     $('#lm_links').value = r.lampiran.map((l) => l.link).join('\n');
   };
   const simpanLampiran = async (daftar) => { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ lampiran: daftar }) }); r.lampiran = daftar; gambarLampiran(); load(); };
