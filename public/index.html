@@ -145,7 +145,7 @@ form input:not([type=checkbox]):not([type=radio]),form select,form textarea{widt
 .ak-menu label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500}.ak-menu{border:1px solid var(--ib);border-radius:10px;padding:6px 12px;margin-top:6px}
 .anak td{background:var(--field)!important}.anak .ln{color:var(--mute);font-weight:700;margin-left:10px}
 .lm{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:4px 0;font-size:13px}.lm a{overflow-wrap:anywhere}.lm button{padding:2px 8px}
-.upl{display:flex;gap:8px;align-items:center}.upl input[type=file]{flex:1;min-width:0}.upl button.p{white-space:nowrap;padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.upl{display:flex;gap:8px;align-items:center}.upl input,.upl textarea{flex:1;min-width:0}.upl button.p{white-space:nowrap;padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .bt{display:inline-block;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:500;text-decoration:none;margin:2px 4px 2px 0;white-space:nowrap;border:1px solid var(--btn)}
 .bt-s{background:var(--btn);color:#fff}.bt-s:hover{color:#fff;filter:brightness(1.1)}
 .bt-l{background:transparent;color:var(--btn)}.bt-l:hover{background:var(--btn);color:#fff}
@@ -1054,13 +1054,27 @@ function edit(r) {
   };
   const simpanLampiran = async (daftar) => { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ lampiran: daftar }) }); r.lampiran = daftar; gambarLampiran(); load(); };
   gambarLampiran();
+  $('#lm_list').onclick = async (e) => {
+    const t = e.target.closest('button[data-i],button[data-h]'); if (!t) return;
+    const i = +(t.dataset.i ?? t.dataset.h);
+    try { if (t.dataset.h !== undefined && !await hapusDrive(r.lampiran[i].link)) return; await simpanLampiran(r.lampiran.filter((_, k) => k !== i)); } catch (err) { gagal(err); }
+  };
   $('#lm_lepas').onclick = async () => {
     if (!r.lampiran.length || !confirm('Lepas semua lampiran dari daftar? File di Drive tidak terhapus.')) return;
     try { await simpanLampiran([]); } catch (err) { gagal(err); }
   };
-  $('#lm_list').onclick = async (e) => {
-    const t = e.target.closest('button[data-i]'); if (!t) return;
-    try { await simpanLampiran(r.lampiran.filter((_, i) => i !== +t.dataset.i)); } catch (err) { gagal(err); }
+  const hapusDrive = async (link) => {
+    if (!confirm('Hapus file ini dari Google Drive? File masuk Sampah Drive (bisa dipulihkan).')) return false;
+    await api(`upload?id=${r.id}&link=${encodeURIComponent(link)}`, { method: 'DELETE' }); return true;
+  };
+  $('#lp_link').onclick = () => { f.link.value = ''; toast('Link dilepas, klik Simpan'); };
+  $('#hp_link').onclick = async () => {
+    if (!r.link) return toast('Belum ada file', 'err');
+    try {
+      if (!await hapusDrive(r.link)) return;
+      await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ link: '' }) });
+      f.link.value = ''; r.link = ''; toast('File dihapus dari Google Drive'); load();
+    } catch (err) { gagal(err); }
   };
   $('#lm_btn').onclick = async () => {
     const files = [...$('#lm_file').files], info = $('#lm_info'), btn = $('#lm_btn');
