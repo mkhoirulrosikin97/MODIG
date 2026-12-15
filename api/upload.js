@@ -1,5 +1,5 @@
 import { sql, handler, hariIni } from '../lib/db.js';
-import { mulaiUnggahan, idFolder, ekstensi, namaFileAman, FOLDER_MASUK_BAWAAN } from '../lib/drive.js';
+import { mulaiUnggahan, sampahkanFile, idFolder, ekstensi, namaFileAman, FOLDER_MASUK_BAWAAN } from '../lib/drive.js';
 import { namaBerkas } from '../lib/nama.js';
 import { kodeIndeks } from '../lib/disposisi.js';
 
@@ -11,6 +11,16 @@ import { kodeIndeks } from '../lib/disposisi.js';
 export default handler(async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method tidak didukung' });
   const asli = String(req.body?.nama || '').trim() || 'surat'; // nama bebas, tanpa pengecekan
+
+  // DELETE /api/upload?id=<id surat>&link=<link file>: file ke Sampah Drive. Hanya file yang tercatat di surat itu (link surat atau lampiran), bukan file Drive sembarang.
+  if (req.method === 'DELETE') {
+    const [s] = await sql.query('select link, lampiran from surat where id = $1', [+req.query.id]);
+    const link = String(req.query.link || '');
+    const fid = (/\/d\/([\w-]+)/.exec(link) || /[?&]id=([\w-]+)/.exec(link) || [])[1];
+    if (!s || !fid || (s.link !== link && !(s.lampiran || []).some((l) => l.link === link))) return res.status(404).json({ error: 'File itu tidak tercatat di surat ini' });
+    try { await sampahkanFile(fid); } catch (e) { return res.status(502).json({ error: e.message }); }
+    return res.json({ ok: true });
+  }
 
   // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: <folder Surat Masuk> / <bulan tanggal diterima> (DRIVE_FOLDER_MASUK_ID, bawaan di lib/drive.js), tanpa folder jenis.
   if (req.query.masuk) {
