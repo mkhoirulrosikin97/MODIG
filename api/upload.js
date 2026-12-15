@@ -9,9 +9,6 @@ import { kodeIndeks } from '../lib/disposisi.js';
 // Membuat folder bulan/jenis di Drive bila belum ada, lalu memberi alamat sesi unggah. Browser mengirim isi file langsung ke alamat itu
 // (tanpa batas ukuran dari Vercel), lalu menyimpan link hasilnya ke surat lewat PATCH /api/surat.
 export default handler(async (req, res) => {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method tidak didukung' });
-  const asli = String(req.body?.nama || '').trim() || 'surat'; // nama bebas, tanpa pengecekan
-
   // DELETE /api/upload?id=<id surat>&link=<link file>: file ke Sampah Drive. Hanya file yang tercatat di surat itu (link surat atau lampiran), bukan file Drive sembarang.
   if (req.method === 'DELETE') {
     const [s] = await sql.query('select link, lampiran from surat where id = $1', [+req.query.id]);
@@ -21,6 +18,9 @@ export default handler(async (req, res) => {
     try { await sampahkanFile(fid); } catch (e) { return res.status(502).json({ error: e.message }); }
     return res.json({ ok: true });
   }
+
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method tidak didukung' });
+  const asli = String(req.body?.nama || '').trim() || 'surat'; // nama bebas, tanpa pengecekan
 
   // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: <folder Surat Masuk> / <bulan tanggal diterima> (DRIVE_FOLDER_MASUK_ID, bawaan di lib/drive.js), tanpa folder jenis.
   if (req.query.masuk) {

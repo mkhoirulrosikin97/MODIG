@@ -1010,7 +1010,7 @@ function edit(r) {
       <div><label>Lampiran <span class="sm">(boleh pilih beberapa file sekaligus)</span></label>
         <div class="upl"><input type="file" id="lm_file" multiple><button type="button" class="p" id="lm_btn">⬆ Upload</button></div>
         <div class="sm" id="lm_info">Disimpan di folder yang sama dengan suratnya, dengan nama file aslinya. ✕ = lepas dari daftar, 🗑 = hapus juga dari Google Drive.</div>
-        <div id="lm_list"></div></div>
+        </div>
       <div><label>Link lampiran (Google Drive)</label>
         <div class="upl"><textarea id="lm_links" rows="3" disabled></textarea><button type="button" class="x" id="lm_lepas" title="Lepas semua lampiran dari daftar (file di Drive tetap ada)">✕</button><button type="button" class="x" id="lm_hapus" title="Hapus semua lampiran dari Google Drive">🗑</button></div></div>
       ${T('ket', 'Keterangan', r.ket)}
@@ -1051,7 +1051,6 @@ function edit(r) {
   // Lampiran: tiap file diunggah satu per satu ke folder surat; daftar (nama + link) disimpan ke surat setelah tiap file berhasil, jadi yang sudah terunggah tidak hilang bila satu file gagal.
   r.lampiran = r.lampiran || [];
   const gambarLampiran = () => {
-    $('#lm_list').innerHTML = r.lampiran.map((l, i) => `<div class="lm"><a href="${esc(l.link)}" target="_blank" rel="noopener">📎 ${esc(l.nama)}</a><span><button type="button" class="ic" data-i="${i}" title="Lepas dari daftar">✕</button> <button type="button" class="ic" data-h="${i}" title="Hapus dari Google Drive">🗑</button></span></div>`).join('');
     $('#lm_links').value = r.lampiran.map((l) => l.link).join('\n');
   };
   const simpanLampiran = async (daftar) => { await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ lampiran: daftar }) }); r.lampiran = daftar; gambarLampiran(); load(); };
