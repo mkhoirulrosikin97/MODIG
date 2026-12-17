@@ -34,6 +34,7 @@ button.bahaya{background:#b91c1c;color:#fff;border-color:#b91c1c;font-weight:500
 .brand h1{margin:0;font-size:18px;font-weight:700;color:#fff;letter-spacing:.04em}.brand small{font-size:10px;color:#9fb6d4;line-height:1.3;display:block}
 .side nav{flex:1}
 .side nav button{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;color:#cfdcf0;border-radius:12px;padding:10px 12px;margin:3px 0;font-size:13px}
+.grp .sub{display:none;margin-left:12px;padding-left:6px;border-left:1px solid rgba(255,255,255,.18)}.grp.open .sub{display:block}.grp .car{margin-left:auto;transition:transform .15s}.grp.open .car{transform:rotate(180deg)}
 .side nav button:hover{background:rgba(255,255,255,.08)}
 .side nav button.on{background:linear-gradient(135deg,#2c5a8a,#1d4577);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28),inset 3px 0 0 #ffd60a}
 .col{flex:1;min-width:0;padding-bottom:14px}
@@ -342,7 +343,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
     <div class="brand"><img class="brand-logo" src="/logo.png" alt="Logo MODIG"><h1>MODIG</h1></div>
     <nav>
       <button data-v="dashboard">Dashboard</button>
-      <button data-v="arsip">Arsip</button>
+      <div class="grp" id="g_sk"><button type="button" id="g_btn">📤 Surat Keluar <span class="car">▾</span></button>
+        <div class="sub">
+          <button data-v="penomoran">＋ Penomoran</button>
+          <button data-v="arsip">🗄 Arsip</button>
+          <button data-v="rapikan">📝 Rapikan Dokumen</button>
+          <button data-v="srikandi">📤 Isi Srikandi</button>
+          <button data-v="backup">💾 Backup</button>
+        </div>
+      </div>
       <button data-v="suratmasuk">Surat Masuk</button>
       <button data-v="rapikan">Rapikan Word</button>
       <button data-v="srikandi">Isi Srikandi</button>
@@ -437,11 +446,13 @@ function setProfil(nama) {
   $('#av').textContent = $('#av2').textContent = nama.slice(0, 1);
 }
 // Menu yang boleh dibuka dibaca dari server (/api/auth); sembunyi di tampilan hanya kemudahan, server tetap menolak (403) bila diakali.
-const boleh = (v) => (v === 'pengguna' ? akses.peran === 'admin' : akses.peran === 'admin' || akses.menu.includes(v));
+const IZIN = { penomoran: 'arsip', backup: 'arsip' };   // sub-menu Surat Keluar yang memakai izin Arsip
+const boleh = (v) => (v === 'pengguna' ? akses.peran === 'admin' : akses.peran === 'admin' || akses.menu.includes(IZIN[v] || v));
 const URUT_MENU = ['dashboard', 'arsip', 'suratmasuk', 'rapikan', 'srikandi', 'referensi', 'pengguna'];
 function terapkanAkses(d) {
   akses = { peran: d.peran || 'pengguna', menu: d.menu || [] };
   document.querySelectorAll('nav [data-v]').forEach((b) => (b.hidden = !boleh(b.dataset.v)));
+  $('#g_sk').hidden = ![...document.querySelectorAll('#g_sk [data-v]')].some((b) => !b.hidden);
   $('#nb_akses').hidden = true;
   if (akses.peran === 'admin') api('pengguna').then((r) => r.json()).then((p) => { const n = p.rows.filter((x) => x.status === 'menunggu').length; $('#nb_akses').textContent = n; $('#nb_akses').hidden = !n; }).catch(() => {});
 }
@@ -561,11 +572,11 @@ document.addEventListener('change', (e) => {
   const n = e.target.dataset.lain;
   if (n) { const t = e.target.form.elements[n + '_t']; t.style.display = e.target.value === '__lain' ? '' : 'none'; if (t.style.display === '') t.focus(); }
 });
-$('#dlg').addEventListener('click', (e) => {
-  const tambah = e.target.dataset.add;
+document.addEventListener('click', (e) => {
+  const tambah = e.target.dataset?.add;
   if (tambah) { const i = e.target.closest('div').parentElement.querySelector('[name=penerima]'); if (!i.value.split(',').map((x) => x.trim()).includes(tambah)) i.value = i.value.trim() ? `${i.value.trim()}, ${tambah}` : tambah; }
-  if (e.target.dataset.tutup !== undefined) $('#dlg').close();
 });
+$('#dlg').addEventListener('click', (e) => { if (e.target.dataset.tutup !== undefined) $('#dlg').close(); });
 
 // Pengirim otomatis = akun yang login. Bila namanya cocok dengan salah satu pilihan (semua kata username ada di nama pilihan, mis. "herma" -> "Herma Yunita"),
 // pilihan itu dipilih; kalau tidak, nama login dipakai lewat "Lainnya". Dropdown tetap bisa diganti.
@@ -782,7 +793,7 @@ async function hapusAgenda(a) {
 async function arsip() {
   meta ||= await get('info');
   $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2><div class="sub" id="jml">Memuat...</div></div>
-    <div class="aksi"><button class="p" id="nb">＋ Nomor Baru</button><button id="bk">⬇ Backup (.xlsx)</button><button id="gs">🔗 Google Sheets</button></div></div>
+    <button class="p" id="nb">＋ Nomor Baru</button></div></div>
     <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
       <select id="unit">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua klasifikasi')}</select>
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
@@ -795,7 +806,14 @@ async function arsip() {
     $('#' + id).value = F[id];
     $('#' + id).oninput = (e) => { F[id] = e.target.value; page = 1; clearTimeout(t); t = setTimeout(load, id === 'q' ? 300 : 0); };
   }
-  $('#nb').onclick = nomorBaru;
+  $('#nb').onclick = () => go('penomoran');
+  load();
+}
+
+async function backup() {
+  $('#v').innerHTML = `<div class="head"><div><h2>Backup</h2><div class="sub">Cadangan data surat keluar</div></div></div>
+    <div class="card"><h3>Backup Excel</h3><p class="sm">Unduh seluruh data arsip sebagai file Excel (.xlsx).</p><button class="p" id="bk">⬇ Backup (.xlsx)</button></div>
+    <div class="card"><h3>Google Sheets</h3><p class="sm">Setiap surat yang dibuat, diubah, atau dihapus otomatis ikut diperbarui di spreadsheet.</p><button id="gs">🔗 Google Sheets</button></div>`;
   $('#gs').onclick = googleSheets;
   $('#bk').onclick = async (e) => {
     if (!(await tanya({ judul: 'Unduh backup?', isi: 'Seluruh data arsip akan diunduh sebagai file Excel (.xlsx).', ya: 'Ya, unduh' }))) return;
@@ -809,7 +827,6 @@ async function arsip() {
     } catch (err) { gagal(err); }
     e.target.disabled = false;
   };
-  load();
 }
 
 // Hubungan Arsip dengan Google Spreadsheet (satu arah: aplikasi -> Sheets, otomatis setiap surat dibuat/diubah/dihapus).
@@ -890,7 +907,8 @@ async function nomorBaru() {
   const leaf = await klasData();
   const uraian = Object.fromEntries(leaf.map((k) => [k.kode, `${k.uraian} (${k.bidang} › ${k.grup})${k.ket ? ' — ' + k.ket : ''}`]));
   const today = hariIni();
-  $('#dlg').innerHTML = `<form id="f"><h3>Nomor Baru</h3>
+  $('#v').innerHTML = `<div class="head"><div><h2>Penomoran</h2><div class="sub">Ambil nomor surat keluar baru</div></div></div>
+    <div class="card"><form id="f">
     <div class="mode"><label><input type="radio" name="mode" value="auto" checked> Ambil nomor otomatis (Biro)</label>
       <label><input type="radio" name="mode" value="luar"> Nomor dari pihak lain (Sekjen / Menteri)</label></div>
     <div class="fg">
@@ -910,8 +928,8 @@ async function nomorBaru() {
       ${D('tgl_kirim', 'Tanggal kirim', today)}${D('tgl_terima', 'Tanggal terima', today)}
     </div>
     <p class="sm">Pengirim terisi sesuai akun yang sedang masuk (bisa diganti lewat dropdown). Tanggal kirim dan terima terisi hari ini, silakan ubah bila berbeda. Link surat dan status diisi lewat Ubah setelah surat ditandatangani.</p>
-    <p style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-tutup>Tutup</button><button class="p" id="simpan">Ambil nomor</button></p>
-    <div id="out"></div></form>`;
+    <p style="display:flex;gap:8px;justify-content:flex-end"><button class="p" id="simpan">Ambil nomor</button></p>
+    <div id="out"></div></form></div>`;
   const f = $('#f');
   pasangPilihKode(f.kode, leaf);
   segarTj();
@@ -949,7 +967,7 @@ async function nomorBaru() {
       $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div><p class="sm">Status: ${esc(r.status)}.</p>`;
       $('#cp').onclick = () => navigator.clipboard.writeText(r.nomor);
       for (const n of ['perihal', 'kode']) f[n].value = '';
-      $('#ur').textContent = ''; pratinjau(); page = 1; load();
+      $('#ur').textContent = ''; pratinjau(); page = 1;
       toast('Berhasil tersimpan');
     } catch (err) { gagal(err); }
     b.disabled = false;
@@ -1585,14 +1603,16 @@ async function penggunaAkses() {
 }
 
 /* ---------- Navigasi & tema ---------- */
-const views = { dashboard, arsip, suratmasuk, rapikan, srikandi, referensi, pengguna: penggunaAkses };
+const views = { dashboard, penomoran: nomorBaru, arsip, backup, suratmasuk, rapikan, srikandi, referensi, pengguna: penggunaAkses };
 function go(name) {
   if (!boleh(name)) return toast('Anda tidak punya akses ke menu ini', 'err');
   cur = name;
   charts.forEach((c) => c.destroy()); charts = [];
   $('#v').onclick = null;
   document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
+  $('#g_btn').onclick = () => $('#g_sk').classList.toggle('open');
   $('#judul').textContent = document.querySelector(`[data-v=${name}]`).firstChild.textContent.trim();
+  $('#g_sk').classList.toggle('open', ['penomoran', 'arsip', 'rapikan', 'srikandi', 'backup'].includes(name));
   tutupMenu();
   views[name]().catch(gagal);
 }
