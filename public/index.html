@@ -195,6 +195,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 .sm-idx{display:inline-block;margin-top:4px;padding:5px 12px;border-radius:8px;background:#0b0b0b;color:#fff;font-weight:700;font-size:13px;letter-spacing:.02em}
 .sm-aksi{display:flex;gap:6px}
 /* Referensi & Template: kartu berkotak, bukan daftar memanjang */
+.muat{display:flex;align-items:center;gap:10px;padding:16px;color:var(--mute);font-size:13px}.spin{flex:none;width:18px;height:18px;border:3px solid var(--bd);border-top-color:var(--a,#2563eb);border-radius:50%;animation:putar .7s linear infinite}@keyframes putar{to{transform:rotate(360deg)}}
 .rf-sec{margin:0 0 12px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
 .rf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:26px}
 .rf-grid.besar{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
@@ -914,8 +915,11 @@ async function hapus(r) {
 }
 
 async function nomorBaru() {
-  meta = await get('info'); // segarkan daftar tujuan
+  $('#v').innerHTML = `<div class="head"><div><h2>Penomoran</h2><div class="sub">Ambil nomor surat keluar baru</div></div></div>
+    <div class="card"><div class="muat"><i class="spin"></i>Memuat data klasifikasi dan tujuan…</div></div>`;
+  meta ||= await get('info');   // daftar tujuan tetap (dari kode), jadi cukup diambil sekali
   const leaf = await klasData();
+  if (cur !== 'penomoran') return;   // pindah menu selagi memuat
   const uraian = Object.fromEntries(leaf.map((k) => [k.kode, `${k.uraian} (${k.bidang} › ${k.grup})${k.ket ? ' — ' + k.ket : ''}`]));
   const today = hariIni();
   $('#v').innerHTML = `<div class="head"><div><h2>Penomoran</h2><div class="sub">Ambil nomor surat keluar baru</div></div></div>
@@ -1279,7 +1283,7 @@ function dispoMasuk(r, data, muat) {
   d.showModal();
 }
 async function suratmasuk() {
-  let tahun = +hariIni().slice(0, 4), data = await get('suratmasuk?tahun=' + tahun);
+  let tahun = +hariIni().slice(0, 4), data;
   $('#v').innerHTML = `<div class="head"><div><h2>Surat Masuk</h2><div class="sub">Unggah surat masuk, data terbaca otomatis, lalu lihat pratinjau dan cetak Lembar Disposisi</div></div>
     <div class="aksi"><button id="sm_gs">🔗 Google Sheets</button></div></div>
     <div class="card"><h3><span>Buat lembar disposisi</span><button type="button" id="sm_tj">✎ Atur daftar tujuan</button></h3>
@@ -1296,7 +1300,10 @@ async function suratmasuk() {
       </div>
       <div>Indeks Kode/Agenda: <span class="sm-idx" id="sm_idx"></span></div>
       <p><button class="p" id="sm_go">Buat &amp; pratinjau disposisi</button></p></form></div>
-    <div class="card tb"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3><div id="sm_tbl"></div></div>`;
+    <div class="card tb"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3>
+  <div id="sm_tbl"><div class="muat"><i class="spin"></i>Memuat riwayat…</div></div></div>`;
+  data = await get('suratmasuk?tahun=' + tahun);
+  if (cur !== 'suratmasuk') return;   // pindah menu selagi memuat
   $('#sm_gs').onclick = googleSheets;
   const f = $('#smf');
   const segarIndeks = () => {
