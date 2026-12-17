@@ -821,8 +821,10 @@ async function arsip() {
 
 async function backup() {
   $('#v').innerHTML = `<div class="head"><div><h2>Backup</h2><div class="sub">Cadangan data surat keluar</div></div></div>
-    <div class="card"><h3>Backup Excel</h3><p class="sm">Unduh seluruh data arsip sebagai file Excel (.xlsx).</p><button class="p" id="bk">⬇ Backup (.xlsx)</button></div>
-    <div class="card"><h3>Google Sheets</h3><p class="sm">Setiap surat yang dibuat, diubah, atau dihapus otomatis ikut diperbarui di spreadsheet.</p><button id="gs">🔗 Google Sheets</button></div>`;
+  <div class="rf-grid besar">
+    <div class="rf-card besar" style="--ac:var(--c1)"><span class="rf-ic">📥</span><b>Backup Excel</b><small>Unduh seluruh data arsip sebagai file Excel (.xlsx).</small><button class="unduh" id="bk">⬇ Unduh</button></div>
+    <div class="rf-card besar" style="--ac:var(--c2)"><span class="rf-ic">🔗</span><b>Google Sheets</b><small>Setiap surat yang dibuat, diubah, atau dihapus otomatis ikut diperbarui di spreadsheet.</small><button class="unduh" id="gs">Atur sambungan</button></div>
+  </div>`;
   $('#gs').onclick = googleSheets;
   $('#bk').onclick = async (e) => {
     if (!(await tanya({ judul: 'Unduh backup?', isi: 'Seluruh data arsip akan diunduh sebagai file Excel (.xlsx).', ya: 'Ya, unduh' }))) return;
