@@ -806,11 +806,10 @@ async function hapusAgenda(a) {
 
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */
 async function arsip() {
-  <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
   $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2><div class="sub" id="jml">Memuat...</div></div>
-    <button class="p" id="nb">＋ Nomor Baru</button></div></div>
+    <div class="aksi"><button class="p" id="nb">＋ Nomor Baru</button></div></div>
     <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
-      <select id="unit">${opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua klasifikasi')}</select>
+      <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
       <select id="jenis">${opts([...JENIS.map((s) => [s, s]), ['-', '(tanpa nomor)']], 'Semua jenis')}</select>
       <select id="link">${opts([['-', 'Belum ada file'], ['+', 'Sudah ada file']], 'Semua file')}</select></div>
