@@ -35,15 +35,15 @@ button.bahaya{background:#b91c1c;color:#fff;border-color:#b91c1c;font-weight:500
 .side nav{flex:1}
 .side nav button{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;color:#cfdcf0;border-radius:12px;padding:10px 12px;margin:3px 0;font-size:13px}
 .grp .sub{display:none;margin-left:12px;padding-left:6px;border-left:1px solid rgba(255,255,255,.18)}.grp.open .sub{display:block}.grp .car{margin-left:auto;transition:transform .15s}.grp.open .car{transform:rotate(180deg)}
-.side nav button[data-v]::before,.side nav #g_btn::before{content:'';flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.side nav button[data-v]::before,.side nav .grp>button::before{content:'';flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 .side nav [data-v=dashboard]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='3'%20width='7'%20height='7'/%3E%3Crect%20x='14'%20y='3'%20width='7'%20height='7'/%3E%3Crect%20x='14'%20y='14'%20width='7'%20height='7'/%3E%3Crect%20x='3'%20y='14'%20width='7'%20height='7'/%3E%3C/svg%3E")}
 .side nav #g_btn{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cline%20x1='22'%20y1='2'%20x2='11'%20y2='13'/%3E%3Cpolygon%20points='22%202%2015%2022%2011%2013%202%209%2022%202'/%3E%3C/svg%3E")}
 .side nav [data-v=penomoran]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cline%20x1='4'%20y1='9'%20x2='20'%20y2='9'/%3E%3Cline%20x1='4'%20y1='15'%20x2='20'%20y2='15'/%3E%3Cline%20x1='10'%20y1='3'%20x2='8'%20y2='21'/%3E%3Cline%20x1='16'%20y1='3'%20x2='14'%20y2='21'/%3E%3C/svg%3E")}
-.side nav [data-v=arsip]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='21%208%2021%2021%203%2021%203%208'/%3E%3Crect%20x='1'%20y='3'%20width='22'%20height='5'/%3E%3Cline%20x1='10'%20y1='12'%20x2='14'%20y2='12'/%3E%3C/svg%3E")}
-.side nav [data-v=rapikan]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpolyline%20points='14%202%2014%208%2020%208'/%3E%3Cline%20x1='16'%20y1='13'%20x2='8'%20y2='13'/%3E%3Cline%20x1='16'%20y1='17'%20x2='8'%20y2='17'/%3E%3C/svg%3E")}
+.side nav [data-v=arsip],.side nav [data-v=arsipmasuk]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='21%208%2021%2021%203%2021%203%208'/%3E%3Crect%20x='1'%20y='3'%20width='22'%20height='5'/%3E%3Cline%20x1='10'%20y1='12'%20x2='14'%20y2='12'/%3E%3C/svg%3E")}
+.side nav [data-v=rapikan],.side nav [data-v=disposisi]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpolyline%20points='14%202%2014%208%2020%208'/%3E%3Cline%20x1='16'%20y1='13'%20x2='8'%20y2='13'/%3E%3Cline%20x1='16'%20y1='17'%20x2='8'%20y2='17'/%3E%3C/svg%3E")}
 .side nav [data-v=srikandi]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M21%2015v4a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2v-4'/%3E%3Cpolyline%20points='17%208%2012%203%207%208'/%3E%3Cline%20x1='12'%20y1='3'%20x2='12'%20y2='15'/%3E%3C/svg%3E")}
 .side nav [data-v=backup]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M21%2012c0%201.66-4%203-9%203s-9-1.34-9-3'/%3E%3Cpath%20d='M3%205v14c0%201.66%204%203%209%203s9-1.34%209-3V5'/%3E%3C/svg%3E")}
-.side nav [data-v=suratmasuk]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='22%2012%2016%2012%2014%2015%2010%2015%208%2012%202%2012'/%3E%3Cpath%20d='M5.45%205.11L2%2012v6a2%202%200%200%200%202%202h16a2%202%200%200%200%202-2v-6l-3.45-6.89A2%202%200%200%200%2016.76%204H7.24a2%202%200%200%200-1.79%201.11z'/%3E%3C/svg%3E")}
+.side nav [data-v=suratmasuk],.side nav #g_btn_sm{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='22%2012%2016%2012%2014%2015%2010%2015%208%2012%202%2012'/%3E%3Cpath%20d='M5.45%205.11L2%2012v6a2%202%200%200%200%202%202h16a2%202%200%200%200%202-2v-6l-3.45-6.89A2%202%200%200%200%2016.76%204H7.24a2%202%200%200%200-1.79%201.11z'/%3E%3C/svg%3E")}
 .side nav [data-v=referensi]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2019.5A2.5%202.5%200%200%201%206.5%2017H20'/%3E%3Cpath%20d='M6.5%202H20v20H6.5A2.5%202.5%200%200%201%204%2019.5v-15A2.5%202.5%200%200%201%206.5%202z'/%3E%3C/svg%3E")}
 .side nav [data-v=pengguna]{--i:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='11'%20width='18'%20height='11'%20rx='2'/%3E%3Cpath%20d='M7%2011V7a5%205%200%200%201%2010%200v4'/%3E%3C/svg%3E")}
 .side nav button:hover{background:rgba(255,255,255,.08)}
@@ -364,7 +364,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
           <button data-v="backup">Backup</button>
         </div>
       </div>
-      <button data-v="suratmasuk">Surat Masuk</button>
+      <div class="grp" id="g_sm"><button type="button" id="g_btn_sm">Surat Masuk <span class="car">▾</span></button>
+        <div class="sub">
+          <button data-v="disposisi">Lembar Disposisi</button>
+          <button data-v="arsipmasuk">Arsip</button>
+        </div>
+      </div>
       <button data-v="referensi">Referensi &amp; Template</button>
       <button data-v="pengguna" hidden>Hak Akses<span class="nb" id="nb_akses" hidden></span></button>
     </nav>
@@ -456,13 +461,13 @@ function setProfil(nama) {
   $('#av').textContent = $('#av2').textContent = nama.slice(0, 1);
 }
 // Menu yang boleh dibuka dibaca dari server (/api/auth); sembunyi di tampilan hanya kemudahan, server tetap menolak (403) bila diakali.
-const IZIN = { penomoran: 'arsip', backup: 'arsip' };   // sub-menu Surat Keluar yang memakai izin Arsip
+const IZIN = { penomoran: 'arsip', backup: 'arsip', disposisi: 'suratmasuk', arsipmasuk: 'suratmasuk' };   // sub-menu Surat Keluar yang memakai izin Arsip
 const boleh = (v) => (v === 'pengguna' ? akses.peran === 'admin' : akses.peran === 'admin' || akses.menu.includes(IZIN[v] || v));
-const URUT_MENU = ['dashboard', 'arsip', 'suratmasuk', 'rapikan', 'srikandi', 'referensi', 'pengguna'];
+const URUT_MENU = ['dashboard', 'arsip', 'disposisi', 'rapikan', 'srikandi', 'referensi', 'pengguna'];
 function terapkanAkses(d) {
   akses = { peran: d.peran || 'pengguna', menu: d.menu || [] };
   document.querySelectorAll('nav [data-v]').forEach((b) => (b.hidden = !boleh(b.dataset.v)));
-  $('#g_sk').hidden = ![...document.querySelectorAll('#g_sk [data-v]')].some((b) => !b.hidden);
+  document.querySelectorAll('.grp').forEach((g) => { g.hidden = ![...g.querySelectorAll('[data-v]')].some((b) => !b.hidden); });
   $('#nb_akses').hidden = true;
   if (akses.peran === 'admin') api('pengguna').then((r) => r.json()).then((p) => { const n = p.rows.filter((x) => x.status === 'menunggu').length; $('#nb_akses').textContent = n; $('#nb_akses').hidden = !n; }).catch(() => {});
 }
@@ -801,7 +806,7 @@ async function hapusAgenda(a) {
 
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */
 async function arsip() {
-  meta ||= await get('info');
+  <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
   $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2><div class="sub" id="jml">Memuat...</div></div>
     <button class="p" id="nb">＋ Nomor Baru</button></div></div>
     <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
@@ -810,13 +815,18 @@ async function arsip() {
       <select id="jenis">${opts([...JENIS.map((s) => [s, s]), ['-', '(tanpa nomor)']], 'Semua jenis')}</select>
       <select id="link">${opts([['-', 'Belum ada file'], ['+', 'Sudah ada file']], 'Semua file')}</select></div>
     <div class="leg"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu TTD</span><span><i style="background:#fecaca;border:1px solid #dc2626"></i>Batal</span></div>
-    <div id="tbl"></div>`;
+    <div id="tbl"><div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_ARSIP}<tbody>${barisMemuat(8)}</tbody></table></div></div></div>`;
   let t;
   for (const id of Object.keys(F)) {
     $('#' + id).value = F[id];
     $('#' + id).oninput = (e) => { F[id] = e.target.value; page = 1; clearTimeout(t); t = setTimeout(load, id === 'q' ? 300 : 0); };
   }
   $('#nb').onclick = () => go('penomoran');
+  if (!meta?.klasifikasi) {   // daftar klasifikasi belum ada: ambil, lalu isi dropdown (tabel menunggu dengan ikon putar)
+    meta = await get('info');
+    if (cur !== 'arsip') return;
+    $('#unit').innerHTML = opts(units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]), 'Semua klasifikasi'); $('#unit').value = F.unit;
+  }
   load();
 }
 
@@ -878,13 +888,17 @@ const barisArsip = (r, induk) => `<tr class="${induk ? 'anak ' : ''}${warnaStatu
       <td>${arsipBtn(r)}</td><td>${badge(r.status)}</td>
       <td style="white-space:nowrap"><button class="btn btn-sm btn-outline-primary ic" data-id="${r.id}" title="Ubah" style="font-weight:900;font-size:15px">✎</button> ${induk ? '' : `<button class="btn btn-sm btn-outline-secondary ic" data-turunan="${r.id}" title="Tambah surat turunan (mis. yang ditandatangani Sekjen/Menteri)" style="font-weight:900;font-size:15px">＋</button> `}<button class="btn btn-sm btn-outline-danger ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900;font-size:15px">🗑</button></td></tr>`;
 
+const barisMemuat = (n) => `<tr><td colspan="${n}"><div class="muat"><i class="spin"></i>Memuat data…</div></td></tr>`;
+const THEAD_ARSIP = '<thead><tr><th style="width:21%">Identitas surat</th><th style="width:19%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:11%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead>';
+const THEAD_SM = '<thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th>Disposisi</th><th>Berkas</th><th></th></tr></thead>';
 async function load() {
+  if ($('#tbl tbody')) $('#tbl tbody').innerHTML = barisMemuat(8);   // header tetap, isi diganti ikon putar
   const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
   cache = {};
   for (const x of rows) { cache[x.id] = x; for (const a of x.turunan || []) cache[a.id] = a; }
   $('#jml').textContent = `${total} surat · klik nomor untuk melihat atau mengubah`;
   $('#tbl').innerHTML = `<div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">
-    <thead><tr><th style="width:21%">Identitas surat</th><th style="width:19%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:11%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead><tbody>
+    ${THEAD_ARSIP}<tbody>
     ${rows.map((r) => barisArsip(r) + (r.turunan || []).map((a) => barisArsip(a, r)).join('')).join('')}
   </tbody></table></div>
   <div class="pg"><ul class="pagination pagination-sm mb-0">
@@ -1282,28 +1296,31 @@ function dispoMasuk(r, data, muat) {
   };
   d.showModal();
 }
-async function suratmasuk() {
+async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsip' = tabel Arsip Surat Masuk
+  const sini = mode === 'form' ? 'disposisi' : 'arsipmasuk';
   let tahun = +hariIni().slice(0, 4), data;
-  $('#v').innerHTML = `<div class="head"><div><h2>Surat Masuk</h2><div class="sub">Unggah surat masuk, data terbaca otomatis, lalu lihat pratinjau dan cetak Lembar Disposisi</div></div>
+  $('#v').innerHTML = `<div class="head"><div>
+    <h2>${mode === 'form' ? 'Lembar Disposisi' : 'Arsip Surat Masuk'}</h2><div class="sub">${mode === 'form' ? 'Unggah surat masuk, data terbaca otomatis, lalu lihat pratinjau dan cetak Lembar Disposisi' : 'Riwayat surat masuk dan disposisinya'}</div></div>
     <div class="aksi"><button id="sm_gs">🔗 Google Sheets</button></div></div>
-    <div class="card"><h3><span>Buat lembar disposisi</span><button type="button" id="sm_tj">✎ Atur daftar tujuan</button></h3>
+    <div class="card" id="sm_form"><h3>
+      <span>Buat lembar disposisi</span><button type="button" id="sm_tj">✎ Atur daftar tujuan</button></h3>
       <label>File surat masuk (PDF atau Word) <span class="sm">· dibaca otomatis (maks. 3 MB) dan <b>otomatis diunggah ke Google Drive</b> saat surat dibuat; boleh dikosongkan dan isi manual</span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="sm_f" accept=".pdf,.docx"><button type="button" id="sm_baca">🔍 Baca surat</button></div>
       <div class="sm-cat" id="sm_cat"></div>
       <form id="smf" style="margin-top:14px"><div class="fg">
         ${D('tgl_diterima', 'Tanggal diterima', hariIni(), 'required')}
         <div><label>Nomor indeks (urutan)</label><input type="number" name="no_indeks" min="1" step="1" required><div class="sm" id="sm_hint"></div></div>
-        <div class="full"><label>Sifat surat</label><div class="sm-sifat">${SIFAT_MASUK.map((x) => `<label><input type="checkbox" name="sifat" value="${x}" ${x === 'Biasa' ? 'checked' : ''}> ${x}</label>`).join('')}</div></div>
+        ${pil('sifat', 'Sifat surat', SIFAT_MASUK.map((x) => [x, x]), 'Biasa')}${T('asal', 'Asal (jabatan penandatangan)')}
         ${T('nomor_surat', 'Nomor surat')}${D('tgl_surat', 'Tanggal surat')}
-        <div class="full">${T('asal', 'Asal (jabatan penandatangan)')}</div>
         <div class="full"><label>Isi ringkas (perihal)</label><textarea name="perihal" rows="2"></textarea></div>
       </div>
       <div>Indeks Kode/Agenda: <span class="sm-idx" id="sm_idx"></span></div>
       <p><button class="p" id="sm_go">Buat &amp; pratinjau disposisi</button></p></form></div>
-    <div class="card tb"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3>
-  <div id="sm_tbl"><div class="muat"><i class="spin"></i>Memuat riwayat…</div></div></div>`;
+    <div class="card tb" id="sm_tabel"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3>
+  <div id="sm_tbl"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_SM}<tbody>${barisMemuat(8)}</tbody></table></div></div></div>`;
+  $('#sm_form').style.display = mode === 'arsip' ? 'none' : ''; $('#sm_tabel').style.display = mode === 'form' ? 'none' : ''; $('#sm_gs').style.display = mode === 'form' ? 'none' : '';
   data = await get('suratmasuk?tahun=' + tahun);
-  if (cur !== 'suratmasuk') return;   // pindah menu selagi memuat
+  if (cur !== sini) return;   // pindah menu selagi memuat
   $('#sm_gs').onclick = googleSheets;
   const f = $('#smf');
   const segarIndeks = () => {
@@ -1324,7 +1341,7 @@ async function suratmasuk() {
         <td><span class="sm-aksi"><button class="ic" data-dispo="${r.id}" title="Disposisi: scan lembar, centang tujuan, tindak lanjut">✎</button><button class="ic" data-cetak="${r.id}" title="Pratinjau &amp; cetak disposisi">🖨</button><button class="ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900">🗑</button></span></td></tr>`).join('')}</table></div>`
       : `<p class="sm">Belum ada surat masuk di tahun ${data.tahun}.</p>`;
   };
-  const muat = async () => { data = await get('suratmasuk?tahun=' + tahun); siapNomor(); tabel(); };
+  const muat = async () => { if ($('#sm_tbl tbody')) $('#sm_tbl tbody').innerHTML = barisMemuat(8); data = await get('suratmasuk?tahun=' + tahun); siapNomor(); tabel(); };
   siapNomor(); tabel();
   $('#sm_tj').onclick = () => aturTujuan(data);
   f.no_indeks.oninput = segarIndeks; f.tgl_diterima.oninput = segarIndeks;
@@ -1337,7 +1354,7 @@ async function suratmasuk() {
     e.target.disabled = true; $('#sm_cat').textContent = 'Membaca surat…';
     try {
       const d = await (await api('rapikan', { method: 'POST', body: JSON.stringify({ aksi: 'baca_masuk', file: await baca64(file) }) })).json();
-      f.querySelectorAll('[name=sifat]').forEach((c) => { c.checked = d.sifat.includes(c.value); });
+      if (d.sifat[0]) { f.elements.sifat_s.value = d.sifat[0]; f.elements.sifat_t.style.display = 'none'; }
       f.nomor_surat.value = d.nomor_surat; f.tgl_surat.value = d.tgl_surat; f.asal.value = d.asal; f.perihal.value = d.perihal;
       $('#sm_cat').innerHTML = d.catatan.length ? '<b>Periksa:</b> ' + d.catatan.map(esc).join(' · ') : '';
       toast('Surat dibaca, periksa isiannya sebelum dibuat');
@@ -1347,7 +1364,7 @@ async function suratmasuk() {
 
   f.onsubmit = async (e) => {
     e.preventDefault();
-    const b = { tgl_diterima: f.tgl_diterima.value, no_indeks: f.no_indeks.value, sifat: [...f.querySelectorAll('[name=sifat]:checked')].map((c) => c.value),
+    const b = { tgl_diterima: f.tgl_diterima.value, no_indeks: f.no_indeks.value, sifat: [ambilPil(f, 'sifat')].filter(Boolean),
       nomor_surat: f.nomor_surat.value, tgl_surat: f.tgl_surat.value, asal: f.asal.value, perihal: f.perihal.value };
     if (!b.sifat.length) return toast('Pilih sifat surat', 'err');
     $('#sm_go').disabled = true;
@@ -1620,16 +1637,16 @@ async function penggunaAkses() {
 }
 
 /* ---------- Navigasi & tema ---------- */
-const views = { dashboard, penomoran: nomorBaru, arsip, backup, suratmasuk, rapikan, srikandi, referensi, pengguna: penggunaAkses };
+const views = { dashboard, penomoran: nomorBaru, arsip, backup, disposisi: () => suratmasuk('form'), arsipmasuk: () => suratmasuk('arsip'), rapikan, srikandi, referensi, pengguna: penggunaAkses };
 function go(name) {
   if (!boleh(name)) return toast('Anda tidak punya akses ke menu ini', 'err');
   cur = name;
   charts.forEach((c) => c.destroy()); charts = [];
   $('#v').onclick = null;
   document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
-  $('#g_btn').onclick = () => $('#g_sk').classList.toggle('open');
+  document.querySelectorAll('.grp > button').forEach((b) => (b.onclick = () => b.parentElement.classList.toggle('open')));
   $('#judul').textContent = document.querySelector(`[data-v=${name}]`).firstChild.textContent.trim();
-  $('#g_sk').classList.toggle('open', ['penomoran', 'arsip', 'rapikan', 'srikandi', 'backup'].includes(name));
+  document.querySelectorAll('.grp').forEach((g) => g.classList.toggle('open', !!g.querySelector(`[data-v=${name}]`)));
   tutupMenu();
   views[name]().catch(gagal);
 }

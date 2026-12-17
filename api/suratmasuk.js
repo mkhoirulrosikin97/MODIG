@@ -36,7 +36,7 @@ export default handler(async (req, res) => {
     const diterima = b.tgl_diterima || hariIni();
     if (!DATE.test(diterima)) return gagal(res, 'Tanggal diterima tidak valid');
     if (b.tgl_surat && !DATE.test(b.tgl_surat)) return gagal(res, 'Tanggal surat tidak valid');
-    const sifat = SIFAT.filter((x) => (b.sifat || []).includes(x));
+    const sifat = [...new Set((Array.isArray(b.sifat) ? b.sifat : []).map((x) => String(x).replace(/[,\n]/g, ' ').trim().slice(0, 30)).filter(Boolean))];   // pilihan baku atau ketikan sendiri (tanpa koma)
     if (!sifat.length) return gagal(res, 'Pilih sifat surat');
     const nomor = bersih(b.nomor_surat), perihal = bersih(b.perihal);
     if (!nomor && !perihal) return gagal(res, 'Isi nomor surat atau isi ringkas (perihal)');
