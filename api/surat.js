@@ -11,6 +11,21 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const bersih = (v) => (typeof v === 'string' ? v.trim() || null : null);
 const gagal = (res, msg) => res.status(400).json({ error: msg });
 
+// Lepas nomor lama ke counter: bila itu nomor terakhir pada kodenya, counter turun agar dipakai lagi. r = { nomor, kode, jenis, nomor_luar, tahun }
+async function lepasNomor(r) {
+  const grup = grupOf(r.jenis);
+  if (r.nomor_luar || !r.nomor || !grup || !r.tahun) return false;
+  const [c] = await sql.query('select last from counter where grup = $1 and kode = $2 and tahun = $3', [grup, r.kode, r.tahun]);
+  if (!c) return false;
+  const daftarJenis = JENIS.filter((j) => grupOf(j) === grup).map((j) => `'${j}'`).join(',');
+  const sisa = await sql.query(
+    `select nomor from surat where kode = $1 and jenis in (${daftarJenis}) and extract(year from tgl_surat) = $2 and nomor is not null and not nomor_luar`, [r.kode, r.tahun]);
+  const baru = counterSetelahHapus(r.nomor, c.last, sisa.map((x) => x.nomor));
+  if (baru === null) return false;
+  const u = await sql.query('update counter set last = $4 where grup = $1 and kode = $2 and tahun = $3 and last = $5 returning last', [grup, r.kode, r.tahun, baru, c.last]);
+  return u.length > 0;
+}
+
 export default handler(async (req, res) => {
   const b = req.body || {};
 
@@ -112,11 +127,17 @@ export default handler(async (req, res) => {
     for (const k of TEKS) if (k in b) set(k, bersih(b[k]));
     for (const k of TGL) if (k in b) { const v = bersih(b[k]); if (v && !DATE.test(v)) return gagal(res, `${k} tidak valid`); set(k, v); }
     for (const k of BOOL) if (k in b) set(k, b[k] === true);
-    if ('nomor' in b) {
-      // Hanya surat turunan: nomor dari Sekjen/Menteri diisi setelah ditandatangani. Nomor kita sendiri tidak bisa diubah (dijaga counter).
-      const [cur] = await sql.query('select induk_id, nomor from surat where id = $1', [+req.query.id]);
-      if (!cur) return res.status(404).json({ error: 'Surat tidak ditemukan' });
-      if (!cur.induk_id) return gagal(res, 'Nomor hanya bisa diisi pada surat turunan');
+    if ('lampiran' in b) {
+      const l = bersihLampiran(b.lampiran);
+      if (!l) return gagal(res, `Daftar lampiran tidak valid (maksimal ${MAKS_LAMPIRAN})`);
+      p.push(JSON.stringify(l)); sets.push(`lampiran = $${p.length}::jsonb`);
+    }
+    if ('perihal' in b && !bersih(b.perihal)) return gagal(res, 'Perihal wajib diisi');
+    if (b.status && !STATUS.includes(b.status)) return gagal(res, 'Status tidak valid');
+        const [cur] = await sql.query(`select nomor, kode, jenis, nomor_luar, induk_id, extract(year from tgl_surat)::int tahun, to_char(tgl_surat,'YYYY-MM-DD') tgl_surat from surat where id = $1`, [+req.query.id]);
+    if (!cur) return res.status(404).json({ error: 'Surat tidak ditemukan' });
+    const manual = cur.induk_id || cur.nomor_luar;   // nomor dari pihak lain: diketik sendiri
+    if ('nomor' in b && manual) {
       const nomor = bersih(b.nomor);
       if (nomor) {
         if (/^\s*SEK\.3-/i.test(nomor)) return gagal(res, 'Nomor berawalan SEK.3- dibuat otomatis oleh aplikasi untuk surat kita sendiri');
@@ -126,17 +147,29 @@ export default handler(async (req, res) => {
       }
       set('nomor', nomor);
     }
-    if ('lampiran' in b) {
-      const l = bersihLampiran(b.lampiran);
-      if (!l) return gagal(res, `Daftar lampiran tidak valid (maksimal ${MAKS_LAMPIRAN})`);
-      p.push(JSON.stringify(l)); sets.push(`lampiran = $${p.length}::jsonb`);
+    let lama = null;
+    if ('jenis' in b || 'kode' in b || 'tgl_surat' in b) {
+      const jenis = b.jenis || cur.jenis, kode = (bersih(b.kode) || cur.kode || '').toUpperCase(), tgl = bersih(b.tgl_surat) || cur.tgl_surat;
+      if (!JENIS.includes(jenis)) return gagal(res, 'Jenis naskah tidak valid');
+      if (!DATE.test(tgl || '')) return gagal(res, 'Tanggal surat tidak valid');
+      const ada = await sql.query(`select 1 from klasifikasi where kode = $1 and kode ~ '^[A-Z]+\\.\\d+\\.\\d+$'`, [kode]);
+      if (!ada.length) return gagal(res, 'Kode klasifikasi tidak ditemukan');
+      const tahun = +tgl.slice(0, 4);
+      // Jenis, kode, atau tahun berubah = nomor otomatis diganti: ambil nomor baru dulu, nomor lama dilepas setelah update berhasil.
+      if (!manual && cur.nomor && (jenis !== cur.jenis || kode !== cur.kode || tahun !== cur.tahun)) {
+        if (String(tahun) !== hariIni().slice(0, 4)) return gagal(res, 'Tanggal surat harus di tahun berjalan');
+        const [{ last }] = await sql.query(
+          `insert into counter(grup,kode,tahun,last) values ($1,$2,$3,1)
+           on conflict (grup,kode,tahun) do update set last = counter.last + 1 returning last`, [grupOf(jenis), kode, tahun]);
+        set('nomor', buatNomor(jenis, kode, last, tgl));
+        lama = cur;
+      }
+      set('jenis', jenis); set('kode', kode); set('unit', kode.split('.')[0]); set('tgl_surat', tgl);
     }
-    if ('perihal' in b && !bersih(b.perihal)) return gagal(res, 'Perihal wajib diisi');
-    if (b.status && !STATUS.includes(b.status)) return gagal(res, 'Status tidak valid');
     if (!sets.length) return gagal(res, 'Tidak ada yang diubah');
     p.push(+req.query.id);
     const [row] = await sql.query(`update surat set ${sets.join(', ')} where id = $${p.length} returning ${COLS}`, p);   // nomor unik (lower) dijaga pemeriksaan di atas
-    if (row) await sinkronBaris(row.id);
+    if (row) { if (lama) await lepasNomor(lama); await sinkronBaris(row.id); }
     return row ? res.json(row) : res.status(404).json({ error: 'Surat tidak ditemukan' });
   }
 
@@ -146,22 +179,7 @@ export default handler(async (req, res) => {
     await sql.query('delete from surat where id = $1', [+req.query.id]);
     // Bila yang dihapus adalah nomor terakhir pada kode itu, counter diturunkan agar nomornya dipakai lagi oleh surat berikutnya.
     // Nomor luar dan nomor di tengah deret tidak menyentuh counter. Kunci counter = (kelompok, kode, tahun tanggal surat).
-    let dipakaiLagi = false;
-    const grup = grupOf(r.jenis);
-    if (!r.nomor_luar && r.nomor && grup && r.tahun) {
-      const [c] = await sql.query('select last from counter where grup = $1 and kode = $2 and tahun = $3', [grup, r.kode, r.tahun]);
-      if (c) {
-        const daftarJenis = JENIS.filter((j) => grupOf(j) === grup).map((j) => `'${j}'`).join(','); // konstanta kode, bukan input pengguna
-        const sisa = await sql.query(
-          `select nomor from surat where kode = $1 and jenis in (${daftarJenis}) and extract(year from tgl_surat) = $2 and nomor is not null and not nomor_luar`, [r.kode, r.tahun]);
-        const baru = counterSetelahHapus(r.nomor, c.last, sisa.map((x) => x.nomor));
-        if (baru !== null) {
-          // syarat last = nilai lama: bila ada yang baru mengambil nomor, counter tidak diturunkan
-          const u = await sql.query('update counter set last = $4 where grup = $1 and kode = $2 and tahun = $3 and last = $5 returning last', [grup, r.kode, r.tahun, baru, c.last]);
-          dipakaiLagi = u.length > 0;
-        }
-      }
-    }
+    const dipakaiLagi = await lepasNomor(r);
     await hapusBaris(+req.query.id);
     return res.json({ ok: true, nomor_dipakai_lagi: dipakaiLagi });
   }
