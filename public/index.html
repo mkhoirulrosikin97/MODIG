@@ -147,6 +147,9 @@ tr:hover td{background:var(--hover)}
 .ic{padding:3px 7px;font-size:12px;border-radius:7px}
 .pg{padding:10px 16px;display:flex;gap:8px;align-items:center;justify-content:flex-end;border-top:1px solid var(--bd)}
 .muat{display:flex;align-items:center;justify-content:center;gap:10px;padding:28px;color:var(--mute)}
+.afil{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.afil .bar{margin:0;flex:1}
+.afil .leg{margin:0}
 .spin{width:18px;height:18px;border:2px solid var(--bd);border-top-color:var(--a);border-radius:50%;animation:putar .7s linear infinite}
 @keyframes putar{to{transform:rotate(360deg)}}
 label{display:block;margin:8px 0 2px;font-weight:600;font-size:12px}
@@ -621,6 +624,7 @@ const klasData = async () => {
   uraianKlas ||= await fetch('/klasifikasi-uraian.json').then((r) => r.json()).catch(() => ({}));
   const nama = new Map();
   for (const k of meta.klasifikasi) { const c = k.kode.replace(/\.{2,}/g, '.').toUpperCase(); if (!nama.has(c)) nama.set(c, k.uraian); }
+  const URUT = ['KU', 'BM', 'RT', 'KP', 'PR'], rank = (k) => { const i = URUT.indexOf(k.kode.split('.')[0]); return i < 0 ? 99 : i; };
   return [...nama].filter(([c]) => /^[A-Z]+\.\d+\.\d+$/.test(c)).map(([kode, uraian]) => {
     const [b, g] = kode.split('.'), gk = `${b}.${g}`;
     return { kode, uraian, ket: uraianKlas[kode] || '', gk, bidang: nama.get(b) || b, grup: nama.get(gk) || gk };
@@ -821,8 +825,8 @@ async function hapusAgenda(a) {
 
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */
 async function arsip() {
-  $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2></div>
-    <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
+  $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2></div></div>x
+    <div class="afil"><div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
       <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
       <select id="jenis">${opts([...JENIS.map((s) => [s, s]), ['-', '(tanpa nomor)']], 'Semua jenis')}</select>
