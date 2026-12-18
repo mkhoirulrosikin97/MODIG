@@ -963,10 +963,6 @@ async function nomorBaru() {
       <div class="nbk">
         ${pil('ttd', 'Penandatangan', OPSI.ttd)}
         ${tujuanWidget()}
-        ${pil('pengirim', 'Pengirim', OPSI.pengirim, pengirimLogin())}
-        <div>${penerima()}</div>
-        <div class="g3 g2">${D('tgl_kirim', 'Tanggal kirim', today)}${D('tgl_terima', 'Tanggal terima', today)}</div>
-        ${pil('pimti_madya', 'Pengirim Pimti Madya (opsional)', OPSI.pengirim)}
       </div>
     </div>
     <p style="display:flex;gap:8px;justify-content:flex-end"><button class="p" id="simpan">Ambil nomor</button></p>
@@ -1002,8 +998,7 @@ async function nomorBaru() {
     b.disabled = true; // cegah klik ganda = dua nomor
     try {
       const body = { tgl_masuk: f.tgl_masuk.value, tgl_surat: f.tgl_surat.value, jenis: f.jenis.value, kode: f.kode.value, perihal: f.perihal.value,
-        asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: ambilPil(f, 'pengirim'), pimti_madya: ambilPil(f, 'pimti_madya'), pimti_madya: ambilPil(f, 'pimti_madya'),
-        tgl_kirim: f.tgl_kirim.value, penerima: f.penerima.value, tgl_terima: f.tgl_terima.value, nomor_manual: luar ? f.nomor_manual.value : '' };
+        asal: ambilPil(f, 'asal'), penandatangan: ambilPil(f, 'ttd'), tujuan: ambilTujuan(f), pengirim: pengirimLogin(), nomor_manual: luar ? f.nomor_manual.value : '' };
       const r = await (await api('surat', { method: 'POST', body: JSON.stringify(body) })).json();
       $('#out').innerHTML = `<div class="nomor">${esc(r.nomor)} <button id="cp" type="button">Salin</button></div><p class="sm">Status: ${esc(r.status)}.</p>`;
       $('#cp').onclick = () => navigator.clipboard.writeText(r.nomor);
