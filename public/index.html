@@ -942,12 +942,7 @@ async function hapus(r) {
 }
 
 async function nomorBaru() {
-  $('#v').innerHTML = `<div class="head"><div><h2>Penomoran</h2><div class="sub">Ambil nomor surat keluar baru</div></div></div>
-    <div class="card"><div class="muat"><i class="spin"></i>Memuat data klasifikasi dan tujuan…</div></div>`;
-  meta ||= await get('info');   // daftar tujuan tetap (dari kode), jadi cukup diambil sekali
-  const leaf = await klasData();
-  if (cur !== 'penomoran') return;   // pindah menu selagi memuat
-  const uraian = Object.fromEntries(leaf.map((k) => [k.kode, `${k.uraian} (${k.bidang} › ${k.grup})${k.ket ? ' — ' + k.ket : ''}`]));
+  let uraian = {};   // diisi setelah kode klasifikasi termuat
   const today = hariIni();
   $('#v').innerHTML = `<div class="head"><div><h2>Penomoran</h2><div class="sub">Ambil nomor surat keluar baru</div></div></div>
     <div class="card"><form id="f">
@@ -958,7 +953,7 @@ async function nomorBaru() {
         <div>${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}${pil('asal', 'Asal surat', OPSI.asal, 'KEU')}</div>
         <div><div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
           <div><label>Kode klasifikasi</label>
-            <div class="kp"><input name="kode" required autocomplete="off" placeholder="Ketik kode atau kata kunci" role="combobox"><div class="kp-box" role="listbox" hidden></div></div></div>
+            <div class="kp"><input name="kode" required autocomplete="off" placeholder="Memuat kode klasifikasi…" role="combobox" disabled><div class="kp-box" role="listbox" hidden></div></div></div>
           <div id="b_auto"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
           <div id="b_luar" style="display:none"><label>Nomor surat pihak lain</label><input name="nomor_manual" placeholder="mis. B-123/SJ/2026"></div></div>
         <div id="ur" class="sm"></div>
@@ -967,14 +962,12 @@ async function nomorBaru() {
       </div>
       <div class="nbk">
         ${pil('ttd', 'Penandatangan', OPSI.ttd, 'KABIRO')}
-        ${tujuanWidget()}
+        <div id="tj_slot" class="full"><label>Tujuan surat</label><div class="muat"><i class="spin"></i>Memuat tujuan…</div></div>
       </div>
     </div>
-    <p style="display:flex;gap:8px;justify-content:flex-end"><button class="p" id="simpan">Ambil nomor</button></p>
+    <p style="display:flex;gap:8px;justify-content:flex-end"><button class="p" id="simpan" disabled>Ambil nomor</button></p>
     <div id="out"></div></form></div>`;
   const f = $('#f');
-  pasangPilihKode(f.kode, leaf);
-  segarTj();
   let tm;
   const pratinjau = () => {
     clearTimeout(tm);
@@ -1013,6 +1006,17 @@ async function nomorBaru() {
     } catch (err) { gagal(err); }
     b.disabled = false;
   };
+  (async () => {
+    meta ||= await get('info');
+    if (cur !== 'penomoran') return;
+    $('#tj_slot').outerHTML = tujuanWidget(); segarTj();   // tujuan muncul begitu data siap
+    const leaf = await klasData();
+    if (cur !== 'penomoran') return;
+    uraian = Object.fromEntries(leaf.map((k) => [k.kode, `${k.uraian} (${k.bidang} › ${k.grup})${k.ket ? ' — ' + k.ket : ''}`]));
+    pasangPilihKode(f.kode, leaf);
+    f.kode.disabled = false; f.kode.placeholder = 'Ketik kode atau kata kunci';
+    $('#simpan').disabled = false;
+  })().catch(gagal);
 }
 
 // Browser mengirim isi file langsung ke alamat sesi Google Drive (lihat lib/drive.js); onProgress menerima persen 0-100. Hasil: { id, webViewLink }.
