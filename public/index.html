@@ -948,11 +948,10 @@ async function nomorBaru() {
     <div class="card"><form id="f">
     <div class="mode"><label><input type="radio" name="mode" value="auto" checked> Ambil nomor otomatis (Biro)</label>
       <label><input type="radio" name="mode" value="luar"> Nomor dari pihak lain (Sekjen / Menteri)</label></div>
-    
     <div class="nb2">
       <div class="nbk">
-        <div class="g3">${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}${pil('asal', 'Asal surat', OPSI.asal)}</div>
-        <div class="g3"><div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
+        <div>${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}${pil('asal', 'Asal surat', OPSI.asal)}</div>
+        <div><div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
           <div><label>Kode klasifikasi</label>
             <div class="kp"><input name="kode" required autocomplete="off" placeholder="Ketik kode atau kata kunci" role="combobox"><div class="kp-box" role="listbox" hidden></div></div></div>
           <div id="b_auto"><label>Nomor surat</label><input id="nm" value="(otomatis, pilih kode klasifikasi dulu)" disabled></div>
@@ -970,7 +969,6 @@ async function nomorBaru() {
         ${pil('pimti_madya', 'Pengirim Pimti Madya (opsional)', OPSI.pengirim)}
       </div>
     </div>
-    <p class="sm">Pengirim terisi sesuai akun yang sedang masuk (bisa diganti lewat dropdown). Tanggal kirim dan terima terisi hari ini, silakan ubah bila berbeda. Link surat dan status diisi lewat Ubah setelah surat ditandatangani.</p>
     <p style="display:flex;gap:8px;justify-content:flex-end"><button class="p" id="simpan">Ambil nomor</button></p>
     <div id="out"></div></form></div>`;
   const f = $('#f');
