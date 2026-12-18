@@ -432,6 +432,7 @@ const namaBerkas = (r, ext = '') => {
 };
 const namaRapi = (r) => namaBerkas(r, '.docx');
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
+let meta, cur = 'dashboard', page = 1, charts = [], cache = {}, U = '', akses = { peran: '', menu: [] }, tpl, namaLogin = '', terakhirRapi;
 let menuAwal = location.hash.slice(1);   // refresh tetap di menu yang sedang dibuka (alamat ...#arsip)
 
 class SesiHabis extends Error {}
@@ -829,7 +830,6 @@ async function arsip() {
     $('#' + id).value = F[id];
     $('#' + id).oninput = (e) => { F[id] = e.target.value; page = 1; clearTimeout(t); t = setTimeout(load, id === 'q' ? 300 : 0); };
   }
-  $('#nb').onclick = () => go('penomoran');
   if (!meta?.klasifikasi) {   // daftar klasifikasi belum ada: ambil, lalu isi dropdown (tabel menunggu dengan ikon putar)
     meta = await get('info');
     if (cur !== 'arsip') return;
