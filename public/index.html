@@ -621,9 +621,9 @@ const klasData = async () => {
   uraianKlas ||= await fetch('/klasifikasi-uraian.json').then((r) => r.json()).catch(() => ({}));
   const nama = new Map();
   for (const k of meta.klasifikasi) { const c = k.kode.replace(/\.{2,}/g, '.').toUpperCase(); if (!nama.has(c)) nama.set(c, k.uraian); }
-  const URUT = ['KU', 'BM', 'RT', 'KP', 'PR'], rank = (k) => { const i = URUT.indexOf(k.kode.split('.')[0]); return i < 0 ? 99 : i; };
   return [...nama].filter(([c]) => /^[A-Z]+\.\d+\.\d+$/.test(c)).map(([kode, uraian]) => {
-    /* isi map tetap sama */
+    const [b, g] = kode.split('.'), gk = `${b}.${g}`;
+    return { kode, uraian, ket: uraianKlas[kode] || '', gk, bidang: nama.get(b) || b, grup: nama.get(gk) || gk };
   }).sort((a, b) => rank(a) - rank(b));
 };
 const klasCari = (data, q) => {
@@ -906,11 +906,6 @@ const barisMemuat = (n) => `<tr><td colspan="${n}"><div class="muat"><i class="s
 const THEAD_ARSIP = '<thead><tr><th style="width:21%">Identitas surat</th><th style="width:19%">Perihal</th><th style="width:8%">TTD &amp; asal</th><th style="width:17%">Tujuan</th><th style="width:15%">Kirim · terima</th><th style="width:11%">Arsip</th><th style="width:9%">Status</th><th></th></tr></thead>';
 const THEAD_SM = '<thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th>Disposisi</th><th>Berkas</th><th></th></tr></thead>';
 async function load() {
-  if ($('#tbl tbody')) $('#tbl tbody').innerHTML = barisMemuat(8);   // header tetap, isi diganti ikon putar
-  const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
-  cache = {};
-  for (const x of rows) { cache[x.id] = x; for (const a of x.turunan || []) cache[a.id] = a; }
-  async function load() {
   $('#tb').innerHTML = barisMemuat(8);
   const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
   cache = {};
