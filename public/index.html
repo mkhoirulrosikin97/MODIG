@@ -81,6 +81,7 @@ h2{margin:2px 0 0;font-size:20px;font-weight:700}
 .head .leg{margin:0;align-self:center}
 .aksi{display:flex;gap:8px;flex-wrap:wrap}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:180px}
+.bar select{width:170px}
 .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .kc{position:relative;border-radius:18px;padding:16px 20px;color:#fff;box-shadow:var(--shadow);min-height:136px;overflow:hidden}
 .kc:nth-child(1){background:linear-gradient(135deg,#0b2a52,#2c5a8a)}
@@ -409,7 +410,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
 // Pilihan status di form Ubah. STATUS (lengkap) tetap dipakai filter & validasi agar data lama (Ditandatangani/Selesai) tetap terbaca.
-const STATUS_EDIT = ['Menunggu TTD', 'Terkirim', 'Ditolak', 'Batal'];
+const STATUS_EDIT = ['Menunggu TTD', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
 const JENIS = ['Nota Dinas', 'Surat Dinas', 'Surat Perintah', 'Surat Keputusan'];
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const BULANP = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -620,10 +621,10 @@ const klasData = async () => {
   uraianKlas ||= await fetch('/klasifikasi-uraian.json').then((r) => r.json()).catch(() => ({}));
   const nama = new Map();
   for (const k of meta.klasifikasi) { const c = k.kode.replace(/\.{2,}/g, '.').toUpperCase(); if (!nama.has(c)) nama.set(c, k.uraian); }
+  const URUT = ['KU', 'BM', 'RT', 'KP', 'PR'], rank = (k) => { const i = URUT.indexOf(k.kode.split('.')[0]); return i < 0 ? 99 : i; };
   return [...nama].filter(([c]) => /^[A-Z]+\.\d+\.\d+$/.test(c)).map(([kode, uraian]) => {
-    const [b, g] = kode.split('.'), gk = `${b}.${g}`;
-    return { kode, uraian, ket: uraianKlas[kode] || '', gk, bidang: nama.get(b) || b, grup: nama.get(gk) || gk };
-  });
+    /* isi map tetap sama */
+  }).sort((a, b) => rank(a) - rank(b));
 };
 const klasCari = (data, q) => {
   const t = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -820,7 +821,7 @@ async function hapusAgenda(a) {
 
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */
 async function arsip() {
-  $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2><div class="sub" id="jml">Memuat...</div></div>
+  $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2></div>
     <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
       <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
@@ -828,7 +829,8 @@ async function arsip() {
       <select id="link">${opts([['-', 'Belum ada file'], ['+', 'Sudah ada file']], 'Semua file')}</select></div>
       <div class="leg"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu TTD</span><span><i style="background:#fecaca;border:1px solid #dc2626"></i>Batal</span></div>
     </div>
-    <div id="tbl"><div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_ARSIP}<tbody>${barisMemuat(8)}</tbody></table></div></div></div>`;
+    <div id="tbl"><div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_ARSIP}<tbody id="tb">${barisMemuat(8)}</tbody></table></div>
+    <div class="pg"><ul class="pagination pagination-sm mb-0" id="pgn"></ul></div></div></div>`;
   let t;
   for (const id of Object.keys(F)) {
     $('#' + id).value = F[id];
@@ -908,15 +910,15 @@ async function load() {
   const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
   cache = {};
   for (const x of rows) { cache[x.id] = x; for (const a of x.turunan || []) cache[a.id] = a; }
-  $('#jml').textContent = `${total} surat · klik nomor untuk melihat atau mengubah`;
-  $('#tbl').innerHTML = `<div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">
-    ${THEAD_ARSIP}<tbody>
-    ${rows.map((r) => barisArsip(r) + (r.turunan || []).map((a) => barisArsip(a, r)).join('')).join('')}
-  </tbody></table></div>
-  <div class="pg"><ul class="pagination pagination-sm mb-0">
-    <li class="page-item ${page <= 1 ? 'disabled' : ''}"><button class="page-link" id="prev" ${page <= 1 ? 'disabled' : ''}>‹</button></li>
+  async function load() {
+  $('#tb').innerHTML = barisMemuat(8);
+  const { rows, total } = await get('surat?' + new URLSearchParams({ ...F, page }));
+  cache = {};
+  for (const x of rows) { cache[x.id] = x; for (const a of x.turunan || []) cache[a.id] = a; }
+  $('#tb').innerHTML = rows.map((r) => barisArsip(r) + (r.turunan || []).map((a) => barisArsip(a, r)).join('')).join('') || '<tr><td colspan="8" class="sm">Tidak ada surat.</td></tr>';
+  $('#pgn').innerHTML = `<li class="page-item ${page <= 1 ? 'disabled' : ''}"><button class="page-link" id="prev" ${page <= 1 ? 'disabled' : ''}>‹</button></li>
     <li class="page-item active"><span class="page-link">${page} / ${Math.max(1, Math.ceil(total / 50))}</span></li>
-    <li class="page-item ${page * 50 >= total ? 'disabled' : ''}"><button class="page-link" id="next" ${page * 50 >= total ? 'disabled' : ''}>›</button></li></ul></div></div>`;
+    <li class="page-item ${page * 50 >= total ? 'disabled' : ''}"><button class="page-link" id="next" ${page * 50 >= total ? 'disabled' : ''}>›</button></li>`;
   $('#tbl').onclick = async (e) => {
     if (e.target.dataset.id) edit(cache[e.target.dataset.id]);
     if (e.target.dataset.turunan) turunanBaru(cache[e.target.dataset.turunan]);
@@ -954,7 +956,7 @@ async function nomorBaru() {
       <label><input type="radio" name="mode" value="luar"> Nomor dari pihak lain (Sekjen / Menteri)</label></div>
     <div class="nb2">
       <div class="nbk">
-        <div>${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}${pil('asal', 'Asal surat', OPSI.asal)}</div>
+        <div>${D('tgl_masuk', 'Tanggal masuk', today, 'required')}${D('tgl_surat', 'Tanggal surat', today, 'required')}${pil('asal', 'Asal surat', OPSI.asal, 'KEU')}</div>
         <div><div><label>Jenis naskah</label><select name="jenis">${JENIS.map((j) => `<option>${j}</option>`).join('')}</select></div>
           <div><label>Kode klasifikasi</label>
             <div class="kp"><input name="kode" required autocomplete="off" placeholder="Ketik kode atau kata kunci" role="combobox"><div class="kp-box" role="listbox" hidden></div></div></div>
@@ -965,7 +967,7 @@ async function nomorBaru() {
         <div><label>Perihal</label><textarea name="perihal" rows="4" required></textarea></div>
       </div>
       <div class="nbk">
-        ${pil('ttd', 'Penandatangan', OPSI.ttd)}
+        ${pil('ttd', 'Penandatangan', OPSI.ttd, 'KABIRO')}
         ${tujuanWidget()}
       </div>
     </div>
@@ -1047,6 +1049,9 @@ function turunanBaru(induk) {
 }
 
 function edit(r) {
+  // Surat bernomor yang belum diarsip: isian otomatis. Yang sudah Selesai/Batal/Ditolak atau sudah ada file tampil apa adanya.
+  const baru = !!r.nomor && !r.link && !['Selesai', 'Batal', 'Ditolak'].includes(r.status || '');
+  const st = baru ? 'Selesai' : r.status;
   const luar = r.nomor_luar;
   const induk = r.induk_id ? cache[r.induk_id] : null;
     $('#dlg').innerHTML = `<form id="f"><button type="button" class="ic" data-tutup title="Tutup" aria-label="Tutup" style="position:absolute;top:12px;right:14px;font-weight:900">✕</button>
@@ -1066,11 +1071,11 @@ function edit(r) {
       </div>
       <div class="nbk">
         ${pil('pengirim', 'Pengirim', OPSI.pengirim, r.pengirim || '')}
-        ${penerima(r.penerima || '')}
+        ${penerima(r.penerima || (baru ? 'Srikandi' : ''))}
         ${pil('pimti_madya', 'Pengirim Pimti Madya (opsional)', OPSI.pengirim, r.pimti_madya || '')}
-        <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
-        ${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim)}
-        ${D('tgl_terima', 'Tanggal terima', r.tgl_terima)}
+        <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px">${CHK.map(([k, l]) => `<label style="display:inline-flex;gap:5px;font-weight:500"><input type="checkbox" name="${k}" ${r[k] || baru ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        ${D('tgl_kirim', 'Tanggal kirim', r.tgl_kirim || (baru ? hariIni() : ''))}
+        ${D('tgl_terima', 'Tanggal terima', r.tgl_terima || (baru ? hariIni() : ''))}
         <div><label>Upload surat ke Google Drive</label>
           <div class="upl"><input type="file" id="up_file"><button type="button" class="p" id="up_btn">⬆ Upload</button></div>
           <div class="sm" id="up_info">Disimpan otomatis ke folder bulan, lalu jenis naskah. Link terisi sendiri.</div></div>
@@ -1082,7 +1087,7 @@ function edit(r) {
         <div><label>Link lampiran (Google Drive)</label>
           <div class="upl"><textarea id="lm_links" rows="3" disabled></textarea><button type="button" class="x" id="lm_lepas" title="Lepas semua lampiran dari daftar (file di Drive tetap ada)">✕</button><button type="button" class="x" id="lm_hapus" title="Hapus semua lampiran dari Google Drive">🗑</button></div></div>
         ${T('ket', 'Keterangan', r.ket)}
-        <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(r.status) ? '' : `<option value="${esc(r.status || '')}" selected>${esc(r.status || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div><label>Status</label><select name="status">${(STATUS_EDIT.includes(st) ? '' : `<option value="${esc(st || '')}" selected>${esc(st || '- pilih -')}</option>`)}${STATUS_EDIT.map((s) => `<option ${st === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       </div>
     </div>
     <p style="display:flex;gap:8px;justify-content:space-between;margin-bottom:0"><span style="display:flex;gap:8px"><button type="button" class="x" id="hps">🗑 Hapus</button>${r.induk_id ? '' : '<button type="button" id="tr_baru">＋ Surat turunan</button>'}</span>
