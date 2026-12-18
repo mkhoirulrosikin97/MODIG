@@ -432,7 +432,7 @@ const namaBerkas = (r, ext = '') => {
 };
 const namaRapi = (r) => namaBerkas(r, '.docx');
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
-let akses = { peran: 'pengguna', menu: [] }, namaLogin = '', meta, page = 1, cache = {}, cur = 'dashboard', U = '', charts = [], tpl, terakhirRapi = null;
+let menuAwal = location.hash.slice(1);   // refresh tetap di menu yang sedang dibuka (alamat ...#arsip)
 
 class SesiHabis extends Error {}
 // Cookie sesi (HttpOnly) dikirim browser otomatis; 401 berarti belum masuk atau sesi sudah habis -> kembali ke layar login.
@@ -511,6 +511,7 @@ function keLogin(pesan = '', galat = true) {
 }
 function keAplikasi(d) {
   terapkanAkses(d); setProfil(d.nama); $('#login').hidden = true; document.querySelector('.app').hidden = false;
+  if (menuAwal in views) cur = menuAwal; menuAwal = '';
   const awal = boleh(cur) ? cur : URUT_MENU.find(boleh);
   if (!awal) { $('#judul').textContent = 'Belum ada akses'; $('#v').innerHTML = '<div class="card"><h3>Belum ada menu yang bisa Anda buka</h3><div class="sm">Hubungi admin untuk meminta hak akses.</div></div>'; return; }
   go(awal);
@@ -816,7 +817,6 @@ async function hapusAgenda(a) {
 /* ---------- Arsip (daftar + nomor baru + edit + hapus + backup) ---------- */
 async function arsip() {
   $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2><div class="sub" id="jml">Memuat...</div></div>
-    <div class="aksi"><button class="p" id="nb">＋ Nomor Baru</button></div></div>
     <div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
       <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
       <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
@@ -1650,7 +1650,7 @@ async function penggunaAkses() {
 const views = { dashboard, penomoran: nomorBaru, arsip, backup, disposisi: () => suratmasuk('form'), arsipmasuk: () => suratmasuk('arsip'), rapikan, srikandi, referensi, pengguna: penggunaAkses };
 function go(name) {
   if (!boleh(name)) return toast('Anda tidak punya akses ke menu ini', 'err');
-  cur = name;
+  cur = name; history.replaceState(null, '', '#' + name);
   charts.forEach((c) => c.destroy()); charts = [];
   $('#v').onclick = null;
   document.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
