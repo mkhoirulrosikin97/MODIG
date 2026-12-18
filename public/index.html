@@ -144,6 +144,9 @@ tr:hover td{background:var(--hover)}
 .bd.ok{background:#d1f5df;color:#15803d}.bd.warn{background:#fdecc0;color:#a16207}.bd.info{background:#dbeafe;color:#1d4ed8}.bd.bad{background:#fee2e2;color:#b91c1c}
 .ic{padding:3px 7px;font-size:12px;border-radius:7px}
 .pg{padding:10px 16px;display:flex;gap:8px;align-items:center;justify-content:flex-end;border-top:1px solid var(--bd)}
+.muat{display:flex;align-items:center;justify-content:center;gap:10px;padding:28px;color:var(--mute)}
+.spin{width:18px;height:18px;border:2px solid var(--bd);border-top-color:var(--a);border-radius:50%;animation:putar .7s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
 label{display:block;margin:8px 0 2px;font-weight:600;font-size:12px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.fg .full{grid-column:1/-1}
 .nb2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}.nbk{min-width:0}
@@ -683,7 +686,6 @@ async function dashboard() {
     <div class="kc"><div class="kt"><span class="ki">✉</span>Total surat keluar</div><div class="kv">${r.total}</div><div class="kf">Tahun ${d.tahun}</div>${spark(mo(null, 'n'), '#fff')}</div>
     <div class="kc"><div class="kt"><span class="ki">✔</span>Status terarsip</div><div class="kv">${r.selesai}</div><div class="kf"><b>${pct}%</b> selesai</div>${spark(mo(null, 'selesai'), '#fff')}</div>
     <div class="kc"><div class="kt"><span class="ki">⚡</span>Rata-rata kecepatan</div><div class="kv">${r.rata_hari ?? '-'}<i>Hari</i></div><div class="kf">Tanggal masuk s.d. tanggal kirim</div></div>
-    <div class="kc"><div class="kt"><span class="ki">✍</span>Menunggu TTD / softfile</div><div class="kv">${r.menunggu}</div><div class="kf">Perlu ditindaklanjuti</div></div>
   </div>
   <div class="g2">
     <div class="card"><h3>Tren volume surat (Total vs Terarsip)</h3><div class="cb"><canvas id="c1"></canvas></div></div>
