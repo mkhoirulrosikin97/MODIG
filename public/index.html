@@ -520,6 +520,7 @@ function keLogin(pesan = '', galat = true) {
 }
 function keAplikasi(d) {
   terapkanAkses(d); setProfil(d.nama); $('#login').hidden = true; document.querySelector('.app').hidden = false;
+  get('info').then((m) => { meta ||= m; }).catch(() => {});   // siapkan daftar tujuan & klasifikasi di latar belakang
   if (menuAwal in views) cur = menuAwal; menuAwal = '';
   const awal = boleh(cur) ? cur : URUT_MENU.find(boleh);
   if (!awal) { $('#judul').textContent = 'Belum ada akses'; $('#v').innerHTML = '<div class="card"><h3>Belum ada menu yang bisa Anda buka</h3><div class="sm">Hubungi admin untuk meminta hak akses.</div></div>'; return; }
@@ -1007,7 +1008,7 @@ async function nomorBaru() {
     b.disabled = false;
   };
   (async () => {
-    meta ||= await get('info');
+    if (!meta?.tujuan || !meta?.klasifikasi) meta = await get('info');
     if (cur !== 'penomoran') return;
     $('#tj_slot').outerHTML = tujuanWidget(); segarTj();   // tujuan muncul begitu data siap
     const leaf = await klasData();
