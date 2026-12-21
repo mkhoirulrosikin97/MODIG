@@ -169,7 +169,7 @@ export default handler(async (req, res) => {
     if (!sets.length) return gagal(res, 'Tidak ada yang diubah');
     p.push(+req.query.id);
     const [row] = await sql.query(`update surat set ${sets.join(', ')} where id = $${p.length} returning ${COLS}`, p);   // nomor unik (lower) dijaga pemeriksaan di atas
-    if (row) { if (lama) await lepasNomor(lama); await sinkronBaris(row.id); }
+    if (row) { if (lama) await lepasNomor(lama); await sinkronBaris(row.id, (cur.kode || '').split('.')[0]); }
     return row ? res.json(row) : res.status(404).json({ error: 'Surat tidak ditemukan' });
   }
 
@@ -180,7 +180,7 @@ export default handler(async (req, res) => {
     // Bila yang dihapus adalah nomor terakhir pada kode itu, counter diturunkan agar nomornya dipakai lagi oleh surat berikutnya.
     // Nomor luar dan nomor di tengah deret tidak menyentuh counter. Kunci counter = (kelompok, kode, tahun tanggal surat).
     const dipakaiLagi = await lepasNomor(r);
-    await hapusBaris(+req.query.id);
+    await hapusBaris(+req.query.id, (r.kode || '').split('.')[0]);
     return res.json({ ok: true, nomor_dipakai_lagi: dipakaiLagi });
   }
 

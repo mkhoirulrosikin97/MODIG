@@ -12,7 +12,7 @@ export default handler(async (req, res) => {
     : { baca: bacaSheet, simpan: simpanSheet, status: bacaStatus, catat: catatStatus, spec: ARSIP, semua: sinkronKeluarSemua };
   const keadaan = async () => {
     const k = await C.baca();
-    return { google_siap: googleSiap(), terhubung: !!k?.id, judul: k?.judul || null, tab: C.spec.tab, url: k?.id ? urlSheet(k.id) : null, status: k?.id ? await C.status() : null };
+    return { google_siap: googleSiap(), terhubung: !!k?.id, judul: k?.judul || null, tab: masuk ? C.spec.tab : 'KU, BM, AR, dst', url: k?.id ? urlSheet(k.id) : null, status: k?.id ? await C.status() : null };
   };
 
   if (req.method === 'GET') return res.json(await keadaan());
