@@ -1195,7 +1195,7 @@ function lembarDisposisi(d, c) {
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;font:9pt/1.25 Arial,"Liberation Sans",Helvetica,sans-serif;color:#000;background:#d9dce1}
+body{margin:0;font:10pt/1.25 "Times New Roman","Liberation Serif",Times,serif;color:#000;background:#d9dce1}
 .hal{position:relative;width:210mm;height:296mm;background:#fff;overflow:hidden;margin:12px auto;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .lb{position:absolute;left:6.35mm;top:10.4mm;width:157.5mm}
 table{border-collapse:collapse;table-layout:fixed;width:100%}
@@ -1286,8 +1286,8 @@ function dispoMasuk(r, data, muat) {
   d.innerHTML = `<form id="f"><div style="max-width:560px"><h3>Disposisi ${esc(r.indeks)}</h3>
     <div class="sm">${esc(r.nomor_surat || '')} ${esc(r.asal ? '· ' + r.asal : '')}</div>
     <label>Berkas di Google Drive</label>
-    <div class="sm" id="dm_link">${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener">📄 Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? `<a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener">📎 Lembar disposisi</a>` : ' · lembar disposisi belum diunggah'}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_dispo">⬆ Unggah scan lembar dispo</button>${web(r.link) ? '' : '<button type="button" id="dm_up_surat">⬆ Unggah sebagai surat</button>'}</div>
+    <div class="sm" id="dm_link">${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener">📄 Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? `<a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener">📎 Lembar disposisi</a>` : ''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_surat">⬆ Unggah scan (disposisi + surat)</button>
     <div class="sm" id="dm_info"></div>
     <label>Didisposisikan kepada <span class="sm">· centang</span></label>
     <div class="sm-sifat" id="dm_nama">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
@@ -1307,8 +1307,7 @@ function dispoMasuk(r, data, muat) {
     } catch (err) { info.textContent = ''; gagal(err); }
     e.target.disabled = false;
   };
-  $('#dm_up_dispo').onclick = unggah(true);
-  if ($('#dm_up_surat')) $('#dm_up_surat').onclick = unggah(false);
+  $('#dm_up_surat').onclick = unggah(false);
   f.onsubmit = async (e) => {
     e.preventDefault();
     $('#dm_ok').disabled = true;
@@ -1329,7 +1328,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
     <div class="aksi"><button id="sm_gs">🔗 Google Sheets</button></div></div>
     <div class="card" id="sm_form"><h3>
       <span>Buat lembar disposisi</span><button type="button" id="sm_tj">✎ Atur daftar tujuan</button></h3>
-      <label>File surat masuk (PDF atau Word) <span class="sm">· dibaca otomatis (maks. 3 MB) dan <b>otomatis diunggah ke Google Drive</b> saat surat dibuat; boleh dikosongkan dan isi manual</span></label>
+      <label>File surat masuk (PDF atau Word) <span class="sm">· hanya dibaca untuk mengisi data (maks. 3 MB), tidak diunggah; boleh dikosongkan dan isi manual</span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="sm_f" accept=".pdf,.docx"><button type="button" id="sm_baca">🔍 Baca surat</button></div>
       <div class="sm-cat" id="sm_cat"></div>
       <form id="smf" style="margin-top:14px"><div class="fg">
@@ -1397,10 +1396,6 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
       const file = $('#sm_f').files[0];
       const r = await (await api('suratmasuk', { method: 'POST', body: JSON.stringify(b) })).json();
       toast(`Disposisi ${r.indeks} tersimpan`);
-      if (file) {   // file surat otomatis ke Google Drive; bila gagal, surat tetap tersimpan dan bisa diunggah lagi lewat tombol ✎
-        try { r.link = await unggahMasuk(r, file, false, (n) => { $('#sm_cat').textContent = `Mengunggah surat ke Drive… ${n}%`; }); toast('Surat terunggah ke Google Drive'); }
-        catch (err) { toast('Surat tersimpan, tetapi gagal diunggah ke Drive: ' + (err.message || err) + '. Coba lagi lewat tombol ✎.', 'err', 6000); }
-      }
       f.reset(); $('#sm_f').value = ''; $('#sm_cat').textContent = ''; f.tgl_diterima.value = hariIni();
       tahun = +r.tgl_diterima.slice(0, 4); await muat();
       pratinjauDisposisi(r, data);
