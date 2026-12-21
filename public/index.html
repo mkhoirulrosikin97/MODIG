@@ -1376,6 +1376,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
       </div>
       <div>Indeks Kode/Agenda: <span class="sm-idx" id="sm_idx"></span></div>
       <p><button class="p" id="sm_go">Buat &amp; pratinjau disposisi</button></p></form></div>
+    <div class="card tb" id="sm_tabel"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3>
     <div class="bar" style="padding:0 16px"><input id="sm_q" placeholder="Cari indeks, nomor surat, asal, perihal, disposisi…"></div>
   <div class="leg" style="padding:0 16px"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu paraf Kabiro</span></div>
   <div id="sm_tbl"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_SM}<tbody>${barisMemuat(8)}</tbody></table></div></div></div>`;
