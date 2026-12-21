@@ -1280,6 +1280,27 @@ async function unggahMasuk(r, file, dispo, kemajuan) {
   await api('suratmasuk?id=' + r.id, { method: 'PATCH', body: JSON.stringify(dispo ? { link_dispo: link } : { link }) });
   return link;
 }
+
+// Gabung scan lembar disposisi (PDF/JPG/PNG) + softfile surat (PDF) jadi satu PDF; lembar dispo di halaman depan.
+let pustakaPdf;
+const muatPdfLib = () => (pustakaPdf ||= new Promise((ok, no) => {
+  const e = document.createElement('script'); e.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+  e.onload = ok; e.onerror = () => { pustakaPdf = null; no(new Error('Pustaka PDF gagal dimuat')); }; document.head.append(e);
+}));
+async function gabungPdf(scan, soft, nama) {
+  await muatPdfLib();
+  const { PDFDocument } = window.PDFLib, out = await PDFDocument.create(), opt = { ignoreEncryption: true };
+  const salin = async (f) => { const d = await PDFDocument.load(await f.arrayBuffer(), opt); (await out.copyPages(d, d.getPageIndices())).forEach((p) => out.addPage(p)); };
+  if (scan.type === 'application/pdf') await salin(scan);
+  else if (/^image\/(png|jpeg)$/.test(scan.type)) {
+    const img = await (scan.type === 'image/png' ? out.embedPng : out.embedJpg).call(out, await scan.arrayBuffer());
+    const W = 595.28, H = 841.89, k = Math.min(W / img.width, H / img.height);
+    out.addPage([W, H]).drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
+  } else throw new Error('Scan lembar dispo harus PDF, JPG, atau PNG');
+  await salin(soft);
+  return new File([await out.save()], nama, { type: 'application/pdf' });
+}
+
 // Setelah lembar disposisi dicetak, ditandatangani, dan dipindai: unggah scan-nya, centang siapa saja yang didisposisi, isi keterangan, tanggal, dan tindak lanjut.
 function dispoMasuk(r, data, muat) {
   const d = $('#dlg'), nama = [...new Set([...data.tujuan, ...(r.disposisi ||= [])])];
@@ -1289,6 +1310,8 @@ function dispoMasuk(r, data, muat) {
     <div class="sm" id="dm_link">${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener">📄 Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? `<a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener">📎 Lembar disposisi</a>` : ''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_surat">⬆ Unggah scan (disposisi + surat)</button>
     <div class="sm" id="dm_info"></div>
+    <div class="sm" style="margin-top:10px"><b>Surat softfile (PDF dari Srikandi):</b> pilih scan lembar dispo di kolom atas, softfile di sini, lalu gabung.</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><input type="file" id="dm_soft" accept=".pdf" style="flex:1;min-width:200px"><button type="button" id="dm_gabung">⬆ Gabung &amp; unggah</button></div>
     <label>Didisposisikan kepada <span class="sm">· centang</span></label>
     <div class="sm-sifat" id="dm_nama">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
     <div class="fg">${D('tgl_dispo', 'Tanggal disposisi', r.tgl_dispo || hariIni())}</div>
@@ -1308,6 +1331,18 @@ function dispoMasuk(r, data, muat) {
     e.target.disabled = false;
   };
   $('#dm_up_surat').onclick = unggah(false);
+  $('#dm_gabung').onclick = async (e) => {
+    const scan = $('#dm_scan').files[0], soft = $('#dm_soft').files[0];
+    if (!scan || !soft) return toast('Pilih scan lembar dispo dan softfile surat dulu', 'err');
+    e.target.disabled = true; info.textContent = 'Menggabungkan…';
+    try {
+      const file = await gabungPdf(scan, soft, r.indeks.replaceAll('/', '-') + '.pdf');
+      r.link = await unggahMasuk(r, file, false, (n) => { info.textContent = `Mengunggah… ${n}%`; });
+      $('#dm_scan').value = ''; $('#dm_soft').value = ''; info.textContent = 'Tersimpan di Google Drive'; toast('Berhasil digabung dan terunggah');
+      muat();
+    } catch (err) { info.textContent = ''; gagal(err); }
+    e.target.disabled = false;
+  };
   f.onsubmit = async (e) => {
     e.preventDefault();
     $('#dm_ok').disabled = true;
