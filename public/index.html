@@ -855,7 +855,7 @@ async function backup() {
     <div class="rf-card besar" style="--ac:var(--c1)"><span class="rf-ic">📥</span><b>Backup Excel</b><small>Unduh seluruh data arsip sebagai file Excel (.xlsx).</small><button class="unduh" id="bk">⬇ Unduh</button></div>
     <div class="rf-card besar" style="--ac:var(--c2)"><span class="rf-ic">🔗</span><b>Google Sheets</b><small>Setiap surat yang dibuat, diubah, atau dihapus otomatis ikut diperbarui di spreadsheet.</small><button class="unduh" id="gs">Atur sambungan</button></div>
   </div>`;
-  $('#gs').onclick = googleSheets;
+  $('#gs').onclick = () => googleSheets('keluar');
   $('#bk').onclick = async (e) => {
     if (!(await tanya({ judul: 'Unduh backup?', isi: 'Seluruh data arsip akan diunduh sebagai file Excel (.xlsx).', ya: 'Ya, unduh' }))) return;
     e.target.disabled = true;
@@ -871,14 +871,15 @@ async function backup() {
 }
 
 // Hubungan Arsip dengan Google Spreadsheet (satu arah: aplikasi -> Sheets, otomatis setiap surat dibuat/diubah/dihapus).
-async function googleSheets() {
+async function googleSheets(jenis = 'keluar') {
+  const masuk = jenis === 'masuk', q = masuk ? '?jenis=masuk' : '';
   const d = $('#dlg'), tampil = (k) => {
     const st = k.status, waktu = st?.waktu ? new Date(st.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-    d.innerHTML = `<form id="f"><div style="max-width:520px"><h3>Hubungkan ke Google Sheets</h3>
-      <div class="sm">Setiap surat keluar dan surat masuk yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” (surat keluar) dan tab “${esc(k.tab_masuk)}” (surat masuk) langsung</b> karena akan ditimpa. Tab lain di spreadsheet yang sama tidak disentuh.</div>
+    d.innerHTML = `<form id="f"><div style="max-width:520px">+<h3>Google Sheets: surat ${masuk ? 'masuk' : 'keluar'}</h3>
+      <div class="sm">Setiap surat ${masuk ? 'masuk' : 'keluar'} yang dibuat, diubah, atau dihapus di aplikasi otomatis ikut diperbarui di spreadsheet. Aplikasi tetap sumber data; <b>jangan mengedit tab “${esc(k.tab)}” langsung</b> karena akan ditimpa. Tab lain tidak disentuh.</div>
       ${k.google_siap ? '' : '<p class="sm" style="color:var(--bad,#c0392b)">Server belum tersambung ke Google. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REFRESH_TOKEN di Vercel (lihat README, bagian Google Sheets).</p>'}
       ${k.terhubung ? `<p style="margin:10px 0 4px"><b>Tersambung:</b> <a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.judul || 'Spreadsheet')}</a></p>
-        <div class="sm">${!st ? '' : st.ok === false ? `<span style="color:var(--bad,#c0392b)">Sinkron terakhir gagal (${esc(waktu)}): ${esc(st.error || '')}</span>` : `Sinkron terakhir: ${esc(waktu)}${st.jumlah != null ? ` · ${st.jumlah} surat keluar` : ''}${st.masuk != null ? ` · ${st.masuk} surat masuk` : ''}`}</div>` : ''}
+        <div class="sm">${!st ? '' : st.ok === false ? `<span style="color:var(--bad,#c0392b)">Sinkron terakhir gagal (${esc(waktu)}): ${esc(st.error || '')}</span>` : `Sinkron terakhir: ${esc(waktu)}${(masuk ? st.masuk : st.jumlah) != null ? ` · ${masuk ? st.masuk : st.jumlah} surat` : ''}`}</div>` : ''}
       <label style="margin-top:10px">${k.terhubung ? 'Ganti ke spreadsheet lain (tempel link)' : 'Link Google Spreadsheet'}</label>
       <input id="gs_link" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off">
       <div class="sm">Buat spreadsheet kosong di Google Sheets, lalu tempel linknya di sini. Akun Google yang dipakai server harus bisa mengedit spreadsheet itu.</div>
@@ -887,7 +888,7 @@ async function googleSheets() {
         <button type="button" data-tutup>Tutup</button><button class="p" id="gs_ok">${k.terhubung ? 'Ganti &amp; sinkronkan' : 'Sambungkan'}</button></p></div></form>`;
     const kerja = async (tombol, pesan, opt) => {
       tombol.disabled = true;
-      try { tampil(await (await api('sheets', opt)).json()); toast(pesan); } catch (err) { gagal(err); tombol.disabled = false; }
+      try { tampil(await (await api('sheets' + q, opt)).json()); toast(pesan); } catch (err) { gagal(err); tombol.disabled = false; }
     };
     $('#f').onsubmit = (e) => { e.preventDefault(); const l = $('#gs_link').value.trim(); if (!l) return toast('Tempel link spreadsheet dulu', 'err'); kerja($('#gs_ok'), 'Tersambung dan disinkronkan', { method: 'PUT', body: JSON.stringify({ link: l }) }); };
     if (k.terhubung) {
@@ -895,7 +896,7 @@ async function googleSheets() {
       $('#gs_putus').onclick = async (e) => { if (await tanya({ judul: 'Putuskan Google Sheets?', isi: 'Penyinkronan otomatis berhenti. Isi spreadsheet dibiarkan apa adanya.', ya: 'Ya, putuskan', bahaya: true })) kerja(e.target, 'Spreadsheet diputus', { method: 'DELETE' }); };
     }
   };
-  try { tampil(await get('sheets')); d.showModal(); } catch (err) { gagal(err); }
+  try { tampil(await get('sheets' + q)); d.showModal(); } catch (err) { gagal(err); }
 }
 
 // Satu baris tabel Arsip. induk diisi bila ini surat turunan: tampil menjorok tepat di bawah induknya, apa pun tanggal dan statusnya.
@@ -1380,7 +1381,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
   $('#sm_form').style.display = mode === 'arsip' ? 'none' : ''; $('#sm_tabel').style.display = mode === 'form' ? 'none' : ''; $('#sm_gs').style.display = mode === 'form' ? 'none' : '';
   data = await get('suratmasuk?tahun=' + tahun);
   if (cur !== sini) return;   // pindah menu selagi memuat
-  $('#sm_gs').onclick = googleSheets;
+  $('#sm_gs').onclick = () => googleSheets('masuk');
   const f = $('#smf');
   const segarIndeks = () => {
     const n = f.no_indeks.value, t = f.tgl_diterima.value;
