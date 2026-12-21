@@ -1377,9 +1377,9 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
       <div>Indeks Kode/Agenda: <span class="sm-idx" id="sm_idx"></span></div>
       <p><button class="p" id="sm_go">Buat &amp; pratinjau disposisi</button></p></form></div>
     <div class="card tb" id="sm_tabel"><h3><span>Riwayat surat masuk</span><select id="sm_th" style="width:auto"></select></h3>
-    <div class="bar" style="padding:0 16px"><input id="sm_q" placeholder="Cari indeks, nomor surat, asal, perihal, disposisi…"></div>
-  <div class="leg" style="padding:0 16px"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu paraf Kabiro</span></div>
-  <div id="sm_tbl"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_SM}<tbody>${barisMemuat(8)}</tbody></table></div></div></div>`;
+    <div class="afil" style="padding:0 16px"><div class="bar"><input id="sm_q" placeholder="Cari indeks, nomor surat, asal, perihal, disposisi…"></div>
+    <div class="leg"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu paraf Kabiro</span></div></div>
+    <div id="sm_tbl"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_SM}<tbody>${barisMemuat(8)}</tbody></table></div></div></div>`;
   $('#sm_form').style.display = mode === 'arsip' ? 'none' : ''; $('#sm_tabel').style.display = mode === 'form' ? 'none' : ''; $('#sm_gs').style.display = mode === 'form' ? 'none' : '';
   data = await get('suratmasuk?tahun=' + tahun);
   if (cur !== sini) return;   // pindah menu selagi memuat
@@ -1395,6 +1395,9 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
     segarIndeks();
   };
   const tabel = () => {
+    const cari = ($('#sm_q')?.value || '').trim().toLowerCase();
+    const baris = data.rows.filter((r) => !cari || [r.indeks, r.nomor_surat, r.asal, r.perihal, (r.disposisi || []).join(' '), r.tinjut].join(' ').toLowerCase().includes(cari));
+    const warna = (r) => (!(r.disposisi || []).length && !r.tgl_dispo ? 'sw-oranye' : !web(r.link) ? 'sw-kuning' : '');
     $('#sm_th').innerHTML = [...new Set([data.tahun, +hariIni().slice(0, 4), ...data.tahun_ada])].sort((a, b) => b - a).map((y) => `<option ${y === data.tahun ? 'selected' : ''}>${y}</option>`).join('');
     $('#sm_tbl').innerHTML = baris.length ? `<div class="wrap table-responsive"><table class="table table-hover table-striped"><thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th>Disposisi</th><th>Berkas</th><th></th></tr></thead>
       ${baris.map((r) => `<tr class="${warna(r)}"><td><b>${esc(r.indeks)}</b></td><td>${fmt(r.tgl_diterima)}</td><td>${esc(r.nomor_surat) || '-'}<div class="sm">${esc(r.asal)}</div></td><td>${esc(r.perihal)}</td><td>${esc(r.sifat.join(', '))}</td>
