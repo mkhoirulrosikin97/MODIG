@@ -1191,7 +1191,7 @@ function lembarDisposisi(d, c) {
   const cek = (n) => `${kotak(sifat.has(n))}${n}`;
   const tujuan = [...c.tujuan, '...................................'];
   const edit = (t) => `<span contenteditable="true" spellcheck="false">${esc(t)}</span>`;
-  const tinggiTujuan = Math.max(86, tujuan.length * 10 + 2);
+  const tinggiTujuan = Math.max(86, tujuan.length * 10.5 + 2);
   return `<!doctype html><html lang="id"><meta charset="utf-8"><title>Disposisi ${esc(d.indeks.replaceAll('/', '-'))}</title><style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
@@ -1205,7 +1205,7 @@ td{border:.3mm solid #000;padding:0 2mm;vertical-align:middle;overflow-wrap:anyw
 .kt{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #000;margin-right:1.8mm;vertical-align:-.5mm;font-style:normal;font-size:7pt;line-height:2.6mm;text-align:center}
 .dl,.tl{display:flex;flex-direction:column}
 .dl div{height:7mm;display:flex;align-items:center;padding-left:6mm}
-.tl div{height:10mm;display:flex;align-items:center;padding-left:6mm}
+.tl div{height:10.5mm;display:flex;align-items:center;padding-left:6mm}
 .dl{padding-top:3.5mm}.tl{padding-top:2mm}
 [contenteditable]{outline:0}
 @media screen{[contenteditable]:hover{background:#fff6c2}[contenteditable]:focus{background:#fff6c2;box-shadow:0 0 0 1px #c9a400}}
