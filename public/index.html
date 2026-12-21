@@ -1191,21 +1191,21 @@ function lembarDisposisi(d, c) {
   const cek = (n) => `${kotak(sifat.has(n))}${n}`;
   const tujuan = [...c.tujuan, '...................................'];
   const edit = (t) => `<span contenteditable="true" spellcheck="false">${esc(t)}</span>`;
-  const tinggiTujuan = Math.max(86, tujuan.length * 9.5 + 2);
+  const tinggiTujuan = Math.max(86, tujuan.length * 10 + 2);
   return `<!doctype html><html lang="id"><meta charset="utf-8"><title>Disposisi ${esc(d.indeks.replaceAll('/', '-'))}</title><style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;font:10pt/1.25 "Times New Roman","Liberation Serif",Times,serif;color:#000;background:#d9dce1}
 .hal{position:relative;width:210mm;height:296mm;background:#fff;overflow:hidden;margin:12px auto;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-.lb{position:absolute;left:6.35mm;top:10.4mm;width:157.5mm}
+.lb{position:absolute;left:13.5mm;top:13.5mm;width:135mm}
 table{border-collapse:collapse;table-layout:fixed;width:100%}
 td{border:.3mm solid #000;padding:0 2mm;vertical-align:middle;overflow-wrap:anywhere}
 .c{text-align:center}.b{font-weight:700}.k{background:#000;color:#fff}
 .kt{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #000;margin-right:1.8mm;vertical-align:-.5mm;font-style:normal;font-size:7pt;line-height:2.6mm;text-align:center}
 .dl,.tl{display:flex;flex-direction:column}
 .dl div{height:7mm;display:flex;align-items:center;padding-left:6mm}
-.tl div{height:9.5mm;display:flex;align-items:center;padding-left:6mm}
+.tl div{height:10mm;display:flex;align-items:center;padding-left:6mm}
 .dl{padding-top:3.5mm}.tl{padding-top:2mm}
 [contenteditable]{outline:0}
 @media screen{[contenteditable]:hover{background:#fff6c2}[contenteditable]:focus{background:#fff6c2;box-shadow:0 0 0 1px #c9a400}}
