@@ -440,6 +440,7 @@ const namaBerkas = (r, ext = '') => {
 const namaRapi = (r) => namaBerkas(r, '.docx');
 const namaAman = (n) => n.replace(/\.docx$/i, '').replace(/[^\w\- ]+/g, '').trim() + '.docx'; // Srikandi melarang titik, koma, simbol di nama file
 let meta, cur = 'dashboard', page = 1, charts = [], cache = {}, U = '', akses = { peran: '', menu: [] }, tpl, namaLogin = '', terakhirRapi;
+let tmNomor, tmMasuk;   // penyegar nomor otomatis (Penomoran dan Lembar Disposisi)
 let menuAwal = location.hash.slice(1);   // refresh tetap di menu yang sedang dibuka (alamat ...#arsip)
 
 class SesiHabis extends Error {}
@@ -984,6 +985,8 @@ async function nomorBaru() {
     }, 250);
   };
   ['jenis', 'kode', 'tgl_surat'].forEach((n) => (f[n].oninput = pratinjau));
+  clearInterval(tmNomor);   // nomor bisa dipakai orang lain: perkiraan disegarkan otomatis
+  tmNomor = setInterval(() => (cur !== 'penomoran' ? clearInterval(tmNomor) : document.hidden || pratinjau()), 8000);
   f.addEventListener('change', (e) => {
     if (e.target.name !== 'mode') return;
     const luar = f.mode.value === 'luar';
@@ -1427,7 +1430,14 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
   const warna = (r) => (!(r.disposisi || []).length && !r.tgl_dispo ? 'sw-oranye' : !web(r.link) ? 'sw-kuning' : '');
   $('#sm_tj').onclick = () => aturTujuan(data);
   $('#sm_q').oninput = tabel;
-  f.no_indeks.oninput = segarIndeks; f.tgl_diterima.oninput = segarIndeks;
+  f.no_indeks.oninput = () => { f.no_indeks.dataset.ubah = 1; segarIndeks(); };   // diketik sendiri: jangan ditimpa penyegar
+  f.tgl_diterima.oninput = segarIndeks;
+  clearInterval(tmMasuk);
+  if (mode === 'form') tmMasuk = setInterval(async () => {   // nomor berikutnya disegarkan bila ada orang lain yang menambah surat
+    if (cur !== 'disposisi') return clearInterval(tmMasuk);
+    if (document.hidden || f.no_indeks.dataset.ubah) return;
+    try { const x = await get('suratmasuk?saran=1&tahun=' + tahun); if (cur === 'disposisi' && x.saran !== data.saran) { Object.assign(data, x); siapNomor(); } } catch { /* hanya bantuan */ }
+  }, 8000);
   $('#sm_th').onchange = async (e) => { tahun = +e.target.value; await muat().catch(gagal); };
 
   $('#sm_baca').onclick = async (e) => {
@@ -1455,7 +1465,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
       const file = $('#sm_f').files[0];
       const r = await (await api('suratmasuk', { method: 'POST', body: JSON.stringify(b) })).json();
       toast(`Disposisi ${r.indeks} tersimpan`);
-      f.reset(); $('#sm_f').value = ''; $('#sm_cat').textContent = ''; f.tgl_diterima.value = hariIni();
+      f.reset(); delete f.no_indeks.dataset.ubah; $('#sm_f').value = ''; $('#sm_cat').textContent = ''; f.tgl_diterima.value = hariIni();
       tahun = +r.tgl_diterima.slice(0, 4); await muat();
       pratinjauDisposisi(r, data, muat);
     } catch (err) { gagal(err); }
