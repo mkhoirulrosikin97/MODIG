@@ -411,14 +411,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin:0 0 4px;font-size:16
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
-// Pilihan status di form Ubah. STATUS (lengkap) tetap dipakai filter & validasi agar data lama (Ditandatangani/Selesai) tetap terbaca.
-const STATUS_EDIT = ['Menunggu TTD', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
+const STATUS = ['Belum arsip', 'Menunggu TTD', 'Selesai', 'Batal'];
+const STATUS_EDIT = STATUS;
 const JENIS = ['Nota Dinas', 'Surat Dinas', 'Surat Perintah', 'Surat Keputusan'];
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const BULANP = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const CHK = [['pengawas', 'Pengawas'], ['administrator', 'Administrator'], ['pimti_pratama', 'Pimti Pratama']];
-const BADGE = { 'Menunggu TTD': 'warn', Selesai: 'ok', Terkirim: 'warn', Ditandatangani: 'info', Ditolak: 'bad', Batal: 'bad' };
+const BADGE = { 'Belum arsip': 'info', 'Menunggu TTD': 'warn', Selesai: 'ok', Batal: 'bad' };
 // Nilai kedua = yang disimpan (sama dengan kode di data lama).
 const OPSI = {
   asal: [['Keuangan', 'KEU'], ['Pengelolaan BMN', 'BMN'], ['Tata Usaha', 'TU']],
@@ -537,7 +536,7 @@ const lampiranBadge = (r) => { // satu tombol per lampiran, terpisah dari tombol
   return ada.map((l, i) => `<a class="bt bt-l" href="${esc(l.link)}" target="_blank" rel="noopener" title="Buka lampiran: ${esc(l.nama)}">📎 Lampiran${n > 1 ? ' ' + (i + 1) : ''}</a>`).join('');
 };
 // Warna baris Arsip: merah = Batal, oranye = Menunggu TTD, kuning = belum diarsip (status lain selain Selesai/Batal/Ditolak, termasuk kosong).
-const warnaStatus = (s, link) => (link ? '' : s === 'Batal' ? 'sw-merah' : s === 'Menunggu TTD' ? 'sw-oranye' : !['Selesai', 'Ditolak'].includes(s || '') ? 'sw-kuning' : '');
+const warnaStatus = (s, link) => (link ? '' : s === 'Batal' ? 'sw-merah' : s === 'Menunggu TTD' ? 'sw-oranye' : s !== 'Selesai' ? 'sw-kuning' : '');
 
 /* ---------- komponen formulir ---------- */
 // Dropdown dengan pilihan "Lainnya" yang membuka kolom ketik manual.
@@ -702,7 +701,7 @@ async function dashboard() {
   <div class="g2k">
     <div class="mon">
       <div class="card"><h3>Belum TTD (status Menunggu TTD) <span class="cnt w">${d.belum_ttd.total}</span></h3>${daftar(d.belum_ttd, 'ttd')}</div>
-      <div class="card"><h3>Belum diarsip (belum ada dokumen) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
+      <div class="card"><h3>Belum arsip (status Belum arsip) <span class="cnt w">${d.belum_arsip.total}</span></h3>${daftar(d.belum_arsip, 'arsip')}</div>
     </div>
     <div class="card kal-card" id="kal">
       <h3><span>Kalender</span><span class="kl-nav"><button type="button" data-kn="-1" aria-label="Bulan sebelumnya">‹</button><b id="kl_judul"></b><button type="button" data-kn="1" aria-label="Bulan berikutnya">›</button></span></h3>
@@ -715,7 +714,7 @@ async function dashboard() {
     const ke = (o) => { Object.assign(F, { q: '', unit: U, status: '', jenis: '', link: '', ...o }); page = 1; go('arsip'); };
     if (e.target.dataset.n !== undefined) ke({ q: e.target.dataset.n, unit: '' });
     if (e.target.dataset.lihat === 'link') ke({ link: '-' });
-    if (e.target.dataset.lihat === 'arsip') ke({ status: '!arsip' });
+    if (e.target.dataset.lihat === 'arsip') ke({ status: 'Belum arsip' });
     if (e.target.dataset.lihat === 'ttd') ke({ status: 'Menunggu TTD' });
   };
 
@@ -829,10 +828,10 @@ async function arsip() {
   $('#v').innerHTML = `<div class="head"><div><h2>Arsip Surat Keluar</h2></div></div>
     <div class="afil"><div class="bar"><input id="q" placeholder="Cari nomor, perihal, atau tujuan...">
       <select id="unit">${opts(meta?.klasifikasi ? units().map((k) => [k.kode, `${k.kode} - ${k.uraian}`]) : [], 'Semua klasifikasi')}</select>
-      <select id="status">${opts([['!arsip', 'Belum diarsip'], ['-', '(belum ada status)'], ...STATUS.map((s) => [s, s])], 'Semua status')}</select>
+      <select id="status">${opts(STATUS.map((s) => [s, s]), 'Semua status')}</select>
       <select id="jenis">${opts([...JENIS.map((s) => [s, s]), ['-', '(tanpa nomor)']], 'Semua jenis')}</select>
       <select id="link">${opts([['-', 'Belum ada file'], ['+', 'Sudah ada file']], 'Semua file')}</select></div>
-      <div class="leg"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum diarsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu TTD</span><span><i style="background:#fecaca;border:1px solid #dc2626"></i>Batal</span></div>
+      <div class="leg"><span><i style="background:#fef08a;border:1px solid #eab308"></i>Belum arsip</span><span><i style="background:#fed7aa;border:1px solid #f97316"></i>Menunggu TTD</span><span><i style="background:#fecaca;border:1px solid #dc2626"></i>Batal</span></div>
     </div>
     <div id="tbl"><div class="card tb"><div class="wrap table-responsive"><table class="table table-hover table-striped">${THEAD_ARSIP}<tbody id="tb">${barisMemuat(8)}</tbody></table></div>
     <div class="pg"><ul class="pagination pagination-sm mb-0" id="pgn"></ul></div></div></div>`;
@@ -1055,7 +1054,7 @@ function turunanBaru(induk) {
 
 function edit(r) {
   // Surat bernomor yang belum diarsip: isian otomatis. Yang sudah Selesai/Batal/Ditolak atau sudah ada file tampil apa adanya.
-  const baru = !!r.nomor && !r.link && !['Selesai', 'Batal', 'Ditolak'].includes(r.status || '');
+  const baru = !!r.nomor && !r.link && !['Selesai', 'Batal'].includes(r.status || '');
   const st = baru ? 'Selesai' : r.status;
   const luar = r.nomor_luar;
   const induk = r.induk_id ? cache[r.induk_id] : null;
@@ -1112,7 +1111,7 @@ function edit(r) {
       const hasil = await kirimKeDrive(sesi.url, file, (n) => { info.textContent = `Mengunggah… ${n}%`; });
       const link = hasil.webViewLink || `https://drive.google.com/file/d/${hasil.id}/view`;
       // Setelah dokumen surat terunggah, status otomatis jadi Selesai (terarsip), kecuali surat Batal/Ditolak.
-      const arsipkan = !['Selesai', 'Batal', 'Ditolak'].includes(r.status || '');
+      const arsipkan = !['Selesai', 'Batal'].includes(r.status || '');
       await api('surat?id=' + r.id, { method: 'PATCH', body: JSON.stringify(arsipkan ? { link, status: 'Selesai' } : { link }) });
       f.link.value = link; r.link = link; $('#up_file').value = '';
       if (arsipkan) {
@@ -1187,9 +1186,12 @@ const kodeIndeks = (urut, tgl) => `${urut}/SEK.3/${ROMAWI[+tgl.slice(5, 7) - 1]}
 // d = baris surat masuk; c = {judul, pilihan, tujuan} dari server (daftar tujuan bisa diubah lewat "Atur daftar tujuan").
 function lembarDisposisi(d, c) {
   const kotak = (on) => `<i class="kt">${on ? '&#10003;' : ''}</i>`;
+  const kotakE = (on, g, n = '') => `<i class="kt e" data-g="${g}" data-n="${esc(n)}" onclick="this.textContent=this.textContent.trim()?'':'\\u2713'">${on ? '&#10003;' : ''}</i>`;   // bisa diklik di pratinjau
+  const pilih = new Set(d.dispo_pilihan || []), dituju = new Set(d.disposisi || []);
+  const tgl = (id, v) => `<input type="date" id="${id}" class="dt" value="${esc(v || '')}" oninput="this.nextElementSibling.textContent=this.value?new Date(this.value+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):''"><span class="dtp">${esc(v ? fmt(v) : '')}</span>`;
   const sifat = new Set(d.sifat || []);
   const cek = (n) => `${kotak(sifat.has(n))}${n}`;
-  const tujuan = [...c.tujuan, '...................................'];
+  const tujuan = [...c.tujuan, ...(d.disposisi || []).filter((x) => !c.tujuan.includes(x)), '...................................'];
   const edit = (t) => `<span contenteditable="true" spellcheck="false">${esc(t)}</span>`;
   const tinggiTujuan = Math.max(86, tujuan.length * 10.5 + 2);
   return `<!doctype html><html lang="id"><meta charset="utf-8"><title>Disposisi ${esc(d.indeks.replaceAll('/', '-'))}</title><style>
@@ -1208,14 +1210,16 @@ td{border:.3mm solid #000;padding:0 2mm;vertical-align:middle;overflow-wrap:anyw
 .tl div{height:10.5mm;display:flex;align-items:center;padding-left:6mm}
 .dl{padding-top:3.5mm}.tl{padding-top:2mm}
 [contenteditable]{outline:0}
-@media screen{[contenteditable]:hover{background:#fff6c2}[contenteditable]:focus{background:#fff6c2;box-shadow:0 0 0 1px #c9a400}}
+.kt.e{cursor:pointer}.dt{border:0;background:transparent;font:inherit;color:inherit}.dtp{display:none}
+@media print{.dt{display:none}.dtp{display:inline}}
+@media screen{.kt.e:hover{background:#fff6c2}[contenteditable]:hover{background:#fff6c2}[contenteditable]:focus{background:#fff6c2;box-shadow:0 0 0 1px #c9a400}}
 @media print{body{background:#fff}.hal{margin:0;box-shadow:none}}
 </style><div class="hal"><div class="lb"><table>
 <colgroup><col style="width:18.18%"><col style="width:17.17%"><col style="width:16.16%"><col style="width:17.17%"><col style="width:17.17%"><col style="width:14.14%"></colgroup>
 <tr style="height:10mm"><td colspan="6" class="c b" style="font-size:12pt">KEMENTERIAN HAK ASASI MANUSIA REPUBLIK INDONESIA</td></tr>
 <tr style="height:8mm"><td colspan="4" rowspan="2" class="c b" style="font-size:11pt">${esc(c.judul[0])}<br>${esc(c.judul[1])}</td><td colspan="2" class="c b k">Indeks Kode/Agenda</td></tr>
 <tr style="height:8mm"><td colspan="2" class="c b k">${esc(d.indeks)}</td></tr>
-<tr style="height:7mm"><td class="c">Tgl. Diterima :</td><td>${cek('Biasa')}</td><td>${cek('Penting')}</td><td colspan="3" rowspan="2" class="c" style="vertical-align:top;padding-top:1.2mm">Tgl. Penyelesaian :</td></tr>
+<tr style="height:7mm"><td class="c">Tgl. Diterima :</td><td>${cek('Biasa')}</td><td>${cek('Penting')}</td><td colspan="3" rowspan="2" class="c" style="vertical-align:top;padding-top:1.2mm">Tgl. Penyelesaian :<div style="margin-top:2mm">${tgl('tp', d.tgl_selesai)}</div></td></tr>
 <tr style="height:7mm"><td class="c" style="white-space:nowrap;padding:0 .5mm;font-size:8pt">${esc(fmt(d.tgl_diterima))}</td><td>${cek('Rahasia')}</td><td>${cek('Segera')}</td></tr>
 <tr style="height:7mm"><td>No. Surat</td><td colspan="5">${esc(d.nomor_surat)}</td></tr>
 <tr style="height:7mm"><td>Tgl. Surat</td><td colspan="5">${esc(fmt(d.tgl_surat))}</td></tr>
@@ -1223,22 +1227,32 @@ td{border:.3mm solid #000;padding:0 2mm;vertical-align:middle;overflow-wrap:anyw
 <tr style="height:6.5mm"><td colspan="6" class="b">Isi Ringkas :</td></tr>
 <tr style="height:24mm"><td colspan="6" class="c" style="font-size:11pt">${esc(d.perihal)}</td></tr>
 <tr style="height:6.5mm"><td colspan="3" class="b">DISPOSISI :</td><td colspan="3" class="b">DITERUSKAN KEPADA :</td></tr>
-<tr style="height:${tinggiTujuan}mm"><td colspan="3" style="vertical-align:top;padding:0"><div class="dl">${c.pilihan.map((t) => `<div>${kotak(false)}${esc(t)}</div>`).join('')}</div></td>
-  <td colspan="3" style="vertical-align:top;padding:0"><div class="tl">${tujuan.map((t) => `<div>${kotak(false)}${edit(t)}</div>`).join('')}</div></td></tr>
+<tr style="height:${tinggiTujuan}mm"><td colspan="3" style="vertical-align:top;padding:0"><div class="dl">${c.pilihan.map((t) => `<div>${kotakE(pilih.has(t), 'p', t)}${esc(t)}</div>`).join('')}</div></td>
+  <td colspan="3" style="vertical-align:top;padding:0"><div class="tl">${tujuan.map((t) => `<div>${kotakE(dituju.has(t), 't')}${edit(t)}</div>`).join('')}</div></td></tr>
 <tr style="height:6.5mm"><td colspan="6" class="b">INSTRUKSI / INFORMASI :</td></tr>
-<tr style="height:22mm"><td colspan="6"></td></tr>
-<tr style="height:6.5mm"><td colspan="4" class="c">Sesudah digunakan harap segera dikembalikan</td><td colspan="2" rowspan="3" class="c b" style="vertical-align:top;padding-top:1.2mm"><i>Paraf</i></td></tr>
+<tr style="height:22mm"><td colspan="6" style="vertical-align:top;padding-top:1mm"><div id="ins" contenteditable="true" spellcheck="false" style="white-space:pre-wrap;min-height:18mm">${esc(d.ket_dispo)}</div></td></tr>
+<tr style="height:6.5mm"><td colspan="4" class="c">Sesudah digunakan harap segera dikembalikan</td><td colspan="2" rowspan="3" class="c b" style="vertical-align:top;padding-top:1.2mm"><i>Paraf</i><div id="pf" contenteditable="true" spellcheck="false" style="font-weight:400;margin-top:2mm">${esc(d.paraf)}</div></td></tr>
 <tr style="height:6.5mm"><td>Kepada</td><td colspan="3"></td></tr>
 <tr style="height:6.5mm"><td>Tanggal</td><td colspan="3"></td></tr>
 </table></div></div>`;
 }
-function pratinjauDisposisi(d, c) {
+function pratinjauDisposisi(d, c, muat) {
   const dlg = $('#dispo');
-  dlg.innerHTML = `<div class="dp-bar"><b>Pratinjau Lembar Disposisi</b><span class="sm">Nama di “Diteruskan Kepada” bisa diklik dan diketik ulang khusus untuk lembar ini. Untuk mengubah daftarnya selamanya, pakai “Atur daftar tujuan”.</span>
-    <span class="dp-aksi"><button class="p" id="dp_cetak">🖨 Cetak</button><button id="dp_tutup">Tutup</button></span></div>
+  dlg.innerHTML = `<div class="dp-bar"><b>Pratinjau Lembar Disposisi</b><span class="sm">Klik kotak untuk mencentang; paraf, tanggal penyelesaian, dan instruksi bisa diisi langsung di lembar. “Simpan ke arsip” memperbarui Arsip Surat Masuk. Nama di “Diteruskan Kepada” bisa diklik dan diketik ulang. Untuk mengubah daftarnya selamanya, pakai “Atur daftar tujuan”.</span>
+    <span class="dp-aksi"><button id="dp_simpan">💾 Simpan ke arsip</button><button class="p" id="dp_cetak">🖨 Cetak</button><button id="dp_tutup">Tutup</button></span></div>
     <div class="dp-wrap"><iframe id="dp_fr" title="Pratinjau Lembar Disposisi"></iframe></div>`;
-  $('#dp_fr').srcdoc = lembarDisposisi(d, c);
-  $('#dp_cetak').onclick = () => { const w = $('#dp_fr').contentWindow; w.focus(); w.print(); };
+  const fr = $('#dp_fr');
+  fr.srcdoc = lembarDisposisi(d, c);
+  $('#dp_simpan').onclick = async (e) => {
+    const x = fr.contentDocument, cek = (q) => [...x.querySelectorAll(q)].filter((k) => k.textContent.trim());
+    const b = { dispo_pilihan: cek('.kt.e[data-g=p]').map((k) => k.dataset.n),
+      disposisi: cek('.kt.e[data-g=t]').map((k) => k.nextElementSibling.textContent.trim()).filter((n) => n && !/^\.+$/.test(n)),
+      tgl_selesai: x.querySelector('#tp').value || null, paraf: x.querySelector('#pf').innerText.trim(), ket_dispo: x.querySelector('#ins').innerText.trim() };
+    e.target.disabled = true;
+    try { Object.assign(d, await (await api('suratmasuk?id=' + d.id, { method: 'PATCH', body: JSON.stringify(b) })).json()); toast('Tersimpan di arsip'); muat?.(); } catch (err) { gagal(err); }
+    e.target.disabled = false;
+  };
+  $('#dp_cetak').onclick = () => { const w = fr.contentWindow; w.focus(); w.print(); };
   $('#dp_tutup').onclick = () => dlg.close();
   dlg.showModal();
 }
@@ -1315,7 +1329,7 @@ function dispoMasuk(r, data, muat) {
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><input type="file" id="dm_soft" accept=".pdf" style="flex:1;min-width:200px"><button type="button" id="dm_gabung">⬆ Gabung &amp; unggah</button></div>
     <label>Didisposisikan kepada <span class="sm">· centang</span></label>
     <div class="sm-sifat" id="dm_nama">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
-    <div class="fg">${D('tgl_dispo', 'Tanggal disposisi', r.tgl_dispo || hariIni())}</div>
+    <div class="fg">${D('tgl_dispo', 'Tanggal disposisi', r.tgl_dispo || hariIni())}${D('tgl_selesai', 'Tanggal penyelesaian', r.tgl_selesai || '')}${T('paraf', 'Paraf', r.paraf)}</div>
     <label>Keterangan disposisi</label><textarea name="ket_dispo" rows="2" maxlength="2000">${esc(r.ket_dispo || '')}</textarea>
     <label>Tindak lanjut</label><textarea name="tinjut" rows="2" maxlength="2000">${esc(r.tinjut || '')}</textarea>
     <p style="display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0"><button type="button" data-tutup>Tutup</button><button class="p" id="dm_ok">Simpan</button></p></div></form>`;
@@ -1349,7 +1363,7 @@ function dispoMasuk(r, data, muat) {
     $('#dm_ok').disabled = true;
     try {
       await api('suratmasuk?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ disposisi: [...$('#dm_nama').querySelectorAll(':checked')].map((c) => c.value),
-        tgl_dispo: f.tgl_dispo.value || null, ket_dispo: f.ket_dispo.value, tinjut: f.tinjut.value }) });
+        tgl_dispo: f.tgl_dispo.value || null, tgl_selesai: f.tgl_selesai.value || null, paraf: f.paraf.value, ket_dispo: f.ket_dispo.value, tinjut: f.tinjut.value }) });
       d.close(); toast('Disposisi tersimpan'); muat();
     } catch (err) { gagal(err); }
     $('#dm_ok').disabled = false;
@@ -1401,7 +1415,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
     $('#sm_th').innerHTML = [...new Set([data.tahun, +hariIni().slice(0, 4), ...data.tahun_ada])].sort((a, b) => b - a).map((y) => `<option ${y === data.tahun ? 'selected' : ''}>${y}</option>`).join('');
     $('#sm_tbl').innerHTML = baris.length ? `<div class="wrap table-responsive"><table class="table table-hover table-striped"><thead><tr><th>Indeks</th><th>Diterima</th><th>Nomor surat · asal</th><th>Perihal</th><th>Sifat</th><th>Disposisi</th><th>Berkas</th><th></th></tr></thead>
       ${baris.map((r) => `<tr class="${warna(r)}"><td><b>${esc(r.indeks)}</b></td><td>${fmt(r.tgl_diterima)}</td><td>${esc(r.nomor_surat) || '-'}<div class="sm">${esc(r.asal)}</div></td><td>${esc(r.perihal)}</td><td>${esc(r.sifat.join(', '))}</td>
-        <td>${(r.disposisi || []).length ? esc(r.disposisi.join(', ')) : '<span class="sm">-</span>'}${r.tgl_dispo ? `<div class="sm">${fmt(r.tgl_dispo)}</div>` : ''}${r.tinjut ? `<div class="sm">Tinjut: ${esc(r.tinjut)}</div>` : ''}</td>
+        <td>${(r.disposisi || []).length ? esc(r.disposisi.join(', ')) : '<span class="sm">-</span>'}${r.tgl_dispo ? `<div class="sm">${fmt(r.tgl_dispo)}</div>` : ''}${r.tinjut ? `<div class="sm">Tinjut: ${esc(r.tinjut)}</div>` : ''}${(r.dispo_pilihan || []).length ? `<div class="sm">Disposisi: ${esc(r.dispo_pilihan.join(', '))}</div>` : ''}${r.ket_dispo ? `<div class="sm">Instruksi: ${esc(r.ket_dispo)}</div>` : ''}${r.tgl_selesai ? `<div class="sm">Penyelesaian: ${fmt(r.tgl_selesai)}</div>` : ''}${r.paraf ? `<div class="sm">Paraf: ${esc(r.paraf)}</div>` : ''}</td>
         <td>${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener" title="Surat di Google Drive">📄 Surat</a>` : '<span class="sm">belum ada surat</span>'}${web(r.link_dispo) ? `<div><a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener" title="Scan lembar disposisi">📎 Lembar dispo</a></div>` : ''}</td>
         <td><span class="sm-aksi"><button class="ic" data-dispo="${r.id}" title="Disposisi: scan lembar, centang tujuan, tindak lanjut">✎</button><button class="ic" data-cetak="${r.id}" title="Pratinjau &amp; cetak disposisi">🖨</button><button class="ic x" data-hapus="${r.id}" title="Hapus" style="font-weight:900">🗑</button></span></td></tr>`).join('')}</table></div>`
       : `<p class="sm" style="padding:0 16px">${cari ? 'Tidak ada surat yang cocok.' : `Belum ada surat masuk di tahun ${data.tahun}.`}</p>`;
@@ -1443,7 +1457,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
       toast(`Disposisi ${r.indeks} tersimpan`);
       f.reset(); $('#sm_f').value = ''; $('#sm_cat').textContent = ''; f.tgl_diterima.value = hariIni();
       tahun = +r.tgl_diterima.slice(0, 4); await muat();
-      pratinjauDisposisi(r, data);
+      pratinjauDisposisi(r, data, muat);
     } catch (err) { gagal(err); }
     $('#sm_go').disabled = false;
   };
@@ -1453,7 +1467,7 @@ async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsi
     if (!r) return;
     try {
       if (t.dataset.dispo) { dispoMasuk(r, data, muat); return; }
-      if (t.dataset.cetak) { pratinjauDisposisi(r, data); return; }
+      if (t.dataset.cetak) { pratinjauDisposisi(r, data, muat); return; }
       if (!(await tanya({ judul: 'Hapus surat masuk?', isi: `Indeks ${r.indeks} akan dihapus dari riwayat. Nomor indeks yang paling akhir akan dipakai lagi oleh surat berikutnya.`, ya: 'Ya, hapus', bahaya: true }))) return;
       await api('suratmasuk?id=' + r.id, { method: 'DELETE' }); toast('Berhasil dihapus'); await muat();
     } catch (err) { gagal(err); }
