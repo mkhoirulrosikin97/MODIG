@@ -18,12 +18,12 @@ export default handler(async (req, res) => {
     q(`select count(*)::int total,
          count(*) filter (where status = 'Selesai')::int selesai,
          round(avg(tgl_kirim - tgl_masuk) filter (where tgl_kirim >= tgl_masuk), 1)::float rata_hari,
-         count(*) filter (where coalesce(status,'') not in ('Batal','Ditolak') and not (pengawas and administrator and pimti_pratama))::int belum_cek
+         count(*) filter (where coalesce(status,'') <> 'Batal' and not (pengawas and administrator and pimti_pratama))::int belum_cek
        from surat where ${W}`),
     q(`select extract(month from ${D})::int bulan, jenis, count(*)::int n, count(*) filter (where status = 'Selesai')::int selesai
        from surat where ${W} group by 1, 2 order by 1`),
-    pantau(`link is null and coalesce(status,'') not in ('Batal','Ditolak')`),
-    pantau(`coalesce(status,'') not in ('Selesai','Batal','Ditolak') and link is null`),
+    pantau(`link is null and coalesce(status,'') <> 'Batal'`),
+    pantau(`status = 'Belum arsip'`),
     sql.query(`select count(*)::int n from surat where nomor is not null and ($1 = '' or unit = $1) and status = 'Menunggu TTD'`, [unit]),
     pantau(`status = 'Menunggu TTD'`),
   ]);

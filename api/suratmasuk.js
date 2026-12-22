@@ -72,6 +72,12 @@ export default handler(async (req, res) => {
     }
     for (const k of ['ket_dispo', 'tinjut']) if (k in b) { const v = bersih(b[k]); if (v && v.length > 2000) return gagal(res, 'Teks terlalu panjang (maksimal 2000 huruf)'); set(k, v); }
     if ('tgl_dispo' in b) { const v = bersih(b.tgl_dispo); if (v && !DATE.test(v)) return gagal(res, 'Tanggal disposisi tidak valid'); set('tgl_dispo', v); }
+    if ('tgl_selesai' in b) { const v = bersih(b.tgl_selesai); if (v && !DATE.test(v)) return gagal(res, 'Tanggal penyelesaian tidak valid'); set('tgl_selesai', v); }
+    if ('paraf' in b) { const v = bersih(b.paraf); if (v && v.length > 60) return gagal(res, 'Paraf maksimal 60 huruf'); set('paraf', v); }
+    if ('dispo_pilihan' in b) {
+      if (!Array.isArray(b.dispo_pilihan) || b.dispo_pilihan.some((x) => !DISPO_PILIHAN.includes(x))) return gagal(res, 'Pilihan disposisi tidak valid');
+      p.push(JSON.stringify([...new Set(b.dispo_pilihan)])); sets.push(`dispo_pilihan = $${p.length}::jsonb`);
+    }
     if ('disposisi' in b) {
       const d = bersihDispo(b.disposisi);
       if (!d) return gagal(res, 'Daftar disposisi tidak valid (maksimal 20 nama, tiap nama maksimal 60 huruf)');

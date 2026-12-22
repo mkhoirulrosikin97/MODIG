@@ -3,7 +3,7 @@ import { JENIS, grupOf, buatNomor, counterSetelahHapus } from '../lib/nomor.js';
 import { bersihLampiran, MAKS_LAMPIRAN } from '../lib/nama.js';
 import { sinkronBaris, hapusBaris } from '../lib/sheets.js';
 
-const STATUS = ['Menunggu TTD', 'Ditandatangani', 'Terkirim', 'Selesai', 'Ditolak', 'Batal'];
+const STATUS = ['Belum arsip', 'Menunggu TTD', 'Selesai', 'Batal'];
 const BOOL = ['pengawas', 'administrator', 'pimti_pratama'];
 const TEKS = ['perihal', 'asal', 'penandatangan', 'tujuan', 'pimti_madya', 'pengirim', 'penerima', 'link', 'ket', 'arsip', 'status'];
 const TGL = ['tgl_masuk', 'tgl_kirim', 'tgl_terima'];
@@ -52,7 +52,6 @@ export default handler(async (req, res) => {
     w.push('induk_id is null');
     if (jenis === '-') w.push('nomor is null'); else { w.push('nomor is not null'); if (jenis) tambah('jenis = ?', jenis); }
     if (status === '-') w.push('status is null');
-    else if (status === '!arsip') w.push("coalesce(status,'') not in ('Selesai','Batal','Ditolak') and link is null"); // belum diarsip (belum ada dokumen)
     else if (status) tambah('status = ?', status);
     if (link === '-') w.push('link is null'); else if (link === '+') w.push('link is not null'); // belum / sudah ada file
     const where = w.join(' and ');
@@ -116,7 +115,7 @@ export default handler(async (req, res) => {
       `insert into surat(unit,tgl_masuk,tgl_surat,jenis,kode,nomor,perihal,asal,penandatangan,tujuan,pengirim,tgl_kirim,penerima,tgl_terima,status,nomor_luar,pimti_madya)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning ${COLS}`,
       [kode.split('.')[0], tgl.tgl_masuk || hariIni(), b.tgl_surat, b.jenis, kode, nomor, bersih(b.perihal), bersih(b.asal), bersih(b.penandatangan),
-       bersih(b.tujuan), bersih(b.pengirim), tgl.tgl_kirim, bersih(b.penerima), tgl.tgl_terima, luar ? 'Ditandatangani' : 'Menunggu TTD', luar, bersih(b.pimti_madya)]);
+       bersih(b.tujuan), bersih(b.pengirim), tgl.tgl_kirim, bersih(b.penerima), tgl.tgl_terima, luar ? 'Belum arsip' : 'Menunggu TTD', luar, bersih(b.pimti_madya)]);
     await sinkronBaris(row.id);
     return res.status(201).json(row);
   }
