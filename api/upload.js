@@ -25,11 +25,12 @@ export default handler(async (req, res) => {
   // Surat masuk: ?masuk=<id> (file surat) atau ?masuk=<id> + { dispo: true } (scan lembar disposisi). Folder: <folder Surat Masuk> / <bulan tanggal diterima> (DRIVE_FOLDER_MASUK_ID, bawaan di lib/drive.js), tanpa folder jenis.
   if (req.query.masuk) {
     const indukMasuk = idFolder(process.env.DRIVE_FOLDER_MASUK_ID) || FOLDER_MASUK_BAWAAN;
-    const [m] = await sql.query("select no_indeks, tahun, to_char(tgl_diterima,'YYYY-MM-DD') tgl_diterima from surat_masuk where id = $1", [+req.query.masuk]);
+    const [m] = await sql.query("select no_indeks, tahun, perihal, nomor_surat, to_char(tgl_diterima,'YYYY-MM-DD') tgl_diterima from surat_masuk where id = $1", [+req.query.masuk]);
     if (!m) return res.status(404).json({ error: 'Surat masuk tidak ditemukan' });
     const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0];
     const origin = req.headers.origin || `${proto}://${req.headers.host}`;
-    const nama = namaFileAman(`${req.body?.dispo ? 'Disposisi ' : ''}${kodeIndeks(m.no_indeks, m.tgl_diterima)} - ${asli}`);
+    const e = ekstensi(asli), hal = (m.perihal || m.nomor_surat || asli.replace(/\.[^.]+$/, '')).replace(/\s+/g, ' ').trim();
+    const nama = namaFileAman(`${req.body?.dispo ? 'Disposisi ' : ''}${kodeIndeks(m.no_indeks, m.tgl_diterima)}_${hal}${e ? '.' + e : ''}`);
     try { return res.json({ ...(await mulaiUnggahan({ nama, jenis: 'Surat Masuk', tglSurat: m.tgl_diterima, induk: indukMasuk, origin, tanpaJenis: true })), nama }); }
     catch (e) { return res.status(502).json({ error: e.message }); }
   }
