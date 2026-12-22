@@ -1222,7 +1222,7 @@ td{border:.3mm solid #000;padding:0 2mm;vertical-align:middle;overflow-wrap:anyw
 <tr style="height:10mm"><td colspan="6" class="c b" style="font-size:12pt">KEMENTERIAN HAK ASASI MANUSIA REPUBLIK INDONESIA</td></tr>
 <tr style="height:8mm"><td colspan="4" rowspan="2" class="c b" style="font-size:11pt">${esc(c.judul[0])}<br>${esc(c.judul[1])}</td><td colspan="2" class="c b k">Indeks Kode/Agenda</td></tr>
 <tr style="height:8mm"><td colspan="2" class="c b k">${esc(d.indeks)}</td></tr>
-<tr style="height:7mm"><td class="c">Tgl. Diterima :</td><td>${cek('Biasa')}</td><td>${cek('Penting')}</td><td colspan="3" rowspan="2" class="c" style="vertical-align:top;padding-top:1.2mm">Tgl. Penyelesaian :<div style="margin-top:2mm">${tgl('tp', d.tgl_selesai)}</div></td></tr>
+<tr style="height:7mm"><td class="c">Tgl Diterima</td><td>${cek('Biasa')}</td><td>${cek('Penting')}</td><td colspan="3" rowspan="2" class="c" style="vertical-align:top;padding-top:1.2mm">Tgl. Penyelesaian :<div style="margin-top:2mm">${tgl('tp', d.tgl_selesai)}</div></td></tr>
 <tr style="height:7mm"><td class="c" style="white-space:nowrap;padding:0 .5mm;font-size:8pt">${esc(fmt(d.tgl_diterima))}</td><td>${cek('Rahasia')}</td><td>${cek('Segera')}</td></tr>
 <tr style="height:7mm"><td>No. Surat</td><td colspan="5">${esc(d.nomor_surat)}</td></tr>
 <tr style="height:7mm"><td>Tgl. Surat</td><td colspan="5">${esc(fmt(d.tgl_surat))}</td></tr>
@@ -1322,7 +1322,7 @@ async function gabungPdf(scan, soft, nama) {
 // Setelah lembar disposisi dicetak, ditandatangani, dan dipindai: unggah scan-nya, centang siapa saja yang didisposisi, isi keterangan, tanggal, dan tindak lanjut.
 function dispoMasuk(r, data, muat) {
   const d = $('#dlg'), nama = [...new Set([...data.tujuan, ...(r.disposisi ||= [])])];
-  d.innerHTML = `<form id="f"><div style="max-width:560px"><h3>Disposisi ${esc(r.indeks)}</h3>
+  d.innerHTML = `<form id="f"><div style="max-width:780px"><h3>Disposisi ${esc(r.indeks)}</h3>
     <div class="sm">${esc(r.nomor_surat || '')} ${esc(r.asal ? '· ' + r.asal : '')}</div>
     <label>Berkas di Google Drive</label>
     <div class="sm" id="dm_link">${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener">📄 Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? `<a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener">📎 Lembar disposisi</a>` : ''}
@@ -1330,11 +1330,13 @@ function dispoMasuk(r, data, muat) {
     <div class="sm" id="dm_info"></div>
     <div class="sm" style="margin-top:10px"><b>Surat softfile (PDF dari Srikandi):</b> pilih scan lembar dispo di kolom atas, softfile di sini, lalu gabung.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><input type="file" id="dm_soft" accept=".pdf" style="flex:1;min-width:200px"><button type="button" id="dm_gabung">⬆ Gabung &amp; unggah</button></div>
-    <label>Didisposisikan kepada <span class="sm">· centang</span></label>
-    <div class="sm-sifat" id="dm_nama">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
-    <div class="fg">${D('tgl_dispo', 'Tanggal disposisi', r.tgl_dispo || hariIni())}${D('tgl_selesai', 'Tanggal penyelesaian', r.tgl_selesai || '')}${T('paraf', 'Paraf', r.paraf)}</div>
-    <label>Keterangan disposisi</label><textarea name="ket_dispo" rows="2" maxlength="2000">${esc(r.ket_dispo || '')}</textarea>
-    <label>Tindak lanjut</label><textarea name="tinjut" rows="2" maxlength="2000">${esc(r.tinjut || '')}</textarea>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px;align-items:start;margin-top:8px">
+      <div>${D('tgl_dispo', 'Tanggal disposisi (sama dengan tanggal penyelesaian)', r.tgl_dispo || hariIni())}
+        <label>Keterangan disposisi</label><textarea name="ket_dispo" rows="3" maxlength="2000">${esc(r.ket_dispo || '')}</textarea>
+        <label>Tindak lanjut</label><textarea name="tinjut" rows="3" maxlength="2000">${esc(r.tinjut || '')}</textarea></div>
+      <div><label>Didisposisikan kepada <span class="sm">· centang</span></label>
+        <div id="dm_nama" style="display:flex;flex-direction:column;gap:4px">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div></div>
+    </div>
     <p style="display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0"><button type="button" data-tutup>Tutup</button><button class="p" id="dm_ok">Simpan</button></p></div></form>`;
   const f = $('#f'), info = $('#dm_info');
   const unggah = (dispo) => async (e) => {
@@ -1366,7 +1368,7 @@ function dispoMasuk(r, data, muat) {
     $('#dm_ok').disabled = true;
     try {
       await api('suratmasuk?id=' + r.id, { method: 'PATCH', body: JSON.stringify({ disposisi: [...$('#dm_nama').querySelectorAll(':checked')].map((c) => c.value),
-        tgl_dispo: f.tgl_dispo.value || null, tgl_selesai: f.tgl_selesai.value || null, paraf: f.paraf.value, ket_dispo: f.ket_dispo.value, tinjut: f.tinjut.value }) });
+        tgl_dispo: f.tgl_dispo.value || null, tgl_selesai: f.tgl_dispo.value || null, ket_dispo: f.ket_dispo.value, tinjut: f.tinjut.value }) });
       d.close(); toast('Disposisi tersimpan'); muat();
     } catch (err) { gagal(err); }
     $('#dm_ok').disabled = false;
