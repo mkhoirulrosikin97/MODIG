@@ -1322,18 +1322,21 @@ async function gabungPdf(scan, soft, nama) {
 // Setelah lembar disposisi dicetak, ditandatangani, dan dipindai: unggah scan-nya, centang siapa saja yang didisposisi, isi keterangan, tanggal, dan tindak lanjut.
 function dispoMasuk(r, data, muat) {
   const d = $('#dlg'), nama = [...new Set([...data.tujuan, ...(r.disposisi ||= [])])];
-  d.innerHTML = `<form id="f"><div style="max-width:780px"><h3>Disposisi ${esc(r.indeks)}</h3>
+  d.innerHTML = `<form id="f"><div style="max-width:820px"><h3>Disposisi ${esc(r.indeks)}</h3>
     <div class="sm">${esc(r.nomor_surat || '')} ${esc(r.asal ? '· ' + r.asal : '')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 24px;align-items:start">
+    <div>
     <label>Berkas di Google Drive</label>
     <div class="sm" id="dm_link">${web(r.link) ? `<a class="bt bt-s" href="${esc(r.link)}" target="_blank" rel="noopener">📄 Surat</a>` : 'Surat belum diunggah'}${web(r.link_dispo) ? `<a class="bt bt-l" href="${esc(r.link_dispo)}" target="_blank" rel="noopener">📎 Lembar disposisi</a>` : ''}
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_surat">⬆ Unggah scan (disposisi + surat)</button>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><input type="file" id="dm_scan" accept=".pdf,.jpg,.jpeg,.png,.docx" style="flex:1;min-width:200px"><button type="button" id="dm_up_surat">⬆ Unggah scan (disposisi + surat)</button></div>
     <div class="sm" id="dm_info"></div>
     <div class="sm" style="margin-top:10px"><b>Surat softfile (PDF dari Srikandi):</b> pilih scan lembar dispo di kolom atas, softfile di sini, lalu gabung.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><input type="file" id="dm_soft" accept=".pdf" style="flex:1;min-width:200px"><button type="button" id="dm_gabung">⬆ Gabung &amp; unggah</button></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px;align-items:start;margin-top:8px">
-      <div>${D('tgl_dispo', 'Tanggal disposisi (sama dengan tanggal penyelesaian)', r.tgl_dispo || hariIni())}
+    </div>
+      ${D('tgl_dispo', 'Tanggal disposisi (sama dengan tanggal penyelesaian)', r.tgl_dispo || hariIni())}
         <label>Keterangan disposisi</label><textarea name="ket_dispo" rows="3" maxlength="2000">${esc(r.ket_dispo || '')}</textarea>
-        <label>Tindak lanjut</label><textarea name="tinjut" rows="3" maxlength="2000">${esc(r.tinjut || '')}</textarea></div>
+        <label>Tindak lanjut</label><textarea name="tinjut" rows="3" maxlength="2000">${esc(r.tinjut || '')}</textarea>
+    </div>
       <div><label>Didisposisikan kepada <span class="sm">· centang</span></label>
         <div id="dm_nama" style="display:flex;flex-direction:column;gap:4px">${nama.map((x) => `<label><input type="checkbox" value="${esc(x)}" ${r.disposisi.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div></div>
     </div>
@@ -1375,6 +1378,7 @@ function dispoMasuk(r, data, muat) {
   };
   d.showModal();
 }
+
 async function suratmasuk(mode = 'form') {   // 'form' = Lembar Disposisi, 'arsip' = tabel Arsip Surat Masuk
   const sini = mode === 'form' ? 'disposisi' : 'arsipmasuk';
   let tahun = +hariIni().slice(0, 4), data;
