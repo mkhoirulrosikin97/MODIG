@@ -1188,7 +1188,7 @@ function lembarDisposisi(d, c) {
   const kotak = (on) => `<i class="kt">${on ? '&#10003;' : ''}</i>`;
   const kotakE = (on, g, n = '') => `<i class="kt e" data-g="${g}" data-n="${esc(n)}" onclick="this.textContent=this.textContent.trim()?'':'\\u2713'">${on ? '&#10003;' : ''}</i>`;   // bisa diklik di pratinjau
   const pilih = new Set(d.dispo_pilihan || []), dituju = new Set(d.disposisi || []);
-  const tgl = (id, v) => `<input type="date" id="${id}" class="dt" value="${esc(v || '')}" oninput="this.nextElementSibling.textContent=this.value?new Date(this.value+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):''"><span class="dtp">${esc(v ? fmt(v) : '')}</span>`;
+  const tgl = (id, v) => `<input type="date" id="${id}" class="dt${v ? '' : ' kosong'}" value="${esc(v || '')}" oninput="this.classList.toggle('kosong',!this.value);this.nextElementSibling.textContent=this.value?new Date(this.value+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):''"><span class="dtp">${esc(v ? fmt(v) : '')}</span>`;
   const sifat = new Set(d.sifat || []);
   const cek = (n) => `${kotak(sifat.has(n))}${n}`;
   const tujuan = [...c.tujuan, ...(d.disposisi || []).filter((x) => !c.tujuan.includes(x)), '...................................'];
@@ -1210,7 +1210,7 @@ td{border:.3mm solid #000;padding:0 2mm;vertical-align:middle;overflow-wrap:anyw
 .tl div{height:10.5mm;display:flex;align-items:center;padding-left:6mm}
 .dl{padding-top:3.5mm}.tl{padding-top:2mm}
 [contenteditable]{outline:0}
-.kt.e{cursor:pointer}.dt{border:0;background:transparent;font:inherit;color:inherit}.dtp{display:none}
+.kt.e{cursor:pointer}.dt{border:0;background:transparent;font:inherit;color:inherit}.dtp{display:none}.dt.kosong:not(:focus){color:transparent}   /* belum diisi: tampak kosong, bukan tulisan dd/mm/yyyy */
 @media print{.dt{display:none}.dtp{display:inline}}
 @media screen{.kt.e:hover{background:#fff6c2}[contenteditable]:hover{background:#fff6c2}[contenteditable]:focus{background:#fff6c2;box-shadow:0 0 0 1px #c9a400}}
 @media print{body{background:#fff}.hal{margin:0;box-shadow:none}}
